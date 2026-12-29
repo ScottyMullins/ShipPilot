@@ -1,29 +1,49 @@
-# ShipPilot 发货留证与退货风控系统
+# ShipPilot 发货留证
 
-[English](README.md) · [下载 Windows 安装包](https://github.com/ScottyMullins/ShipPilot/releases/tag/v1.9.0) · [打开云端工作台](https://api.hazelsight.work/) · [查看自动化检查](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml)
+**拍下来，称清楚，封起来。** 包裹发出时留一次证，退回时再留一次。退货有争议，**看录像和重量说话**，不用扯皮。
 
-仓库人员可以按订单核对发货录像、退货拆包过程和分项重量。售后按案件补充材料，风控查看原件，主管复核处理结果。账号管理权限单独分配。
+[![自动测试](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml/badge.svg)](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml) [![许可证：MIT](https://img.shields.io/badge/license-MIT-0f7a6c)](LICENSE)
 
-**1.9.0 供软件演练使用。** 目前使用模拟订单、模拟设备和合成图片，尚未接入真实硬件，也未完成真实仓库验收。电商平台、库存和真实退款均未接通。演练时请勿录入个人信息或拍摄真实面单。
+[English](README.md) · [下载 Windows 版](https://github.com/ScottyMullins/ShipPilot/releases/latest) · [开发路线](docs/ROADMAP.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [报告安全问题](SECURITY.md)
 
-## 第一次使用
+> [!IMPORTANT]
+> **现在是软件演练版。** 订单、设备和图片都是**模拟的**，还没有接真实的摄像头、电子秤、店铺和退款。**请不要录入个人信息。**
 
-**远程使用**时，打开[云端工作台](https://api.hazelsight.work/)，使用管理员分配的账号登录。首次使用临时密码时，先按提示修改密码。登录后只能看到已授权的岗位。
+## 一个包裹怎么走完全程
 
-**本机安装**时，从私有版本发布页下载 x64 安装包及校验文件。升级前备份业务数据和原件，正常关闭工作台、工位和中央服务。打开安装包，安装完成后运行程序目录里的 `ShipPilot.exe`。仅需远程办公时，可直接选择“打开云端工作台”。云端和本机各自保存账号与数据，打开云端页面不会自动上传本机资料。
+```mermaid
+flowchart LR
+  A[接单] --> B[装箱录像] --> C[称重] --> D[封存] --> E((客户))
+  E --> F[收件] --> G[拆包复称] --> H[风控复核] --> I[第二人审批] --> J[签名证据包]
+```
 
-**切换语言**时，在安装窗口右上角、部署向导左下角、网页登录页或工作台顶部选择“中文”。新用户默认看到英文，选择“English”可以切回。安装程序和向导共用当前 Windows 用户的偏好，浏览器单独记住选择。切换时保留正在填写的内容。姓名、单号、原件、历史报告和业务记录保留原文。
+| 谁 | 做什么 | 留下什么 |
+| --- | --- | --- |
+| **发货** | 核对订单、录像、称重、封存 | **两个机位的录像和锁定的重量** |
+| **退货** | 拍下拆包过程，分项称重 | **分项重量和验货结果** |
+| **售后** | 关联案件，催补缺少的材料 | **一起争议对应一个案件** |
+| **风控** | 对比发出和退回，给出判断 | **写明理由的处理意见** |
+| **主管** | 审批、查账、交接班 | **每次审批都有第二个人** |
 
-## 走完一次演练
+## 这些记录为什么可信
 
-1. 主管打开“管理后台 → 订单中心 → 模拟经营”，确认当前使用隔离演练库、工位空闲，再生成模拟订单。搜索 `MO-00000001`，核对五斤苹果发出、三斤退回的记录。
-2. 发货员核对订单、装箱、录像和称重。退货员拆包、分项称量并记录验货结果。交班前检查原片是否收到回执，未签收时保留采集机上的原件。
-3. 售后按案件补证，风控核对原件和差异。主管可在“业务样本库”载入 12 张模拟图，由两人独立标注，出现分歧后再裁定。
-4. 云端识别固定使用 6.3 Astra 极高推理。新装客户端默认关闭云端调用。服务器配置凭据后，送检可能产生费用。识别只辅助人工判断，不触发退款，也不能用合成图结果推断真实仓库准确率。
+- **原件不会被覆盖。** 更正另存一条，和原记录放在一起。
+- **两个人才能定。** 谁都不能批准自己提交的申请。
+- **证据可以带走。** 导出的证据包带签名，**断网也能核验**。
+- **AI 只帮忙看。** 它能指出哪里破损，**不能退款，也不能定责**。
 
-## 在 Windows 上从源码运行
+## 在 Windows 上试用
 
-准备 64 位 Python 3.12、Node.js 24、Chrome 和已获得私有仓库访问权限的 Git 账号。在较短的本地路径打开 PowerShell，依次执行以下命令。某一步失败时先解决报错。
+1. **下载**：在[发布页](https://github.com/ScottyMullins/ShipPilot/releases/latest)下载安装包和校验文件。运行环境和数据库都在里面，不用另装。
+2. **打开 `ShipPilot.exe`**，用途选**单机工作台**。
+3. **创建管理员**：启动窗口里有初始化码，照着填。
+4. **生成模拟订单**：进入“管理后台 → 订单中心”，生成后搜索 `MO-00000001`。这一单**发出 2,500 克，退回 1,500 克**。
+
+界面有**中文和英文**，随时能切换，正在填的内容不会丢。
+
+## 从源码运行
+
+需要 **64 位 Windows、Python 3.12、Node.js 24、Git 和 Chrome**。放在较短的本地路径下，哪一步报错就先停下来解决。
 
 ```powershell
 git clone https://github.com/ScottyMullins/ShipPilot.git
@@ -34,19 +54,49 @@ npm.cmd run build
 .\start.cmd
 ```
 
-保留启动窗口，用其中的本机地址和初始化码创建首个管理员，再为各岗位单独分配账号。如果找不到 Python 3.12，可将 `P1_PYTHON` 指向对应的 python.exe。若已设置 `P1_PG_BIN`，请在构建前补跑 `npm.cmd ci --ignore-scripts --no-audit --no-fund`。
+**启动窗口不要关**，本机地址和初始化码都在里面。
 
-## 复验与排查
-
-快速回归运行 `.\verify-baseline.cmd --mode fast`。[英文说明中的完整命令](README.md#verify-changes)覆盖原有 [4,933 项检查](docs/验收归档/第七阶段/checks.csv)及新增 46 项语言检查，详见 [1.9.0 逐项记录](docs/acceptance/1.9.0/checks.csv)。每次使用新的报告目录，浏览器与云端验收使用隔离数据。问题反馈请说明版本、岗位、操作步骤和预期结果，并删除日志、截图中的凭据和个人信息。
-
-| 需要完成的工作 | 对应文档 |
+| 遇到的情况 | 处理办法 |
 | --- | --- |
-| 在已有网站的服务器部署、备份及回退 | [服务器部署与运维](docs/服务器部署与运维.md) |
-| 生成订单、核对重量及售后数量 | [订单中心与模拟经营](docs/订单中心与模拟经营.md) |
-| 找到工位原片、按案核对和撤回材料 | [订单原片与售后证据](docs/订单原片与售后证据.md) |
-| 核对识别结果、人工纠正和处理超时 | [云端识别与人工复核](docs/云端识别与人工复核.md) |
-| 安装客户端、管理样本和双人复核 | [第七阶段样本库与客户端](docs/第七阶段样本库与客户端.md) |
-| 追溯早期版本和试运行记录 | [历史版本说明](HISTORY.md) |
+| 找不到 Python 3.12 | 把 `P1_PYTHON` 设为它的 `python.exe` |
+| 已经设置过 `P1_PG_BIN` | 构建前先运行 `npm.cmd ci --ignore-scripts --no-audit --no-fund` |
+| 想装在 Linux 服务器上 | 看[服务器部署与运维](docs/服务器部署与运维.md) |
 
-历史手册中的界面截图、提交号和版本记录按当时的交付状态保留。回退程序版本不能恢复被删除的业务资料，请单独保管数据库备份和原件。
+## 改完怎么检查
+
+| 什么时候 | 运行什么 |
+| --- | --- |
+| **每次改动** | `.\verify-baseline.cmd --mode fast` |
+| **发版之前** | `.\verify-baseline.cmd --mode full` |
+| **只查一块** | `.\verify-orders.cmd`、`.\verify-dossier.cmd`、`.\verify-advice.cmd` 或 `.\verify-hosting.cmd` |
+| **识别、样本库、语言、登录** | `.\.venv\Scripts\python.exe -B -u -m tools.verify_languages --reports artifacts/languages`（或换成 `verify_recognition`、`verify_samples`、`verify_access`） |
+
+每个合并请求都会在 **Windows** 上跑这些检查，并在 **Linux** 上做一次全新安装。逐项结果见 [1.9.0 验收记录](docs/acceptance/1.9.0/README.md)。
+
+## 代码在哪里
+
+| 目录 | 内容 |
+| --- | --- |
+| [console](console) | 网页工作台，用 Vue 和 TypeScript 编写 |
+| [public](public) | **构建好的**网页。改了 `console` 就要重新构建 |
+| [pilot](pilot) | 账号、证据、审批，以及 Windows 程序 |
+| [edge](edge) 和 [adapters](adapters) | 录像采集、称重和订单来源 |
+| [db](db) 和 [contracts](contracts) | 数据库迁移和接口约定 |
+| [deploy](deploy) | Windows 安装包和 Linux 部署 |
+| [tests](tests) 和 [tools](tools) | 模拟作业、浏览器检查和发版关卡 |
+
+## 操作手册
+
+| 想做的事 | 看哪一篇 |
+| --- | --- |
+| **生成订单、核对重量** | [订单中心与模拟经营](docs/订单中心与模拟经营.md) |
+| **找原片、核对证据** | [订单原片与售后证据](docs/订单原片与售后证据.md) |
+| **用 AI 识别、人工复核** | [云端识别与人工复核](docs/云端识别与人工复核.md) |
+| **管理样本、双人标注** | [第七阶段样本库与客户端](docs/第七阶段样本库与客户端.md) |
+| **追溯早期版本** | [历史版本说明](HISTORY.md) |
+
+旧手册保留了当时的截图和版本号，界面以现在的程序为准。
+
+## 许可证
+
+ShipPilot 使用 [MIT 许可证](LICENSE)。Windows 安装包里还带有 Python、PostgreSQL、ffprobe 等组件，它们**各自适用自己的许可证**，安装后可在 `licenses` 目录查看。

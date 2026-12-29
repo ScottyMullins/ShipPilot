@@ -111,7 +111,8 @@ def freeze(c, x, b, deps):
     gate(c, r["shop_id"], "write")
     require(deps.exports, 503, "NO_RENDERER")
     require(
-        b["template_version"] == "DEMO-PREVIEW-1" and b["redaction_version"] == "DEMO-1",
+        b["template_version"] in ("DEMO-PREVIEW-1", "DEMO-PREVIEW-1-EN")
+        and b["redaction_version"] == "DEMO-1",
         422,
         "UNKNOWN_TEMPLATE",
     )

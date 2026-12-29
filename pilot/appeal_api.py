@@ -21,6 +21,7 @@ from pilot import appeal as flow
 from pilot import appeal_pack as pack
 from pilot import appeal_source as source
 from pilot import gate, watch
+from pilot.appeal_words import LANGUAGES
 from pilot.verify_report import sign
 
 FIELDS: dict[str, set[str]] = {op: set() for op in flow.STAGES}
@@ -72,6 +73,7 @@ def validate(b, kind):
             and b["mask"] in ("STANDARD", "STRICT")
             and b["mark"] in ("NONE", "SHIP", "SEAL", "RETURN")
             and b["note"] in ("WEIGHT", "SEAL", "COUNT")
+            and b["language"] in LANGUAGES
             and isinstance(b["positions"], list)
             and len(b["positions"]) == 3
             and all(type(n) is int and 0 <= n <= 100 for n in (*b["positions"], b["x"], b["y"]))

@@ -107,7 +107,7 @@ watch(key,()=>{error.value=''})
        <div class="filters">
          <select v-model="filter" data-testid="iam-filter" aria-label="筛选">
            <option value="">{{users?'全部状态':'全部类型'}}</option>
-           <option v-for="s in users?['正常','待改密','已停用','已锁定','已到期']:['内置','自定义']" :key="s">{{s}}</option>
+           <option v-for="s in users?['正常','待改密','已停用','新设备受限','已到期']:['内置','自定义']" :key="s">{{s}}</option>
          </select>
          <select v-if="users" v-model="role" data-testid="iam-job-filter" aria-label="岗位">
            <option value="">全部岗位</option>
@@ -118,7 +118,7 @@ watch(key,()=>{error.value=''})
        <p v-else>{{`共 ${list.length} 个${users?'账号':'岗位'}`}}</p>
        <div class="items">
          <button v-for="item in list" :key="item.id" type="button" :data-item="item.id" :aria-current="item.id===key?'true':undefined" @click="select(item.id)">
-           <span><b>{{item.name}}</b><span class="iam-tag" :class="{muted:['已到期','已停用','内置'].includes(item.badge),attention:['待改密','已锁定'].includes(item.badge)}">{{item.badge}}</span></span>
+           <span><b>{{item.name}}</b><span class="iam-tag" :class="{muted:['已到期','已停用','内置'].includes(item.badge),attention:['待改密','新设备受限'].includes(item.badge)}">{{item.badge}}</span></span>
            <code>{{item.id}}</code>
            <span>{{item.info}}</span>
          </button>

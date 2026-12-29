@@ -5,7 +5,9 @@ SQLite write transaction. Raw passwords and session secrets are never stored.
 """
 
 import hashlib
+import hmac
 import json
+import re
 import secrets
 import sqlite3
 from contextlib import contextmanager
@@ -93,6 +95,25 @@ def _matches(password, row):
     return secrets.compare_digest(trial, row["verifier"] if row else bytes(32)) and bool(row)
 
 
+def _seal(row, device):
+    # Keyed by the stored verifier, so changing the password forgets every browser.
+    text = b"ship-seat\0" + row["username"].encode() + b"\0" + device.encode()
+    return hmac.new(row["verifier"], text, "sha256").hexdigest()
+
+
+def seat_name(username):
+    """Cookie name for one person on a shared computer. It does not reveal the username."""
+    return "ship_seat_" + hashlib.sha256(username.encode("utf8", "replace")).hexdigest()[:12]
+
+
+def _known(row, seat):
+    """The browser's own id when this person has signed in from it before, otherwise nothing."""
+    if not row or not isinstance(seat, str) or not re.fullmatch(r"[A-Za-z0-9_-]{22}\.[0-9a-f]{64}", seat):
+        return ""
+    device, seal = seat.split(".")
+    return device if secrets.compare_digest(seal, _seal(row, device)) else ""
+
+
 def _row(db, name):
     return db.execute("select * from accounts where username=?", (name,)).fetchone()
 
@@ -138,10 +159,7 @@ def _principal(db, token, touch=True):
     row = _row(db, session["username"])
     stamp = utc(now())
     require(
-        _valid(row, stamp)
-        and session["expires_at"] > stamp
-        and row["revision"] == session["revision"]
-        and (row["locked_until"] or "") <= stamp,
+        _valid(row, stamp) and session["expires_at"] > stamp and row["revision"] == session["revision"],
         401,
         "LOGIN_REQUIRED",
     )
@@ -159,7 +177,7 @@ def _principal(db, token, touch=True):
     )
 
 
-def _issue(db, user):
+def _issue(db, user, known=False):
     token = secrets.token_urlsafe(32)
     stamp = now()
     row = _row(db, user)
@@ -167,34 +185,15 @@ def _issue(db, user):
     if row["expires_at"]:
         until = min(until, row["expires_at"])
     require(until > utc(stamp), 401, "INVALID_LOGIN")
-    db.execute(
-        "update accounts set last_login=?,failures=0,locked_until=null where username=?", (utc(stamp), user)
-    )
+    db.execute("update accounts set last_login=? where username=?", (utc(stamp), user))
+    if not known:
+        # A familiar browser says nothing about who else is guessing, so it leaves their count alone.
+        db.execute("update accounts set failures=0,locked_until=null where username=?", (user,))
     db.execute(
         "insert into sessions values(?,?,?,?,?)",
         (_session_key(token), user, row["revision"], until, utc(stamp)),
     )
     return _principal(db, token), token
-
-
-def _deny(db, row, action):
-    actor = row["username"] if row else "-"
-    log(db, actor, action + "_failed", actor)
-    if not row or not _valid(row, utc(now())):
-        return Problem(401, "INVALID_LOGIN")
-    if (row["locked_until"] or "") > utc(now()):
-        return Problem(429, "ACCOUNT_LOCKED")
-    n = row["failures"] + 1
-    if n >= LOCK_LIMIT:
-        db.execute(
-            "update accounts set failures=0,locked_until=? where username=?",
-            (utc(now() + LOCK_TIME), actor),
-        )
-        db.execute("delete from sessions where username=?", (actor,))
-        log(db, actor, "locked", actor, detail="连续验证失败，已暂时锁定并撤销会话")
-        return Problem(429, "ACCOUNT_LOCKED")
-    db.execute("update accounts set failures=? where username=?", (n, actor))
-    return Problem(401, "INVALID_LOGIN" if action == "login" else "CURRENT_PASSWORD")
 
 
 def _assign(db, user, roles):
@@ -221,8 +220,8 @@ def _change(db, actor, op, b):
             other = db.execute(
                 """select 1 from accounts a join membership m using(username)
                 where a.username!=? and m.role='ADMIN' and a.enabled=1
-                and a.expires_at is null and a.must_change=0 and coalesce(a.locked_until,'')<=?""",
-                (user, utc(now())),
+                and a.expires_at is null and a.must_change=0""",
+                (user,),
             ).fetchone()
             require(other, 409, "LAST_ADMIN")
         require(actor != user, 403, "SELF_CHANGE")
@@ -273,6 +272,9 @@ class Accounts:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.bootstrap: str | None = None
+        # Wrong passwords typed on a familiar browser or inside a session. They never reach
+        # the account itself, so nobody can lock a person out by guessing from elsewhere.
+        self.strikes: dict[tuple[str, str], tuple[int, str]] = {}
         with self._db(prepare=True) as db:
             for sql in _SCHEMA:
                 db.execute(sql)
@@ -306,6 +308,72 @@ class Accounts:
                 yield db
         finally:
             db.close()
+
+    def seat(self, username: str, seat: str = "") -> str:
+        """Mark a browser as familiar after a sign-in. Only the browser keeps the mark."""
+        with self._db() as db:
+            row = _row(db, username)
+        device = _known(row, seat) or secrets.token_urlsafe(16)
+        return device + "." + _seal(row, device)
+
+    def _held(self, user, place):
+        return self.strikes.get((user, place), (0, ""))[1] > utc(now())
+
+    def _deny(self, db, row, action, place=""):
+        """Count a wrong password where it was typed. `place` is a familiar browser or a session."""
+        actor = row["username"] if row else "-"
+        log(db, actor, action + "_failed", actor)
+        if not row or not _valid(row, utc(now())):
+            return Problem(401, "INVALID_LOGIN")
+        held = self._held(actor, place) if place else (row["locked_until"] or "") > utc(now())
+        if held:
+            return Problem(429, "ACCOUNT_LOCKED")
+        until = utc(now() + LOCK_TIME)
+        n = (self.strikes.get((actor, place), (0, ""))[0] if place else row["failures"]) + 1
+        full = n >= LOCK_LIMIT
+        if place:
+            if len(self.strikes) >= 1000:
+                self.strikes.clear()
+            self.strikes[actor, place] = (0, until) if full else (n, "")
+        else:
+            db.execute(
+                "update accounts set failures=?,locked_until=? where username=?",
+                (0 if full else n, until if full else None, actor),
+            )
+        if full:
+            where = (
+                "这台设备连续输错密码，已暂停登录" if place else "陌生设备连续输错密码，已暂停新设备登录"
+            )
+            log(db, actor, "locked", actor, detail=where + "。已登录的人不受影响")
+            return Problem(429, "ACCOUNT_LOCKED")
+        return Problem(401, "INVALID_LOGIN" if action == "login" else "CURRENT_PASSWORD")
+
+    def _login(self, body, seat):
+        fields(body, "username password")
+        raw = body["username"]
+        require(isinstance(raw, str) and raw.isascii() and len(raw) <= 40, 401, "INVALID_LOGIN")
+        user = raw.lower()
+        with self._db() as db:
+            seen = _row(db, user)
+        # Checking a password is slow on purpose. No transaction is open meanwhile,
+        # so a burst of guesses does not make everyone else wait.
+        correct = _matches(body["password"], seen)
+        failed = None
+        with self._db() as db:
+            row = _row(db, user)
+            place = _known(row, seat)
+            held = row and (self._held(user, place) if place else (row["locked_until"] or "") > utc(now()))
+            same = seen and row and row["verifier"] == seen["verifier"]
+            if not correct or not same or not _valid(row, utc(now())) or held:
+                failed = self._deny(db, row, "login", place)
+            else:
+                log(db, user, "login", user)
+                self.strikes.pop((user, place), None)
+                result = _issue(db, user, known=bool(place))
+        # Failed logins must commit the counter and audit entry before returning an error.
+        if failed:
+            raise failed
+        return result
 
     def requires_setup(self) -> bool:
         with self._db() as db:
@@ -345,29 +413,15 @@ class Accounts:
         log(db, user, "setup", user, detail="初始化首个账号安全管理员")
         return _issue(db, user)
 
-    def dispatch(self, op: str, body: dict, token: str = "") -> tuple[dict, str | None]:
+    def dispatch(self, op: str, body: dict, token: str = "", seat: str = "") -> tuple[dict, str | None]:
         require(isinstance(op, str) and isinstance(body, dict), 422, "FIELDS")
+        if op == "login":
+            return self._login(body, seat)
         result: tuple[dict, str | None]
         failed = None
         with self._db() as db:
             if op == "setup":
                 result = self._setup(db, body)
-            elif op == "login":
-                fields(body, "username password")
-                raw = body["username"]
-                require(isinstance(raw, str) and raw.isascii() and len(raw) <= 40, 401, "INVALID_LOGIN")
-                user = raw.lower()
-                row = _row(db, user)
-                if (
-                    not _matches(body["password"], row)
-                    or not _valid(row, utc(now()))
-                    or row["locked_until"]
-                    and row["locked_until"] > utc(now())
-                ):
-                    failed = _deny(db, row, op)
-                else:
-                    log(db, user, op, user)
-                    result = _issue(db, user)
             else:
                 principal = _principal(db, token, touch=op != "me")
                 actor = principal["username"]
@@ -381,8 +435,12 @@ class Accounts:
                 if op == "password":
                     fields(body, "current password")
                     row = _row(db, actor)
+                    handle = _session_key(token)
                     if not _matches(body["current"], row):
-                        failed = _deny(db, row, op)
+                        failed = self._deny(db, row, op, handle.hex())
+                        if failed.code == "ACCOUNT_LOCKED":
+                            # Someone at an open screen is guessing. End that session only.
+                            db.execute("delete from sessions where handle=?", (handle,))
                     else:
                         # The existing secret was just confirmed. No third KDF is necessary here.
                         require(body["current"] != body["password"], 422, "PASSWORD_REUSED")
@@ -398,7 +456,10 @@ class Accounts:
                     require(not principal["must_change"], 403, "PASSWORD_CHANGE_REQUIRED")
                     require("accounts" in principal["permissions"], 403, "ACCOUNT_DENIED")
                     if op in _USER_FIELDS:
-                        return _change(db, actor, op, body), None
+                        changed = _change(db, actor, op, body)
+                        for key in [k for k in self.strikes if k[0] == changed["username"]]:
+                            del self.strikes[key]
+                        return changed, None
                     if op in ("role_save", "role_delete"):
                         return change_role(db, actor, op, body), None
                     fields(body, "")
@@ -417,7 +478,7 @@ class Accounts:
                             ]
                         }, None
                     raise Problem(422, "FIELDS")
-        # Failed logins must commit the lockout counter and audit entry before returning an error.
+        # A failed check must commit its count and audit entry before returning an error.
         if failed:
             raise failed
         if op == "setup":

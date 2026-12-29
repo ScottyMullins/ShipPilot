@@ -1,5 +1,17 @@
 # ShipPilot releases
 
+[简体中文](CHANGELOG.zh-CN.md)
+
+## Unreleased
+
+- **Open source under the MIT License,** with a contribution guide, a security contact and a [roadmap](docs/ROADMAP.md).
+- **A stranger can no longer lock you out.** Wrong passwords pause only the device they were typed on. Open sessions and computers you have used before keep working.
+- **Nobody waits for someone else.** Password checks and slow downloads no longer hold up the whole workspace.
+- **Generated documents in English and Chinese.** Review and appeal sheets follow the language on screen. The evidence package opens with a printable, bilingual cover sheet.
+- **Evidence comes first.** Shipped and returned footage sit side by side with the weight difference. Colours, type sizes and buttons follow one scale.
+- **One way into each page.** Buttons that repeated a menu entry are gone.
+- **4,277 corrected English entries** and 598 new ones.
+
 ## 1.9.0 — English and Chinese interfaces
 
 - English is the default for Windows setup, the desktop wizard and the web console. Select Chinese directly from the main screen.

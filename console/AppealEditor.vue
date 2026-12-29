@@ -94,6 +94,11 @@ function place(x: number, y: number) {
             <option value="STANDARD">标准遮罩</option><option value="STRICT">扩大遮罩</option>
           </select>
         </label>
+        <label>文件语言
+          <select data-testid="appeal-language" v-model="draft.language">
+            <option value="zh-CN">中文</option><option value="en">English</option>
+          </select>
+        </label>
         <label class="compact"><input type="checkbox" data-testid="appeal-compact" v-model="draft.compact">使用紧凑版摘要</label>
         <p>请检查每一处面单和反光区域。仍能辨认个人信息时，先停止提交。</p>
       </fieldset>

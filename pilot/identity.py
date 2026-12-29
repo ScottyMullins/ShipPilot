@@ -3,6 +3,7 @@
 import asyncio
 import json
 import secrets
+from tempfile import SpooledTemporaryFile
 
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
@@ -10,7 +11,7 @@ from starlette.responses import JSONResponse
 
 from core.common import Problem, require
 from lab.replay import Tape
-from pilot.accounts import Accounts
+from pilot.accounts import Accounts, seat_name
 from pilot.identity_policy import STATIONS, members, policy, project, sync_owner
 
 
@@ -89,6 +90,42 @@ def reply(data, status=200):
     )
 
 
+# Signing in only touches the account file, so it never waits for warehouse work.
+DOOR = ("/identity/status", "/identity/login")
+SEAT_DAYS = 180
+
+
+class Held:
+    """Keep an answer until the shared lock is free. A slow connection then delays only its owner."""
+
+    def __init__(self):
+        self.start = None
+        self.body = SpooledTemporaryFile(max_size=4 * 1024 * 1024)
+
+    async def __call__(self, message):
+        if message["type"] == "http.response.start":
+            self.start = message
+        elif message["type"] == "http.response.body":
+            self.body.write(message.get("body", b""))
+
+    async def release(self, send):
+        if self.start is None:
+            return
+        await send(self.start)
+        size = self.body.tell()
+        self.body.seek(0)
+        while True:
+            part = await run_in_threadpool(self.body.read, 262144)
+            size -= len(part)
+            more = bool(part) and size > 0
+            await send(dict(type="http.response.body", body=part, more_body=more))
+            if not more:
+                return
+
+    def close(self):
+        self.body.close()
+
+
 class Gateway:
     def __init__(self, app, env):
         self.app = app
@@ -96,6 +133,7 @@ class Gateway:
         self.accounts = env.accounts
         self.cookie = "ship_" + env.boot.replace("-", "")
         self.lock = asyncio.Lock()
+        self.door = asyncio.Semaphore(4)
         self.dirty = False
 
     def authenticate(self, req, token, touch=False):
@@ -118,9 +156,12 @@ class Gateway:
         if path.startswith("/identity/"):
             require(req.method == "POST", 405, "METHOD")
             op = path[len("/identity/") :]
+            who = data.get("username")
             if op not in ("login", "setup"):
-                self.authenticate(req, token)
-            result, new = self.accounts.dispatch(op, data, token)
+                who = self.authenticate(req, token)["username"]
+            place = seat_name(who.lower()) if isinstance(who, str) else ""
+            seat = req.cookies.get(place, "")
+            result, new = self.accounts.dispatch(op, data, token, seat)
             if op in (
                 "create",
                 "update",
@@ -135,6 +176,13 @@ class Gateway:
             response = reply(result)
             if new:
                 response.set_cookie(self.cookie, new, httponly=True, samesite="strict")
+                response.set_cookie(
+                    place,
+                    self.accounts.seat(result["username"], seat),
+                    max_age=SEAT_DAYS * 86400,
+                    httponly=True,
+                    samesite="strict",
+                )
             elif op == "logout":
                 response.delete_cookie(self.cookie, httponly=True, samesite="strict")
             return response
@@ -144,18 +192,20 @@ class Gateway:
         if self.dirty:
             project(self.env)
             self.dirty = False
-        repo = getattr(self.env,"repo",None)
-        hosted=getattr(repo,"site",None)
+        repo = getattr(self.env, "repo", None)
+        hosted = getattr(repo, "site", None)
         if path == "/lab/state" and req.method == "GET":
-            state=snapshot(self.env,user)
+            state = snapshot(self.env, user)
             if hosted:
-                state.update(hosted=True,continuity=False,switching=False,trial=False,faults=False)
+                state.update(hosted=True, continuity=False, switching=False, trial=False, faults=False)
             return reply(state)
-        if hosted and path=="/hosting/state":
+        if hosted and path == "/hosting/state":
             from pilot.hosted import operations
-            return reply(operations(repo,req,user,data))
+
+            return reply(operations(repo, req, user, data))
         if repo and path.startswith("/samples/"):
             from pilot.sample_api import handle as samples
+
             return samples(repo, req, user, data)
         if repo and path.startswith("/advice/"):
             from pilot.advice_api import handle as advice
@@ -306,18 +356,29 @@ class Gateway:
                     return await receive()
 
                 forward = replay
-            async with self.lock:
-                lock = getattr(self.env, "freeze", None)
-                if lock:
-                    await run_in_threadpool(lock.acquire)
-                try:
+            if path in DOOR:
+                async with self.door:
                     response = await run_in_threadpool(self.handle, req, data)
-                    if response is None:
-                        await self.app(scope, forward, send)
-                        return
-                finally:
+                await response(scope, receive, send)
+                return
+            held = Held()
+            try:
+                async with self.lock:
+                    lock = getattr(self.env, "freeze", None)
                     if lock:
-                        lock.release()
+                        await run_in_threadpool(lock.acquire)
+                    try:
+                        response = await run_in_threadpool(self.handle, req, data)
+                        if response is None:
+                            await self.app(scope, forward, held)
+                    finally:
+                        if lock:
+                            lock.release()
+                if response is None:
+                    await held.release(send)
+                    return
+            finally:
+                held.close()
         except Problem as exc:
             response = reply({"code": exc.code}, exc.status)
         await response(scope, receive, send)

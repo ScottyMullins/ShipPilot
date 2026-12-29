@@ -15,7 +15,14 @@ from pilot import gate
 FLAGS = dict(simulated=True, production_open=False, field_signed=False)
 FORMAT = "appeal-rehearsal/1"
 DEFAULT = dict(
-    positions=[25, 85, 55], mask="STANDARD", mark="NONE", x=50, y=50, note="WEIGHT", compact=False
+    positions=[25, 85, 55],
+    mask="STANDARD",
+    mark="NONE",
+    x=50,
+    y=50,
+    note="WEIGHT",
+    compact=False,
+    language="zh-CN",
 )
 ACTIVE = ("PREVIEW", "PENDING", "APPROVED", "SUBMITTED", "UNCERTAIN")
 PERMIT = ("APPROVED", "SUBMITTED")

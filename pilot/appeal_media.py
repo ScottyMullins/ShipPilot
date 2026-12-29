@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 
 from core.common import Problem, require
 from pilot.appeal_render import draw_summary
+from pilot.appeal_words import LANGUAGES
 
 MAX_SIZE = 32 * 1024 * 1024
 MAX_FRAMES = 1200
@@ -54,6 +55,7 @@ def _validate(spec, videos):
         and spec["mask"] in ("STANDARD", "STRICT")
         and spec["mark"] in ("NONE", "SHIP", "SEAL", "RETURN")
         and spec["note"] in ("WEIGHT", "SEAL", "COUNT")
+        and spec.get("language", "zh-CN") in LANGUAGES
         and isinstance(spec["reference"], str)
         and re.fullmatch("[0-9A-F]{8}", spec["reference"])
         and isinstance(spec["positions"], (tuple, list))

@@ -167,7 +167,7 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
           <SampleDesk v-else-if="panel==='samples'&&lab.chain" :key="desk"/>
         <OrderDesk v-else-if="panel==='orders'&&secure&&lab.storage" :key="desk" :desk="desk" :lab="lab"/>
         <ChainDesk v-else-if="panel==='chain'&&secure&&lab.chain&&(desk==='shipping'||desk==='returns'||desk==='manage')" :key="desk" :lab="lab" :desk="desk"/>
-        <TrialDesk v-else-if="panel==='trial'&&secure&&lab.trial" :key="desk" :desk="desk" @capture="change('capture')"/>
+        <TrialDesk v-else-if="panel==='trial'&&secure&&lab.trial" :key="desk" :desk="desk"/>
         <StampDesk v-else-if="desk==='manage'&&panel==='stamp'&&secure&&lab.storage&&lab.faults&&can('approve')"/>
         <FloorDesk v-else-if="desk==='shipping'||desk==='returns'" :key="desk" :lab="lab" :desk="desk" :panel="panel" :focus-id="route?.focusId" @panel="change"/>
         <div v-else-if="desk==='risk'&&panel==='binding'" class="bind"><p>认领和改绑由主管办理。请核对原件、受影响的案件和导出材料，审批须由另一位主管完成。</p><Binding/></div>
@@ -187,13 +187,13 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
     <template v-if="help">
       <p>这个会话可切换模拟身份，适合在同一台电脑上演练交接。请保留启动窗口。</p>
       <ol class="guide">
-        <li><button @click="jump('shipping','capture')">发货装箱</button>载入样例订单，用 OUT-0081 拍摄、称量，再封存并取得签收凭证。</li>
-        <li><button @click="jump('service','intake')">售后受理</button>为同一笔订单登记退货退款申请。打开交接单，把该申请交给退货岗。</li>
-        <li><button @click="jump('returns','capture')">收件验货</button>接收交接单，扫描 IN-9016，完成拆箱复称、封存、交接与人工检查。</li>
-        <li><button @click="jump('risk','triage')">风控复核</button>核对适用的规则、缺件和图像线索，记录人工判断。回到售后岗整理申诉材料。</li>
-        <li><button @click="jump('manage','overview')">主管检查</button>查看本店运行数据、岗位权限、异常处置和审计结果。</li>
+        <li><b>发货装箱</b>　载入样例订单，用 OUT-0081 拍摄、称量，再封存并取得签收凭证。</li>
+        <li><b>售后受理</b>　为同一笔订单登记退货退款申请。打开交接单，把该申请交给退货岗。</li>
+        <li><b>收件验货</b>　接收交接单，扫描 IN-9016，完成拆箱复称、封存、交接与人工检查。</li>
+        <li><b>风控复核</b>　核对适用的规则、缺件和图像线索，记录人工判断。回到售后岗整理申诉材料。</li>
+        <li><b>主管检查</b>　查看本店运行数据、岗位权限、异常处置和审计结果。</li>
       </ol>
-      <button class="solid" @click="$emit('engineer')">打开工程联调台</button>
+      <button class="solid narrow" @click="$emit('engineer')">打开工程联调台</button>
     </template>
     <Handoffs v-else-if="opened" :key="desk" :desk="desk" :lab="lab" @open="jump" @count="n=>{pending=n;connection=''}" />
   </dialog>

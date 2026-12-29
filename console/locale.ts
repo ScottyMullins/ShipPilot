@@ -1,7 +1,7 @@
 import {ref, watchEffect} from 'vue'
 import catalog from './english.json'
 
-type Language = 'en' | 'zh-CN'
+export type Language = 'en' | 'zh-CN'
 const key='shippilot.locale'
 function saved():Language {
   try {return localStorage.getItem(key)==='zh-CN'?'zh-CN':'en'} catch {return 'en'}
