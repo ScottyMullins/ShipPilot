@@ -140,7 +140,6 @@ def members(env, rights):
         if r["enabled"]
         and not r["must_change"]
         and rights.intersection(r["permissions"])
-        and not r["locked_until"]
         and (not r["expires_at"] or r["expires_at"] > utc(now()))
     ]
 

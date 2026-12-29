@@ -69,8 +69,6 @@ def overview(env, c):
                 if not row["enabled"]
                 else "EXPIRED"
                 if row["expires_at"] and row["expires_at"] <= utc(now())
-                else "LOCKED"
-                if row["locked_until"]
                 else "PENDING"
                 if row["must_change"]
                 else "ACTIVE",

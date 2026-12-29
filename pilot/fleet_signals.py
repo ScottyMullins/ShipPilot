@@ -48,10 +48,7 @@ def _roster(env):
     return {
         r["username"]: r
         for r in people
-        if r["enabled"]
-        and not r["must_change"]
-        and not r["locked_until"]
-        and (not r["expires_at"] or r["expires_at"] > stamp)
+        if r["enabled"] and not r["must_change"] and (not r["expires_at"] or r["expires_at"] > stamp)
     }
 
 

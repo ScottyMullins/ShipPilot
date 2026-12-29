@@ -5399,7 +5399,7 @@
    ],
    [
     "tests.identity_accounts",
-    "test_lockout_revokes_sessions_and_admin_unlock"
+    "test_lockout_keeps_sessions_and_admin_unlock"
    ],
    [
     "tests.identity_accounts",

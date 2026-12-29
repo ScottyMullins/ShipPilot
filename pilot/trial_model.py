@@ -37,7 +37,6 @@ def people(env):
         for r in env.accounts.directory()
         if r["enabled"]
         and not r["must_change"]
-        and not r["locked_until"]
         and set(r["permissions"]).intersection(
             ("manage", "approve", "service", "risk", "shipping", "returns")
         )

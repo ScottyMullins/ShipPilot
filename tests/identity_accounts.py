@@ -189,7 +189,7 @@ def test_account_disabled_revoked_and_reset(manager):
     assert store.principal(sign_in(store, "alice", TEMP))["must_change"]
 
 
-def test_lockout_revokes_sessions_and_admin_unlock(manager):
+def test_lockout_keeps_sessions_and_admin_unlock(manager):
     store, admin = manager
     token = activate(store, admin)
     for i in range(6):
@@ -199,10 +199,10 @@ def test_lockout_revokes_sessions_and_admin_unlock(manager):
             "login",
             dict(username="alice", password="wrong"),
         )
-    denied("LOGIN_REQUIRED", store.principal, token)
+    assert store.principal(token)["username"] == "alice"
     denied("ACCOUNT_LOCKED", store.dispatch, "login", dict(username="alice", password=PASS))
     user = store.directory()[0]
-    assert user["locked_until"] and user["active_sessions"] == 0
+    assert user["locked_until"] and user["active_sessions"] == 1
     changed, _ = store.dispatch("unlock", action(user), admin)
     assert changed["locked_until"] is None
     sign_in(store, "alice", PASS)

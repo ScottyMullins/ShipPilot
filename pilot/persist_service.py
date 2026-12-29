@@ -406,7 +406,6 @@ class Repository:
             and row["revision"] == p["revision"]
             and row["enabled"]
             and (not row["expires_at"] or row["expires_at"] > stamp())
-            and not row["locked_until"]
             and not row["must_change"]
             and row["roles"] == ["ADMIN"]
             for row in users
