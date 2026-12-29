@@ -10,6 +10,7 @@ import rfc8785
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from core.common import require
+from pilot import dossier_sheet as sheet
 from pilot import dossier_store as store
 from pilot.dossier_book import fact, relevant
 
@@ -114,6 +115,7 @@ def render(c, env, scope, order, case, events):
         if body.get("warnings"):
             lines.extend(body["warnings"])
     lines.append("模拟工位读数与订单账面值分别保存。明细、录像、照片及回执请按清单核对。")
+    files["review.html"] = sheet.build(ticket, label, order, case, history, files).encode()
     files["review.txt"] = ("\n".join(lines) + "\n").encode("utf-8-sig")
     files["case.json"] = json.dumps(
         dict(

@@ -27,6 +27,6 @@ export function locked(person:Account){
 export function state(person:Account){
  if(!person.enabled)return '已停用'
  if(person.expires_at&&Date.parse(person.expires_at)<=Date.now())return '已到期'
- if(locked(person))return '已锁定'
+ if(locked(person))return '新设备受限'
  return person.must_change?'待改密':'正常'
 }

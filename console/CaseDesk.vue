@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {secure,can} from './identity'
 import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
-import {go} from './workbench'
 import {request,type Lab} from './session'
 import {closed,explain,local,name,reviewState,type Detail,type Index} from './caseDesk'
 import CaseIntake from './CaseIntake.vue'
@@ -109,7 +108,6 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
  <CaseIntake v-if="panel==='intake'" :key="orderFocus" :focus-order="orderFocus" :index="index" :lab="lab" :loading="busy||!!error" @refresh="refresh" @show="show"/>
  <template v-else-if="panel===alternate">
   <div class="back">
-   <button @click="emit('panel',queue)">{{risk?'返回风险复核':'返回案件列表'}}</button>
    <b v-if="selected">当前案件　{{selected}}</b>
    <span v-else>{{risk?'请先在风险复核中选案。':'未指定案件，可选择演示样例或本机案件。'}}</span>
   </div>
@@ -144,10 +142,8 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
   </div>
   <section v-else class="blank">
    <h2>{{loading?'正在核对案件…':rows.length?'请在列表中选择案件':index.rows.length?'未找到匹配项':'还没有售后申请'}}</h2>
-   <p v-if="!index.rows.length">请在售后受理中先登记模拟申请。退货退款可继续交给退货岗扫码收件，仅退款直接进入人工复核。</p>
+   <p v-if="!index.rows.length"><b>先在「售后受理」登记一笔申请。</b>退货退款会交给退货岗扫码收件，仅退款直接进入人工复核。</p>
    <button v-if="index.rows.length&&(search||filter!=='all')" @click="clearFilters">清除筛选</button>
-   <button v-if="can('service')&&risk&&!index.rows.length&&!loading&&!error" class="solid" @click="go('service','intake')">前往售后受理</button>
-   <button v-if="!risk&&!index.rows.length&&!loading" class="solid" @click="emit('panel','intake')">登记申请</button>
   </section>
  </div>
 </div>

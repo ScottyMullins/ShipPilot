@@ -45,7 +45,7 @@ module.exports=async(page,check,shot,result)=>{
    await id('submit').click()
    await page.getByTestId('workbench').waitFor()
    await page.locator('[data-desk="manage"]').click()
-   await page.getByTestId('wh-control').click()
+   await page.locator('[data-panel="control"]').click()
    await id('handover').waitFor()
  }
  await enter('chief_a')
@@ -59,7 +59,7 @@ module.exports=async(page,check,shot,result)=>{
    await id('submit').click()
    await page.getByTestId('workbench').waitFor()
    await page.locator('[data-desk="manage"]').click()
-   await page.getByTestId('wh-control').click()
+   await page.locator('[data-panel="control"]').click()
  }
  await select.waitFor()
  const hand=page.getByRole('button',{name:'发起交班',exact:true})
@@ -78,7 +78,7 @@ module.exports=async(page,check,shot,result)=>{
  await id('submit').click()
  await page.getByTestId('workbench').waitFor()
  await page.locator('[data-desk="manage"]').click()
- await page.getByTestId('wh-control').click()
+ await page.locator('[data-panel="control"]').click()
  await page.getByRole('button',{name:'签收接班'}).click()
  await select.waitFor()
  check('new-owner-accepts-no-implicit-return',await hand.isDisabled()&&await select.inputValue()==='')

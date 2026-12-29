@@ -1,3 +1,4 @@
+import {language, type Language} from './locale'
 import { request, switchNotice, type Lab } from './session'
 import type { Actor } from './shift'
 
@@ -55,7 +56,7 @@ export type CaseRow = { id: string, label: string, kind: 'RETURN_REFUND' | 'REFU
 export type Index = { cases: CaseRow[], profiles: Record<Platform, Profile> }
 export type Draft = {
   platform: Platform, positions: number[], mask: 'STANDARD' | 'STRICT', mark: keyof typeof marks,
-  x: number, y: number, note: keyof typeof topics, compact: boolean,
+  x: number, y: number, note: keyof typeof topics, compact: boolean, language: Language,
 }
 export type Spec = Omit<Draft, 'platform'> & {
   ship_g: number | null, return_g: number | null, comparable: boolean, refund_only: boolean, reference: string,
@@ -76,7 +77,9 @@ export type Appeal = CaseRow & {
 }
 export function draftFor(state: Appeal): Draft {
   const { positions, mask, mark, x, y, note, compact } = state.spec
-  return { platform: state.platform, positions: positions.slice(), mask, mark, x, y, note, compact }
+  // A new sheet follows the language on screen. An existing one keeps the language it was made in.
+  const written = state.preview ? state.spec.language || 'zh-CN' : language.value
+  return { platform: state.platform, positions: positions.slice(), mask, mark, x, y, note, compact, language: written }
 }
 export function message(e: unknown) {
   const text = (e as Error).message

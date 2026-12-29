@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {ref,onMounted,onUnmounted,computed} from 'vue'
 import {request,type Lab} from './session'
+import {language} from './locale'
 type Row={return_id:string,version:number,status:string,deadline_at:string|null,next_action:string}
 type Asset={asset_id:string,asset_version:string,role:string,available:boolean}
 type Item={evidence_id:string,assets:Asset[],missing:string[],weight_version:number|null,gross_g:number|null,net_g:number|null,packaging_g:number|null,ice_g:number|null,other_tare_g:number|null}
@@ -111,7 +112,7 @@ async function submit(){
 }
 async function create(){
  clearFiles()
- job.value=await api('exports',{return_id:selected.value,case_version:detail.value!.case_version,purpose:'INTERNAL',platform:'GENERIC',template_version:'DEMO-PREVIEW-1',dispute:topic.value,evidence_ids:detail.value!.items.map(m=>m.evidence_id),redaction_version:'DEMO-1',approval_id:null})
+ job.value=await api('exports',{return_id:selected.value,case_version:detail.value!.case_version,purpose:'INTERNAL',platform:'GENERIC',template_version:language.value==='en'?'DEMO-PREVIEW-1-EN':'DEMO-PREVIEW-1',dispute:topic.value,evidence_ids:detail.value!.items.map(m=>m.evidence_id),redaction_version:'DEMO-1',approval_id:null})
 }
 async function file(path:string,name:string){
  const s:Lab=await request('/lab/state')

@@ -76,6 +76,8 @@ jobs:
         run: python -B -u -m tools.verify_samples --reports artifacts/samples
       - name: Check English and Chinese on Windows and the web
         run: python -B -u -m tools.verify_languages --reports artifacts/languages
+      - name: Check sign-in under attack, shared waiting and bilingual documents
+        run: python -B -u -m tools.verify_access --reports artifacts/access
       - name: Run the selected baseline against fresh data
         shell: pwsh
         run: |
@@ -105,6 +107,7 @@ jobs:
             artifacts/recognition/result.json
             artifacts/samples/result.json
             artifacts/languages/result.json
+            artifacts/access/result.json
 
   linux:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository

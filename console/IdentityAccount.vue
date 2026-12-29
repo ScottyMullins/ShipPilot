@@ -67,7 +67,7 @@ function submit(){
 <div v-if="person" class="iam-info">
  <p>最近登录　{{when(person.last_login)||ui('暂无记录')}}</p>
  <p>到期时间　{{when(person.expires_at)||ui('长期有效')}}</p>
- <p v-if="locked(person)">锁定至　{{when(person.locked_until)}}</p>
+ <p v-if="locked(person)" class="warning"><b>有人在陌生设备上连续输错密码。</b>{{`${when(person.locked_until)} 之前，只能在用过的电脑上登录。已登录的不受影响。`}}</p>
 </div>
 <template v-if="own">
  <p>所属岗位　{{catalog.items.filter(job=>roles.includes(job.id)).map(job=>job.builtin?ui(job.display):job.display).join(language==='en'?', ':'、')}}</p>

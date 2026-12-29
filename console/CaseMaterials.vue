@@ -2,6 +2,7 @@
 import {can,client,secure} from './identity'
 import {ref,onUnmounted} from 'vue'
 import {type Lab,request} from './session'
+import {language} from './locale'
 import {type Detail,type Asset,type Material,gram,explain,name,path} from './caseDesk'
 const props=defineProps<{lab:Lab,item:Detail,risk:boolean,locked:boolean}>()
 const emit=defineEmits<{busy:[value:boolean]}>()
@@ -36,7 +37,7 @@ async function view(m:Material,a:Asset){
  await save(grant.grant_id,'原件-'+a.role+'-'+a.asset_id.slice(-6)+({VIDEO:'.ts',TRACE:'.json'}[a.role]||'.jpg'),auth)
 }
 async function build(){
- job.value=await request('/v1/exports',props.lab.auth.lead,{return_id:props.item.return_id,case_version:props.item.version,purpose:'INTERNAL',platform:'GENERIC',template_version:'DEMO-PREVIEW-1',dispute:topic.value.trim(),evidence_ids:props.item.materials.items.map(m=>m.evidence_id),redaction_version:'DEMO-1',approval_id:null})
+ job.value=await request('/v1/exports',props.lab.auth.lead,{return_id:props.item.return_id,case_version:props.item.version,purpose:'INTERNAL',platform:'GENERIC',template_version:language.value==='en'?'DEMO-PREVIEW-1-EN':'DEMO-PREVIEW-1',dispute:topic.value.trim(),evidence_ids:props.item.materials.items.map(m=>m.evidence_id),redaction_version:'DEMO-1',approval_id:null})
 }
 async function act(action:string){
  const j=job.value!,base='/v1/exports/'+j.export_id,auth=props.lab.auth.lead

@@ -17,6 +17,7 @@
   "actions": {
     "BUILD": [
       "compact",
+      "language",
       "mark",
       "mask",
       "note",

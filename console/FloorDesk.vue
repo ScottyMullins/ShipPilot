@@ -21,7 +21,7 @@ function inspect(id:string,eid:string){
  <FloorCapture v-if="panel==='capture'" :trial="lab.trial" :key="station" :station="station" :focus-id="target"
    @archive="id=>{recent=id;emit('panel','archive')}"/>
  <FloorArchive v-else-if="panel==='archive'" :key="station" :station="station" :highlight="recent"
-   @inspect="inspect" @capture="emit('panel','capture')"/>
+   @inspect="inspect"/>
  <FloorInspect v-else-if="panel==='inspect'&&station==='RC-02'" :key="target"
    :focus-id="target" :evidence="evidence" @capture="rid=>{target=rid;emit('panel','capture')}"/>
 </div>

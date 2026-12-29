@@ -9,7 +9,6 @@ import TrialPlan from './TrialPlan.vue'
 import type {Desk} from './workbench'
 
 const props=defineProps<{desk:Desk}>()
-defineEmits<{capture:[]}>()
 const user=principal.value!.username
 const manager=props.desk==='manage'
 const site:Site=props.desk==='shipping'?'ST-03':'RC-02'
@@ -135,7 +134,6 @@ onUnmounted(()=>{live=false})
      <p v-else-if="lane.code==='TRIAL_SHIFT'&&handover" class="warn">{{handover.backup===user?'请核对实物并确认接班，再领取本班许可。':'正在交班，请等待备用人员确认接班。'}}</p>
      <p v-else class="warn">{{trialNotice(lane.code)}}</p>
     </div>
-    <button :disabled="locked" data-testid="trial-capture" @click="$emit('capture')">返回工位</button>
    </div>
    <div v-if="list.length" class="schedule">
     <section class="index">

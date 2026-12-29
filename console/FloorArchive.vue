@@ -4,7 +4,7 @@ import {request,type Site} from './session'
 import {floorError,grams,localTime,meaning} from './floor'
 
 const props=defineProps<{station:Site,highlight?:string}>()
-const emit=defineEmits<{(event:'capture'):void,(event:'inspect',rid:string,eid:string):void}>()
+const emit=defineEmits<{(event:'inspect',rid:string,eid:string):void}>()
 type RecordRow={
  id:string,ticket:string,sealed:string,state:string,transfer:string,retry:string|null,offline:boolean,weight:number|null,
  frozen:boolean,verified:boolean,digest:string,parts:{id:string,seq:number,role:string,view:string,size:number,source:string|null}[],
@@ -57,7 +57,7 @@ onMounted(()=>load())
   <div class="spread">
    <div><h2>{{station}} · 待传与待核验 {{info?outstanding:'—'}} 件</h2>
     <p v-if="info">本机可用 {{(info.disk.free/1073741824).toFixed(1)}} GiB · 本机待传 {{(info.disk.backlog_bytes/1048576).toFixed(2)}} MiB</p></div>
-   <div class="flexline"><button :disabled="!!busy" @click="load()">刷新签收</button><button :disabled="!!busy" @click="emit('capture')">返回工位</button></div>
+   <div class="flexline"><button :disabled="!!busy" @click="load()">刷新签收</button></div>
   </div>
   <div v-if="info?.rows.length" class="flexline">
    <input v-model="query" type="search" aria-label="查交接号或关联编号" placeholder="查交接号、关联编号或回执号" @input="limit=12">

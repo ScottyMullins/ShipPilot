@@ -198,8 +198,7 @@ function record(id:string) {
           {{post.incident?'告警未结，请交代处置进度。':''}}
           {{post.snapshot.problems.length||post.device.issues.length?'设备或账目待核对。':''}}
         </p>
-        <div class="choices"><button data-testid="wh-stations" @click="$emit('open','manage','stations')">核对工位状态</button><button data-testid="wh-control" @click="$emit('open','manage','control')">办理停复工或交班</button></div>
-        <p class="sub">请先刷新数据，再与接班人核对实物和回执。数量为零仍需逐单确认归属。</p>
+        <p><b>先刷新，再和接班人核对实物与回执。</b>交班在「停复工与交接」办理。数量为零，也要逐单确认归属。</p>
       </section>
       <div class="split">
         <section>
@@ -225,11 +224,9 @@ function record(id:string) {
           <h2>需要跟进</h2>
           <div v-for="item in exceptions" :key="item.title" class="record">
             <div class="spread"><strong>{{ item.title }}</strong><b class="bad">{{ item.n }}</b></div>
-            <div class="choices">
-              <template v-if="item.target==='核对封存与签收'"><button v-if="can('shipping')" @click="emit('open','shipping','archive')">查发货签收</button><button v-if="can('returns')" @click="emit('open','returns','archive')">查退货签收</button></template>
-              <button v-else-if="item.target==='停复工与交接'" @click="emit('open','manage','control')">登记更正</button>
-              <button v-else-if="can('service')" @click="emit('open','service','docket')">查看售后案件</button>
-            </div>
+            <p v-if="item.target==='核对封存与签收'">请到工位的<b>「封存签收」</b>核对。</p>
+            <p v-else-if="item.target==='停复工与交接'">更正登记在<b>「停复工与交接」</b>。</p>
+            <p v-else>请到售后岗的<b>「案件与补证」</b>处理。</p>
           </div>
           <p v-if="!exceptions.length" class="notice">暂无临期或期限不明的案件，也没有待补证、待签、隔离、导出受阻和更正待办。</p>
           <p v-else>同一案件可能涉及多项，请按案件编号核对。</p>

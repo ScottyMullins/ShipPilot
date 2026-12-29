@@ -29,7 +29,7 @@ const headings={setup:'创建首个管理员',password:'设置个人密码',logi
      <p v-else>请使用管理员分配的个人账号。登录后只显示已授权的岗位。</p>
      <p v-if="message" :class="message==='已安全退出。'?'notice':'warning'" role="status">{{message}}</p>
      <IdentityCredentials :key="flow" :flow="flow" :user="user" @signed="emit('signed',$event)" @logout="emit('logout')"/>
-     <p v-if="flow==='login'" class="forgot">忘记密码或账号被锁定，请联系账号管理员。</p>
+     <p v-if="flow==='login'" class="forgot">忘记密码，或在新电脑上登录受限，请联系账号管理员。</p>
    </div>
  </main>
  <p class="footnote">当前环境使用模拟订单与设备，请勿录入真实面单。</p>

@@ -204,7 +204,7 @@ async function run(){
   check('trial-no-self-resume',!await id(lead,'resume').count())
   current=primary
   await refresh(primary)
-  await id(primary,'capture').click()
+  await primary.locator('[data-panel="capture"]').click()
   await floor(primary,'trial').filter({hasText:'暂停'}).waitFor()
   check('trial-floor-paused',await floor(primary,'issue').isDisabled()&&await floor(primary,'start').isDisabled())
   await open(primary)
@@ -229,7 +229,7 @@ async function run(){
   const former=await refresh(primary)
   check('trial-prior-operator-blocked',!former.lanes['ST-03'].allowed&&former.lanes['ST-03'].code==='TRIAL_ACTOR')
   current=relief
-  await id(relief,'capture').click()
+  await relief.locator('[data-panel="capture"]').click()
   await floor(relief,'issue').click()
   await floor(relief,'start').click()
   await floor(relief,'state').filter({hasText:'双路录制中'}).waitFor()
