@@ -20,7 +20,7 @@ async function withdraw(){
 </script>
 <template>
 <section data-testid="comparison">
- <div class="line"><h2>03　商品外观对照</h2><small v-if="task">第 {{task.input_version}} 版 · {{label}}</small></div>
+ <div class="line"><h2>03　商品外观对照</h2><small v-if="task">{{`第 ${task.input_version} 版`}} · {{label}}</small></div>
  <p>原单与留样均为模拟参考图，拍摄时间按北京时间显示。分值按余弦换算到 0 至 1，只反映外观接近程度，无法证明是同一件商品。</p>
  <div v-if="task" class="actions"><button v-if="can('originals')&&can('risk')" @click="emit('original')">查看商品原图</button>
  <button v-if="task.attempts&&task.status!=='READY'" @click="emit('history')">查看分析记录</button>

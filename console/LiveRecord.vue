@@ -182,7 +182,7 @@ const seconds = (ms: number) => (ms / 1000).toLocaleString('zh-CN', { maximumFra
     <div v-if="summary" data-testid="live-result" class="result">
       <div class="bar" role="status">
         <strong data-testid="live-state">导出时{{ serviceStates[summary.state] }}</strong>
-        <span>第 {{ summary.boot }} 次启动 · {{ localTime(summary.generated_at) }} 北京时间</span>
+        <span>{{ `第 ${summary.boot} 次启动` }} · {{ localTime(summary.generated_at) }} 北京时间</span>
       </div>
       <p data-testid="live-sources">扫码与称重使用{{ source(summary.serial_simulated) }}，双路录像使用{{ source(summary.camera_simulated) }}。</p>
       <p v-if="summary.hold" data-testid="live-hold" class="warning">

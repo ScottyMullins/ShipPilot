@@ -115,7 +115,7 @@ watch(key,()=>{error.value=''})
          </select>
        </div>
        <p v-if="language==='en'">{{users?'Accounts':'Roles'}} · {{list.length}}</p>
-       <p v-else>共 {{list.length}} 个{{users?'账号':'岗位'}}</p>
+       <p v-else>{{`共 ${list.length} 个${users?'账号':'岗位'}`}}</p>
        <div class="items">
          <button v-for="item in list" :key="item.id" type="button" :data-item="item.id" :aria-current="item.id===key?'true':undefined" @click="select(item.id)">
            <span><b>{{item.name}}</b><span class="iam-tag" :class="{muted:['已到期','已停用','内置'].includes(item.badge),attention:['待改密','已锁定'].includes(item.badge)}">{{item.badge}}</span></span>
@@ -129,7 +129,7 @@ watch(key,()=>{error.value=''})
        <IdentityAccount v-if="users" :catalog="catalog" :person="person" :self="user.username" :error="error" @apply="apply" @cancel="select(key)" @clear="error=''"/>
        <IdentityJob v-else :job="job" :permissions="catalog.permissions" :error="error" @apply="apply" @cancel="select(key)" @copy="select('',true,$event)"/>
      </section>
-     <section v-else><p>未找到{{users?'账号':'岗位'}}，请更换关键词或筛选条件。</p></section>
+     <section v-else><p>{{`未找到${users?'账号':'岗位'}，请更换关键词或筛选条件。`}}</p></section>
    </fieldset>
  </template>
 </div>

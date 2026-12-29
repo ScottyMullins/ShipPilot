@@ -146,7 +146,7 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
         <button v-for="(label,k) in available(desk)" :key="k" :data-panel="k" :aria-current="panel===k?'page':undefined" @click="change(String(k))">{{label}}</button>
       </nav>
       <details v-if="can(desk)" :key="desk" class="shift-tip" data-testid="wh-help">
-        <summary>{{current.short}} 岗操作提示</summary>
+        <summary>{{current.short}}岗操作提示</summary>
         <p v-if="panel==='orders'">模拟经营与原有工位记录分开显示。发货前核对明细和批次，退货时从毛重中扣除包装及夹杂物。发现异常请交人工核查。</p>
         <p v-else-if="panel==='chain'">只使用隔离编号。交班前逐单核对工位、拍摄内容和回执。待传原片要留在采集机上，异常包裹单独暂存。</p>
         <p v-else>{{tips[desk]}}</p>

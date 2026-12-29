@@ -91,7 +91,7 @@ onUnmounted(()=>live=false)
     <button v-if="box==='incoming'" class="solid" data-testid="wb-receive" :disabled="busy||!!retry" @click="job({action:'RECEIVE',id:s.id},s.ref)">确认接收</button>
     <button v-if="box==='history' && s.state==='RECEIVED'" :disabled="busy" data-testid="wb-visit" @click="visit(s)">{{desk==='manage'?'前往运营总览':s.kind==='ORDER'?'前往售后受理':'查看原单'}}</button>
   </article>
-  <div class="links" v-if="page||data.more"><button :disabled="!page||busy" @click="page--;job()">上一页</button><span>第 {{page+1}} 页</span><button :disabled="!data.more||busy" @click="page++;job()">下一页</button></div>
+  <div class="links" v-if="page||data.more"><button :disabled="!page||busy" @click="page--;job()">上一页</button><span>{{`第 ${page+1} 页`}}</span><button :disabled="!data.more||busy" @click="page++;job()">下一页</button></div>
   <h3>发起交接</h3>
   <form @submit.prevent="offset=0;applied=query.trim();job()"><input v-model="query" aria-label="交接单号检索" :placeholder="desk==='shipping'?'搜索订单号':'搜索未关闭的售后单号'" maxlength="160"><button :disabled="busy">查找</button></form>
   <p v-if="!data.subjects.length">{{applied?'本页未找到匹配的单据。':desk==='shipping'?'导入订单后可转交核对。':'售后受理后可转交在办案件。'}}</p>

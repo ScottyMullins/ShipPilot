@@ -200,7 +200,7 @@ onUnmounted(()=>{alive=false;epoch++;clearTimeout(retry);clearInterval(poll);cle
  </div></details>
 </section>
 <section class="assist" data-testid="ocr">
- <div class="line"><h2>02　面单与封签</h2><small v-if="ocr">第 {{ocr.input_version}} 版 · {{explain(ocr)}}</small></div>
+ <div class="line"><h2>02　面单与封签</h2><small v-if="ocr">{{`第 ${ocr.input_version} 版`}} · {{explain(ocr)}}</small></div>
  <p v-if="!ocr">请提交面单。条码和文字将分别读取，有歧义时请看图核实。</p>
  <template v-else>
  <div class="actions"><button v-if="can('originals')&&can('risk')" @click="run(()=>original(ocr!))">查看面单原图</button>

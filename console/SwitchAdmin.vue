@@ -166,7 +166,7 @@ onUnmounted(()=>{live=false})
    </div>
    <div v-if="pending" class="application" data-testid="switch-pending">
     <h3>{{pending.kind==='rollback'?'回滚申请':'切换申请'}}待复核</h3>
-    <p><b>{{pending.actor}}</b> 于 {{stamp(pending.at)}} 提交，{{stamp(pending.expires_at)}} 到期（北京时间）</p>
+    <p><b>{{pending.actor}}</b> {{`于 ${stamp(pending.at)} 提交，${stamp(pending.expires_at)} 到期（北京时间）`}}</p>
     <p>{{pending.reason}}</p>
     <p>暂缓接新单和非必要任务。若在途作业有变化，请取消后重新申请。</p>
    </div>
@@ -252,7 +252,7 @@ onUnmounted(()=>{live=false})
    <div class="controls">
     <p>{{paused?'当前限制':'暂停范围'}}　{{limits[selected]}}</p>
     <button :disabled="!selectable" :data-testid="paused?'switch-resume':'switch-pause'" @click="edit(paused?'resume':'pause')">
-     {{paused?'恢复':'暂停'}}{{labels[selected]}}
+     {{(paused?'恢复':'暂停')+labels[selected]}}
     </button>
    </div>
   </section>

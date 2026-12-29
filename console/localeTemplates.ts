@@ -5,9 +5,11 @@ import type {Plugin} from 'vite'
 // Localize the presentation layer only. Keep the original strings used by
 // v-model, permission checks, API payloads, filtering and signed exports.
 const han = /\p{Script=Han}/u
+const chinese = /[\p{Script=Han}、。，：；（）]/u
 const labels = new Set(['alt','aria-label','title','placeholder','aria-description','aria-valuetext'])
 const rawField = /(?:^|[.?\[])(?:username|display|actor|actor_name|display_name|person|operator|reason|target|name|filename|path|file|path_hint|product|product_name|shop|customer|sku|remark|memo|comment|note|notes|review_note|reason_text|address|barcode|tracking|code|order_id|source_id|description|raw|userInput)(?:$|[?\].\s])/i
-const uiField = /^(?:name|(?:current|desks\[[^\]]+\]|desk|role|d|tab)\.name|catalog\.items\.filter\(.+\.join\('、'\))$/
+// Reasons written by the system and names looked up in a label table are interface text, unlike what people type.
+const uiField = /^(?:name|(?:hit|t|r|row|profile|current|event|data\.g01|alerts\.get\(k\)!)\.reason|e\.action==='failed'\?.+|(?:names|supervisors|materialLabels)\[.+|desks\[s\.target\]\.short|(?:current|desks\[[^\]]+\]|desk|role|d|tab)\.name|catalog\.items\.filter\(.+\.join\('、'\))$/
 const quoted = (s:string) => JSON.stringify(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 type Change = [number,number,string]
 
@@ -17,16 +19,20 @@ export function localize(source:string):string {
   const edits:Change[]=[]
   function visit(node:TemplateChildNode) {
     const {start,end,source:raw}=node.loc
-    if(node.type===2 && han.test(node.content)) {
+    if(node.type===2 && chinese.test(node.content)) {
       const text=node.content.trim()
       const before=raw.match(/^\s*/)?.[0]||'', after=raw.match(/\s*$/)?.[0]||''
       edits.push([start.offset,end.offset,before+'{{ $ui('+JSON.stringify(text)+') }}'+after])
     } else if(node.type===5) {
       const {start:a,end:b,source:expr}=node.content.loc
-      if(!rawField.test(expr)||uiField.test(expr.trim())||expr.includes('data.gate.reason==='))
-        edits.push([a.offset,b.offset,'$ui(('+expr+'), '+(han.test(expr)||expr.trim()==='item.info')+')'])
+      // Beside a person's own text, translate only whole phrases, such as the 系统 in "actor==='system'?'系统':actor".
+      const typed=rawField.test(expr)&&!uiField.test(expr.trim())
+      if(!typed||(han.test(expr)&&!/\bui\(/.test(expr)))
+        edits.push([a.offset,b.offset,'$ui(('+expr+'), '+(!typed&&han.test(expr)||expr.trim()==='item.info')+')'])
     } else if(node.type===1) {
-      if(['pre','code','textarea','script','style'].includes(node.tag) || node.props.some(p=>p.name==='data-verbatim')) return
+      if(['pre','textarea','script','style'].includes(node.tag) || node.props.some(p=>p.name==='data-verbatim')) return
+      // Identifiers stay as they are, but a placeholder such as "id||'未申请'" is a phrase.
+      if(node.tag==='code') {node.children.forEach(c=>{if(c.type===5 && han.test(c.content.loc.source)) visit(c)}); return}
       // Vue uses option text as the form value when no value was provided.
       if(node.tag==='option' && !node.props.some(p=>p.type===6?p.name==='value':p.arg?.loc.source==='value')) {
         const content=node.children[0]

@@ -35,7 +35,7 @@ const stamp=computed(()=>q.value.started&&new Date(q.value.started).toLocaleStri
    </div>
    <p>每批 4 图，耗时中位数 {{seconds(q.p50_ms)}}，第 95 百分位 {{seconds(q.p95_ms)}}。推理等级回显 {{q.effort_echoed}} 次。</p>
    <p>清晰样本中有 {{q.abstained}} 张把握不足或被判不清。未返回的样本按未通过计。正常品须明确判为正常才计入通过。</p>
-   <p v-for="item in q.failures" :key="item.batch" role="alert">第 {{item.batch}} 批未通过，错误码 {{item.issue}}。请先核对调用记录，系统不会自动重发。</p>
+   <p v-for="item in q.failures" :key="item.batch" role="alert">{{`第 ${item.batch} 批未通过，错误码 ${item.issue}。请先核对调用记录，系统不会自动重发。`}}</p>
    <details v-if="q.mistakes?.length" data-testid="qa-errors">
     <summary>查看 {{q.mistakes.length}} 张待复核样本</summary>
     <p v-for="row in q.mistakes" :key="row.id">{{row.id}}　{{row.missing?'未收到有效结果':row.fields.map(k=>labels[k]).join('、')}}</p>
