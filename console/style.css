@@ -1,20 +1,28 @@
 *{box-sizing:border-box}
-:root{font:14px/1.65 var(--sans);color:var(--ink);background:#f2f5f6;
+:root{font:14px/1.65 var(--sans);color:var(--ink);background:var(--paper);
   /* Shared scale. Text: 12 labels, 13 secondary, 14 body and controls, 16 small headings,
      18 section headings, 24 page titles and key figures (live scale readings may go to 32).
      Corners: 4 tags, 6 controls and inner boxes, 10 cards. One card deep: inside a card,
      group with space, a hairline or a quiet background, not another frame.
      Buttons: outline by default, .solid or .primary for the main action, plain text for links. */
-  --sans:"Segoe UI",-apple-system,Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --sans:"Barlow","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC","Segoe UI",-apple-system,sans-serif;
+  --num:"Barlow Semi Condensed","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif;
   --mono:Consolas,"SF Mono",Menlo,"DejaVu Sans Mono","PingFang SC","Microsoft YaHei",monospace;
-  --ink:#162f40;--sub:#4a6170;--edge:#dbe4e6;--control:#b9cad0;--focus:#dd963b;--pad:clamp(14px,1.5vw,20px);
-  --teal:#076b62;--teal-deep:#05564f;--teal-bg:#e9f5f2;
-  --rail:#122f3b;--rail-ink:#d0e1e5;--rail-sub:#9db8bf;--rail-edge:#33505b;
+  --ink:#17263c;--sub:#4f5f75;--paper:#f5f7fa;--edge:#dfe5ec;--control:#b7c2d0;--focus:#e08a1e;--pad:clamp(14px,1.5vw,20px);
+  /* One line, one colour: parcels leave on green, come back on blue, and the office is ink.
+     --teal is the colour of the line the page is on, so its buttons and links follow the line. */
+  --out:#0f7a6c;--back:#2c4a86;--depot:#40506a;--base:#75839a;--off:#c3ccd8;
+  --teal:#0f7a6c;--teal-deep:#0a5f54;--teal-bg:#e7f3f0;
+  --rail:#17263c;--rail-ink:#d8e0eb;--rail-sub:#9aabc2;--rail-edge:#2f415c;
   /* One job per colour. Teal: act or selected. Amber: someone still has to deal with it.
      Red: withdraw, void or isolate. Grey: everything else, including "done" and "normal". */
-  --wait:#8a4a12;--wait-bg:#fff4e2;--wait-edge:#d9933f;
+  --wait:#8a4b05;--wait-bg:#fff3e0;--wait-edge:#e08a1e;--late:#e08a1e;--late-ink:#a85c00;
   --stop:#a03222;--stop-deep:#7f2718;--stop-bg:#fdf1ee;--stop-edge:#dfa99e;
-  --calm:var(--sub);--calm-bg:#f1f5f6;--calm-edge:#cfdade}
+  --calm:var(--sub);--calm-bg:#eff3f7;--calm-edge:#d0d9e3}
+html:lang(en){--sans:"Barlow","Barlow Marks","Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --num:"Barlow Semi Condensed","Barlow Marks","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+[data-tone=back]{--teal:var(--back);--teal-deep:#1f3868;--teal-bg:#eaeff8}
+[data-tone=depot],[data-tone=base]{--teal:#2f4059;--teal-deep:#17263c;--teal-bg:#ebeff4}
 body,h1,h2,h3,p{margin:0}button,input{font:inherit}
 main,header .bar{max-width:1120px;margin:auto;padding:0 32px}
 header{background:var(--rail);color:white}

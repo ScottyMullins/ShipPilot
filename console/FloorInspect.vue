@@ -85,13 +85,13 @@ onMounted(()=>run(()=>load(!!props.evidence)))
   <select v-if="options.length" v-model="rid" aria-label="选取退件" :disabled="locked" @change="eid='';run(load)">
    <option v-for="r in options" :key="r.return_id" :value="r.return_id">{{states[r.status]}} · {{r.order_id}} · 尾号 {{r.tails.join(' / ')||'待补'}} · {{r.return_id}}</option>
   </select>
-  <p v-else-if="!busy&&!err">尚无退货退款申请。请先由售后受理。仅退款申请无需收件。</p>
+  <p v-else-if="!busy&&!err">尚无退货退款申请。请**先由售后受理**。仅退款申请无需收件。</p>
   <div v-if="after||next" class="flexline"><button :disabled="locked||!after" @click="choose('')">第一页</button><button :disabled="locked||!next" @click="choose(next)">下一页</button></div>
   <template v-if="data">
    <div>案件 {{data.return_id}} · 版本 {{data.version}}</div>
    <p v-if="!open(data)" class="warning">案件{{states[data.status]}}，请保管实物并交主管确认处置。</p>
    <div v-else-if="!data.lots.length">
-    <p>还没有已归属本站的退件材料。请先扫码、封存并核验签收。无号件由风控确认归属。</p>
+    <p>还没有已归属本站的退件材料。请**先扫码、封存并核验签收**。无号件由风控确认归属。</p>
     <button class="quiet-link" @click="emit('capture',data.return_id)">去收件拆箱</button>
    </div>
    <select v-if="data.lots.length" aria-label="选取交接号" v-model="eid" :disabled="locked" @change="reset();msg='';err=''">
@@ -113,7 +113,7 @@ onMounted(()=>run(()=>load(!!props.evidence)))
     <button class="solid" data-testid="floor-receive" :disabled="locked||!slot.trim()||!batch.trim()">确认实物交接</button>
    </form>
    <form v-else-if="!selected.history.length||revise" class="flow" @submit.prevent="run(()=>write('inspections'))">
-    <p>按实物填写，无法辨认时留空。单号与封签只记录人工观察。</p>
+    <p>按实物填写，**无法辨认时留空**。单号与封签只记录人工观察。</p>
     <div class="pair">
      <label class="field">实见退件号<input v-model="tracking" :disabled="busy" maxlength="128"></label>
      <label class="field">实见封签<input v-model="seal" :disabled="busy" maxlength="80"></label>

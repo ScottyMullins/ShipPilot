@@ -129,8 +129,8 @@ onUnmounted(()=>{live=false;window.clearInterval(timer)})
    <p>备份编号 <code>{{pending.id}}</code></p>
    <p>申请原因　{{pending.reason}}</p>
    <p v-if="pending.approved"><b>{{pending.approver?.username}}</b> 已批准。请在有效期内退出启动程序并重启，重新登录后核对恢复记录。当前账号和岗位授权将保留。</p>
-   <p v-else-if="same">你是本次申请人。请另一位账号安全管理员登录，在本页核对备份和演练结果。</p>
-   <p v-else>请核对下方的恢复点和演练结果，确认所选副本与恢复申请一致。</p>
+   <p v-else-if="same">**你是本次申请人**。请**另一位账号安全管理员**登录，在本页核对备份和演练结果。</p>
+   <p v-else>请核对下方的恢复点和演练结果，确认**所选副本与恢复申请一致**。</p>
    <div v-if="!decision" class="controls">
     <button v-if="!pending.approved&&!same" class="solid" data-testid="storage-approve" :disabled="blocked||!proceed||pending.id!==selected" @click="prompt('approve')">复核并批准</button>
     <button data-testid="storage-cancel" :disabled="blocked" @click="prompt('cancel')">取消恢复</button>
@@ -147,7 +147,7 @@ onUnmounted(()=>{live=false;window.clearInterval(timer)})
       <code>{{b.id}}</code>
      </button>
     </div>
-    <p v-if="!list.length">暂无备份。可以立即备份，也可等待下一轮自动备份。</p>
+    <p v-if="!list.length">暂无备份。可以**立即备份**，也可等待下一轮自动备份。</p>
    </div>
    <div class="inspector">
     <template v-if="chosen">
@@ -171,15 +171,15 @@ onUnmounted(()=>{live=false;window.clearInterval(timer)})
       </dl>
       <p data-testid="storage-audit">审计记录共 {{report.audit}} 条，模拟锚点覆盖 {{report.anchored}} 条。</p>
      </div>
-     <p v-else>验证用于检查备份完整性。恢复演练在隔离目录核对副本，不会切换当前业务库。</p>
-     <p v-if="!chosen.eligible" class="warning" data-testid="storage-newer">该恢复点与当前业务状态不一致，不能直接覆盖。请先核查新增记录并创建新备份。</p>
+     <p v-else>验证用于检查备份完整性。恢复演练在隔离目录核对副本，**不会切换当前业务库**。</p>
+     <p v-if="!chosen.eligible" class="warning" data-testid="storage-newer">该恢复点与当前业务状态不一致，**不能直接覆盖**。请先核查新增记录并**创建新备份**。</p>
      <template v-if="!pending&&!decision">
       <button class="request" data-testid="storage-request" :disabled="blocked||!proceed" @click="prompt('request')">申请恢复</button>
       <p v-if="!report?.consistent">恢复前须先完成演练并核对一致。</p>
      </template>
     </template>
     <p v-else-if="pending">请核实该申请对应的备份是否仍然可用。</p>
-    <p v-else>选择一个恢复点后，可在此验证备份、查看演练结果和申请恢复。</p>
+    <p v-else>**选择一个恢复点**后，可在此验证备份、查看演练结果和申请恢复。</p>
     <form v-if="decision" @submit.prevent="run(decision)" class="decision">
      <h3>{{labels[decision]}}</h3>
      <p>{{decision==='request'?'申请通过后须重启工作台才能切换到该副本。请安排另一名管理员独立复核。':decision==='approve'?'批准后将在重启时恢复所选副本，原数据将保留为回退副本。':'取消后重启将继续使用当前业务数据。'}}</p>

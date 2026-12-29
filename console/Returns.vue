@@ -26,7 +26,7 @@ async function update(action?:string,r?:Case){
 onMounted(()=>update())
 </script>
 <template>
-<section><h2>订单 O-2601 · SHOP-A</h2><p>先在订单联调中导入首单。每次申请占用选中箱的一件商品，撤销后归还。此处使用模拟平台事件，未向真实平台发送请求。</p>
+<section><h2>订单 O-2601 · SHOP-A</h2><p>**先在订单联调中导入首单**。每次申请占用选中箱的一件商品，撤销后归还。此处使用模拟平台事件，**未向真实平台发送请求**。</p>
 <div class="actions"><button :class="{solid:!refund}" @click="refund=false">退货退款</button><button :class="{solid:refund}" @click="refund=true">仅退款</button></div>
 <div class="actions"><label><input type="radio" value="01" v-model="ab">首箱 P-01</label><label><input type="radio" value="02" v-model="ab">第二箱 P-02</label></div>
 <form @submit.prevent="update('submit')"><input v-if="!refund" v-model="tracking" required aria-label="退件号"><button class="solid" :disabled="busy">提交申请</button></form>

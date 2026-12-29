@@ -7,7 +7,7 @@ import {
   type Action, type Actor, type Kind,
 } from './shift'
 import {
-  advice, deviceNames, download, duties, hints, localTime, roles, sites, statuses,
+  advice, download, duties, faulty, hints, localTime, roles, sites, statuses,
   type State, type Trail,
 } from './manage'
 
@@ -21,6 +21,9 @@ import FieldRecord from './FieldRecord.vue'
 import LiveRecord from './LiveRecord.vue'
 import FleetDesk from './FleetDesk.vue'
 import NetDesk from './NetDesk.vue'
+import DeviceTiles from './DeviceTiles.vue'
+import Rich from './Rich.vue'
+import SquareField from './SquareField.vue'
 const actor = ref<Actor>((principal.value?.username||'lead') as Actor)
 const people=ref<string[]>([]),recipient=ref('')
 const who=(id:Actor)=>secure.value?id:supervisors[id]
@@ -54,18 +57,31 @@ const totals = computed(() => {
     ['订单',c.orders],['有效包裹',c.parcels],['已关联证据',c.evidence],['售后申请',c.cases],
   ] : []
 })
-const exceptions = computed(() => {
+const load = computed(() => {
   const c = data.value?.counts
   if (!c) return []
   return [
-    { n: c.due, title: '已超期或两小时内到期', target: '售后工作台' },
-    { n: c.unknown, title: '期限待核对', target: '售后工作台' },
-    { n: c.gaps, title: '待补证', target: '售后工作台' },
-    { n: c.flagged, title: '证据待签或隔离', target: '核对封存与签收' },
-    { n: c.blocked, title: '导出失败或受阻', target: '核对导出记录' },
-    { n: data.value!.notices.length, title: '更正待登记', target: '停复工与交接' },
-  ].filter(item => item.n > 0)
+    {title:'待退回',count:c.waiting,look:'line' as const},{title:'复核中',count:c.reviewing,look:'ink' as const},{title:'待补证',count:c.gaps,look:'late' as const},
+    {title:'等平台结果',count:Math.max(0,c.active-c.waiting-c.reviewing-c.gaps),look:'soft' as const},{title:'已办结',count:c.cases-c.active,look:'open' as const},
+  ]
 })
+// One place, one line: several counts can lead to the same stop.
+const followups = computed(() => {
+  const c = data.value?.counts
+  if (!c) return []
+  return [
+    {place:'案件与补证',code:'B10',items:[{n:c.due,title:'已超期或两小时内到期'},{n:c.gaps,title:'待补证'},{n:c.unknown,title:'期限待核对'},{n:c.blocked,title:'导出失败或受阻'}]},
+    {place:'封存签收',code:'A4 · B4',items:[{n:c.flagged,title:'证据待签或隔离'}]},
+    {place:'停复工与交接',code:'C3',items:[{n:data.value!.notices.length,title:'更正待登记'}]},
+  ].map(p => ({...p,items:p.items.filter(i => i.n>0)})).filter(p => p.items.length)
+})
+function handover(post:State['sites'][Site]) {
+  const {active,pending,waiting,problems} = post.snapshot
+  return [
+    active&&'**先封存**在途录像。', pending&&'**按单核对回执**，未签收的原件先留着。', waiting&&'**清点待处理包裹**，逐单交代去向。',
+    post.incident&&'**告警没结**，要交代处理到哪一步。', (problems.length||post.device.issues.length)&&'**设备或账目待核对**。',
+  ].filter(Boolean) as string[]
+}
 let generation = 0
 let until = 0
 const timer = window.setInterval(() => {
@@ -184,52 +200,44 @@ function record(id:string) {
             <dt>{{ label }}</dt><dd>{{ value }}</dd>
           </div>
         </dl>
-        <p>售后未关单 {{ data.counts.active }} 件，其中待退回 {{ data.counts.waiting }} 件，复核中 {{ data.counts.reviewing }} 件。证据按当前有效归属计数。</p>
+        <template v-if="data.counts.cases">
+          <h3>售后走到哪一步 <small>未关单 {{ data.counts.active }} 件</small></h3>
+          <SquareField :groups="load"/>
+        </template>
       </section>
-      <section data-testid="wh-shift">
-        <h2>交班前核对</h2>
-        <p v-for="post in data.sites" :key="post.station">
-          <strong>{{post.station}} · {{sites[post.station]}}</strong>
-          <span>　在途 {{post.snapshot.active}}　待核验 {{post.snapshot.pending}}　待处理 {{post.snapshot.waiting}}</span><br>
-          {{post.snapshot.active?'先完成在途封存。':''}}
-          {{post.snapshot.pending?'按单核对回执，保留未签收原件。':''}}
-          {{post.snapshot.waiting?'清点待处理包裹，逐单交代去向。':''}}
-          {{post.handover?'正在等 '+who(post.handover.to)+' 签收。':''}}
-          {{post.incident?'告警未结，请交代处置进度。':''}}
-          {{post.snapshot.problems.length||post.device.issues.length?'设备或账目待核对。':''}}
-        </p>
-        <p><b>先刷新，再和接班人核对实物与回执。</b>交班在「停复工与交接」办理。数量为零，也要逐单确认归属。</p>
-      </section>
-      <div class="split">
-        <section>
-          <h2>仓内流转</h2>
-          <article v-for="post in data.sites" :key="post.station" class="record">
+      <div class="split uneven">
+        <section data-testid="wh-shift">
+          <h2>两个工位，能不能交班</h2>
+          <article v-for="post in data.sites" :key="post.station" class="record post">
             <div class="spread">
-              <strong>{{ sites[post.station] }} · {{ post.station }}</strong>
-              <span>{{ who(post.owner) }}</span>
+              <strong><code>{{post.station}}</code> {{sites[post.station]}}</strong>
+              <b class="state" :class="{bad:handover(post).length||post.handover}">{{post.handover?'正在等 '+who(post.handover.to)+' 签收':handover(post).length?`先处理 ${handover(post).length} 项`:'可以交班'}}</b>
             </div>
-            <p v-if="post.incident" class="bad">{{ incidentLabels[post.incident.kind] }}，暂停新单</p>
-            <p v-else-if="post.handover" class="bad">等待 {{ who(post.handover.to) }} 接班</p>
-            <p v-else-if="post.snapshot.problems.length" class="bad">{{ alerts[post.snapshot.problems[0]] || post.snapshot.problems[0] }}</p>
-            <p v-else>{{ pilotModes[post.snapshot.pilot_mode] }} · 在途 {{ post.snapshot.active }} 单 · 等待扫码处理 {{ post.snapshot.waiting }} 单</p>
-            <div class="barrier" :aria-label="'已核验 '+post.snapshot.verified+'，待核验 '+post.snapshot.pending">
+            <dl class="counts">
+              <div :class="{on:post.snapshot.active}"><dt>在途</dt><dd>{{post.snapshot.active}}</dd></div>
+              <div :class="{on:post.snapshot.pending}"><dt>待核验</dt><dd>{{post.snapshot.pending}}</dd></div>
+              <div :class="{on:post.snapshot.waiting}"><dt>待处理</dt><dd>{{post.snapshot.waiting}}</dd></div>
+              <div><dt>已核验</dt><dd>{{post.snapshot.verified}}</dd></div>
+            </dl>
+            <div class="barrier" role="img" :aria-label="'已核验 '+post.snapshot.verified+'，待核验 '+post.snapshot.pending">
               <span v-if="post.snapshot.verified" :style="{ flexGrow: post.snapshot.verified }"></span>
               <i v-if="post.snapshot.pending" :style="{ flexGrow: post.snapshot.pending }"></i>
             </div>
-            <div class="spread sub"><span>封存 {{ post.snapshot.sealed }}</span><span>已核验 {{ post.snapshot.verified }}　待核验 {{ post.snapshot.pending }}</span></div>
+            <p v-if="post.incident" class="bad">{{ incidentLabels[post.incident.kind] }}，暂停新单</p>
+            <p v-else-if="post.snapshot.problems.length" class="bad">{{ alerts[post.snapshot.problems[0]] || post.snapshot.problems[0] }}</p>
+            <ul v-if="handover(post).length"><li v-for="tip in handover(post)" :key="tip"><Rich :text="tip"/></li></ul>
+            <p class="sub">{{ who(post.owner) }} 负责 · {{ pilotModes[post.snapshot.pilot_mode] }}</p>
           </article>
-          <p>按工位统计本仓记录，含暂未认领的包裹。</p>
+          <p><Rich text="**先刷新，再和接班人核对实物与回执。**数量为零，也要逐单确认归属。"/></p>
         </section>
         <section>
           <h2>需要跟进</h2>
-          <div v-for="item in exceptions" :key="item.title" class="record">
-            <div class="spread"><strong>{{ item.title }}</strong><b class="bad">{{ item.n }}</b></div>
-            <p v-if="item.target==='核对封存与签收'">请到工位的<b>「封存签收」</b>核对。</p>
-            <p v-else-if="item.target==='停复工与交接'">更正登记在<b>「停复工与交接」</b>。</p>
-            <p v-else>请到售后岗的<b>「案件与补证」</b>处理。</p>
-          </div>
-          <p v-if="!exceptions.length" class="notice">暂无临期或期限不明的案件，也没有待补证、待签、隔离、导出受阻和更正待办。</p>
-          <p v-else>同一案件可能涉及多项，请按案件编号核对。</p>
+          <article v-for="spot in followups" :key="spot.place" class="record">
+            <strong class="spot"><code>{{spot.code}}</code>{{spot.place}}</strong>
+            <p v-for="item in spot.items" :key="item.title" class="spread"><span>{{item.title}}</span><b class="bad number">{{item.n}}</b></p>
+          </article>
+          <p v-if="!followups.length" class="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>没有需要跟进的事。</p>
+          <p v-else class="sub">同一案件可能同时算在几项里。</p>
         </section>
       </div>
     </template>
@@ -245,27 +253,23 @@ function record(id:string) {
           <p v-else-if="post.snapshot.problems.length" class="warning">
             {{ post.snapshot.problems.map(key=>alerts[key] || key).join('、') }}。备用工位 {{ post.device.fallback }}。
           </p>
-          <p v-else class="notice">最近一次模拟自检通过 · {{ post.device.firmware }}</p>
-          <dl class="readout">
-            <div v-for="(label,key) in deviceNames" :key="key"><dt>{{ label }}</dt><dd>{{ post.device.serials[key] }}</dd></div>
-            <div><dt>参考件读数</dt><dd>{{ post.device.calibration_mg.map(n=>n/1000+' g').join(' / ') }}</dd></div>
-            <div><dt>上次正常</dt><dd>{{ localTime(post.device.last_good) }}</dd></div>
-            <div><dt>最近自检</dt><dd>{{ localTime(post.device.at) }}</dd></div>
-          </dl>
+          <DeviceTiles :serials="post.device.serials" :faults="faulty([...post.snapshot.problems,...post.device.issues])"/>
+          <p class="sub trail-line"><span>参考件 <b>{{ post.device.calibration_mg.map(n=>n/1000+' g').join(' / ') }}</b></span><span>最近自检 <b>{{ localTime(post.device.at) }}</b></span><span>上次正常 <b>{{ localTime(post.device.last_good) }}</b></span><span>{{ post.device.firmware }}</span></p>
         </section>
       </div>
       <FieldRecord v-if="!lab.hosted"/>
       <LiveRecord v-if="!lab.hosted && secure && can('manage')" />
       <section>
         <div class="spread"><h2>录像存储空间</h2><strong>{{ advice[data.storage.action] }}</strong></div>
-        <p>可用 {{ (data.storage.free/1073741824).toFixed(1) }} GiB　·　已用 {{ data.storage.used_percent }}%</p>
-        <p v-if="data.storage.seconds_left!=null">按本次采集峰值 {{ data.storage.write_bps.toLocaleString() }} 字节/秒估算，还可录制 {{ duration(data.storage.seconds_left) }}。已扣除最长一单和保留空间。</p>
-        <p v-else>还没有录制速率记录，暂时无法估算剩余时长。</p>
+        <div class="barrier disk" role="img" :aria-label="'已用 '+data.storage.used_percent+'%'"><span :class="{tight:data.storage.action!=='NORMAL'}" :style="{width:data.storage.used_percent+'%'}"></span></div>
+        <p class="spread"><span>可用 <b>{{ (data.storage.free/1073741824).toFixed(1) }} GiB</b></span><span>已用 <b>{{ data.storage.used_percent }}%</b></span></p>
+        <p v-if="data.storage.seconds_left!=null">按目前的录制速度，还能录 <b>{{ duration(data.storage.seconds_left) }}</b>。已扣除最长一单和保留空间。</p>
+        <p v-else class="sub">还没有录制速率记录，暂时无法估算剩余时长。</p>
       </section>
     </template>
     <section v-else-if="panel==='access'" data-testid="access-roster">
       <div class="spread"><h2>本店授权清单</h2><span class="sub">匹配 {{ staff.length }} 项</span></div>
-      <p>仅显示当前仓库的业务授权。停复工和双人审批另行核验。此处不能修改账号权限或查看原件。</p>
+      <p>仅显示当前仓库的业务授权。停复工和双人审批另行核验。此处**不能修改账号权限或查看原件**。</p>
       <div class="choices filters">
         <input v-model.trim="filter" type="search" aria-label="查找账号" placeholder="按账号查找">
         <select v-model="role" aria-label="筛选岗位">
@@ -330,9 +334,9 @@ function record(id:string) {
             </div>
           </template>
           <div v-if="!current.handover" class="record">
-            <p>交班会暂停本工位新单，已开录的包裹须先封存。</p>
+            <p>交班会**暂停本工位新单**，已开录的包裹**须先封存**。</p>
             <label v-if="secure&&owner&&people.length">接班主管<select v-model="recipient" data-testid="wh-recipient" :disabled="busy"><option value="" disabled>请选择接班主管</option><option v-for="id in people" :key="id">{{id}}</option></select></label>
-            <p v-if="secure&&owner&&!people.length">还没有可接班的主管，请先安排另一名主管登录并完成改密。</p>
+            <p v-if="secure&&owner&&!people.length">还没有可接班的主管，请先安排**另一名主管登录并完成改密**。</p>
             <button :disabled="!owner || !enabled || !!current.snapshot.active||secure&&!recipient" @click="shift('HANDOVER')">发起交班</button>
           </div>
           <details v-if="current.recent.length">
@@ -345,7 +349,7 @@ function record(id:string) {
           <div class="spread"><h2>全店停复工</h2><strong>{{ data.gate.write_enabled ? '模拟运行' : '暂停新增' }}</strong></div>
           <p>店铺 {{ data.shop }} · 版本 {{ data.gate.revision }} · 任务领取 {{ data.gate.workers_enabled?'开启':'暂停' }}</p>
           <p>上次依据为 {{ data.gate.reason==='isolated simulation'?'初始模拟配置':data.gate.reason }}。</p>
-          <p class="warning">操作影响两个工位。恢复模拟写入后，外发和回收仍关闭。已停用的设备批次须重新复核。</p>
+          <p class="warning">操作**影响两个工位**。恢复模拟写入后，**外发和回收仍关闭**。已停用的设备批次须重新复核。</p>
           <label class="reason">操作依据
             <input v-model="reason" :disabled="busy" maxlength="200" @input="confirmed=false" placeholder="填写异常原因或恢复依据">
           </label>
@@ -369,9 +373,9 @@ function record(id:string) {
   </template>
   <section v-else-if="panel==='audit' && trail" data-testid="management-audit">
     <h2>本店操作记录</h2>
-    <p v-if="!trail.verified" class="warning" role="alert">审计链核验未通过，已停止展示。请暂停外发并在工程联调台核查原始记录。</p>
+    <p v-if="!trail.verified" class="warning" role="alert">审计链核验未通过，已停止展示。请**暂停外发**并在工程联调台核查原始记录。</p>
     <template v-else>
-      <p class="notice">本地审计链连续。仅展示已确认归属的订单、售后、更正和管理操作，外部时间与锚点仍须单独核验。</p>
+      <p class="notice">**本地审计链连续**。仅展示已确认归属的订单、售后、更正和管理操作，外部时间与锚点仍须**单独核验**。</p>
       <div class="choices filters">
         <input type="search" v-model="filter" aria-label="筛选审计记录" placeholder="账号、单号、操作或请求编号" @input="limit=20">
         <span class="sub">{{ visibleEvents.length }} 条</span>
@@ -396,15 +400,37 @@ function record(id:string) {
 .management .toolbar,.management .sub{font-size:13px;color:var(--sub)}
 .management .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .management .figures,.management .readout,.management dd{margin:0}
-.management .figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 10px;background:var(--calm-bg);border-radius:6px}
-.management .figures div{padding:10px 16px}
+.management .split.uneven{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.management .figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0 6px}
+.management .figures div{position:relative;display:grid;gap:0 12px;padding:0 0 26px}
+.management .figures div::before{content:"";position:absolute;left:0;right:0;bottom:7px;height:5px;background:var(--out)}
+.management .figures div::after{content:"";position:absolute;left:0;bottom:0;box-sizing:border-box;width:19px;height:19px;border:5px solid var(--out);border-radius:50%;background:white}
+.management .figures div:last-child::before{display:none}
+.management .figures div:last-child::after{border-color:var(--back)}
 .management .figures dt{font-size:14px;color:var(--sub)}
-.management .figures dd{font:600 24px/1.4 var(--mono);letter-spacing:-.03em}
+.management .figures dd{font:700 34px/1.15 var(--num)}
+.management h3{display:flex;align-items:baseline;gap:10px;margin:22px 0 8px}
+.management .number,.management .record code,.management b{font-family:var(--num)}
+.management .post .state{font-family:var(--sans);color:var(--out)}.management .post .state.bad{color:var(--late-ink)}
+.management .counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0 0}
+.management .counts dt{font-size:13px;color:var(--sub)}
+.management .counts dd{font:600 24px/1.2 var(--num);color:var(--ink)}
+.management .counts .on dd{color:var(--late-ink)}
+.management .post ul{margin:8px 0 0;padding:0;list-style:none;color:var(--sub)}
+.management .post li{padding-left:16px;position:relative;margin-top:3px}
+.management .post li::before{content:"";position:absolute;left:1px;top:8px;width:8px;height:8px;border-radius:2px;background:var(--late)}
+.management .post li b,.management p b{color:var(--ink)}
+.management .spot{display:flex;align-items:baseline;gap:9px}.management .spot code{font-size:13px;color:var(--sub)}
+.management .record p.spread{margin-top:3px}.management .record p .bad{color:var(--late-ink);font-size:18px}
+.management .clear{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.management .clear svg{width:20px;height:20px;fill:none;stroke:var(--out);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.management .trail-line{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0}
+.management .disk{height:14px;margin:14px 0 4px}.management .disk span{border-radius:4px}.management .disk .tight{background:var(--late)}
 .management .record,.management .readout div{border-top:1px solid var(--edge);padding-top:13px;margin-top:13px;font-size:14px}
 .management .readout div{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:space-between;font-variant-numeric:tabular-nums}
 .management .readout dt{color:var(--sub)}
 .management .record p{margin-top:5px}
-.management .barrier{display:flex;margin:12px 0 6px;height:6px;border-radius:4px;background:var(--edge);overflow:hidden}
+.management .barrier{display:flex;gap:2px;margin:10px 0 6px;height:8px;border-radius:4px;background:var(--edge);overflow:hidden}
 .management .barrier span{background:var(--teal)}
 .management .barrier i{background:var(--wait-edge)}
 .management .filters,.management .record button,.management .reason{margin-top:14px}
@@ -423,6 +449,6 @@ function record(id:string) {
 .management summary{color:var(--teal)}
 .management :is(p,.record)+.choices{margin-top:10px}
 @media(max-width:940px){.management .person{grid-template-columns:repeat(2,minmax(0,1fr))}.management .person .sub{grid-column:1/-1}.management .person span.ok,.management .person span.bad{grid-column:2;grid-row:1;text-align:right}.management .person span:nth-child(2){grid-column:1/-1}}
-@media(max-width:830px){.management .split{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:610px){.management section{padding:16px}.management .figures{grid-template-columns:repeat(2,minmax(0,1fr))}.management .figures div{padding:10px 12px}.management .choices{gap:7px}.management button{padding-inline:10px}.management .filters input:not([type=checkbox]){flex-basis:100%;width:100%}}
+@media(max-width:830px){.management .split,.management .split.uneven{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:610px){.management section{padding:16px}.management .figures dd{font-size:24px}.management .figures dt{font-size:12px}.management .choices{gap:7px}.management button{padding-inline:10px}.management .filters input:not([type=checkbox]){flex-basis:100%;width:100%}}
 </style>

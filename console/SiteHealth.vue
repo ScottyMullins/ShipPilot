@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {ref,onMounted} from 'vue'
 import {request} from './session'
-import {localTime} from './manage'
+import DeviceTiles from './DeviceTiles.vue'
+import {faulty,localTime} from './manage'
 type Site={at:string,firmware:string,issues:string[],serials:Record<string,string>}
 const sites=ref<Record<string,Site>>({}),error=ref('')
 async function refresh(){
@@ -18,7 +19,7 @@ onMounted(refresh)
  <article v-for="(s,id) in sites" :key="id"><h3>{{id}} · {{s.issues.length?'待排查':'自检通过'}}</h3>
  <p>{{localTime(s.at)}}　{{s.firmware}}</p>
  <p class="warning" v-if="s.issues.length">{{s.issues.join('、')}}</p>
- <p v-for="(v,k) in s.serials" :key="k">{{k}}　<code>{{v}}</code></p></article>
+ <DeviceTiles :serials="s.serials" :faults="faulty(s.issues)"/></article>
 </section>
 </template>
 <style scoped>article{border-top:1px solid var(--edge);margin-top:20px;overflow-wrap:anywhere}p{color:var(--sub)}</style>

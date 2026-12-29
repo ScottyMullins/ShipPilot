@@ -212,7 +212,7 @@ onUnmounted(() => {
         <div v-else @keydown.esc="confirm = false">
           <strong>确认登记「待传持续增长」告警？这会立即暂停本机 {{ sites[site] }} {{ site }} 的模拟新单，影响其他窗口。</strong>
           <p v-if="state.ledger?.metrics.checked && !state.ledger.passed && !state.ledger_stale">
-            本机仍有待核对或差异项。登记后需处理并重新对账通过，再到「首班值守」复测和复工。
+            本机仍有待核对或差异项。登记后需处理并**重新对账通过**，再到「首班值守」**复测和复工**。
           </p>
           <div class="controls">
             <button data-testid="endurance-cancel" @click="confirm = false">取消</button>
@@ -221,7 +221,7 @@ onUnmounted(() => {
         </div>
       </div>
     </div>
-    <p>模拟时钟加速运行，未验证真实网络、设备和跨班作业。H03 现场签认与生产放行仍关闭。</p>
+    <p>模拟时钟加速运行，**未验证真实网络、设备和跨班作业**。H03 现场签认与生产放行**仍关闭**。</p>
   </section>
   <template v-if="state">
     <section class="endurance">
@@ -231,9 +231,9 @@ onUnmounted(() => {
           {{ label }} <span>{{ status(key) }}</span>
         </button>
       </div>
-      <p v-if="tab === 'model'">模拟断网 24 小时，复网后继续接单，检查跨班积压、补传速度和磁盘余量。</p>
-      <p v-else-if="tab === 'samples'">单独生成一组设备与链路采样，检查采样间断、时钟跳变及字节收支。此处不使用负载模拟参数。</p>
-      <p v-else>读取当前联调工位的封存文件、待传记录和回执。模拟负载不会写入本机队列。</p>
+      <p v-if="tab === 'model'">模拟**断网 24 小时**，复网后继续接单，检查**跨班积压、补传速度和磁盘余量**。</p>
+      <p v-else-if="tab === 'samples'">单独生成一组设备与链路采样，检查**采样间断、时钟跳变及字节收支**。此处不使用负载模拟参数。</p>
+      <p v-else>读取当前联调工位的封存文件、待传记录和回执。模拟负载**不会写入本机队列**。</p>
       <div class="inputs" :class="{ model: tab === 'model' }">
         <label v-if="tab !== 'ledger'">模拟场景
           <select v-model="scene[tab]" :data-testid="'endurance-' + tab + '-scenario'" :disabled="busy">
@@ -263,7 +263,7 @@ onUnmounted(() => {
       </p>
       <template v-if="result">
         <p v-if="changed" class="warning" data-testid="endurance-changed">参数已变化，以下为上次结果，请重新执行。</p>
-        <p v-if="stale" class="warning" data-testid="endurance-stale">本机队列已变化，下面的结果仅供追溯，请重新对账。</p>
+        <p v-if="stale" class="warning" data-testid="endurance-stale">本机队列已变化，下面的结果仅供追溯，**请重新对账**。</p>
         <div class="result" :data-testid="'endurance-' + tab + '-result'" aria-live="polite">
           <strong :class="{ bad: stale || !result.passed }">
             {{ tab === 'ledger' ? '本机对账' : state.scenarios[tab][result.scenario] }} · {{ status(tab) }}
@@ -302,13 +302,13 @@ onUnmounted(() => {
 .spread{justify-content:space-between}
 button,select,input{max-width:100%;min-width:0;min-height:42px;padding:8px 13px}
 label{min-width:0;max-width:100%;flex-wrap:wrap}
-select{font:inherit;color:#223e4e;background:#fff;border:1px solid #b4c4cd;border-radius:7px}
-select:focus-visible{outline:3px solid #dd963b;outline-offset:2px}
+select{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--control);border-radius:7px}
+select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
 .sub,dt,.entry span{font-size:14px;color:var(--sub)}
-.overview{margin-top:16px;padding:16px 20px;border-radius:9px;background:#f0f6f6}
+.overview{margin-top:16px;padding:16px 20px;border-radius:9px;background:var(--calm-bg)}
 .overview .controls{margin-top:9px}
-.alarm{background:#923e13;color:white;border-color:#923e13}
+.alarm{background:var(--wait);color:white;border-color:var(--wait)}
 dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 0}
 dd{margin:0;font-size:17px;font-weight:600}
 .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

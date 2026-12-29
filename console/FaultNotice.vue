@@ -42,11 +42,11 @@ onUnmounted(()=>{live=false;clearInterval(timer);document.removeEventListener('v
    <b v-if="current.isolated.length">已隔离{{group(current.isolated)}}。</b>
    <b v-if="current.assist_paused">辅助分析另受升级与回滚限制。</b>
    <span>{{stamp(current.now).slice(11)}} 更新（北京）</span>
-   <p v-if="current.isolated.includes('stamp')">尚未签时的材料请核对原签收凭证，勿标注为已签时。</p>
-   <p v-if="current.isolated.includes('graph')">关系查询已切回原有路径，请用原始记录核实线索。</p>
+   <p v-if="current.isolated.includes('stamp')">尚未签时的材料请核对原签收凭证，**勿标注为已签时**。</p>
+   <p v-if="current.isolated.includes('graph')">关系查询已切回原有路径，请**用原始记录核实线索**。</p>
   </template>
   <p v-if="canReview">请在「{{desk==='risk'?'风险复核':'案件与补证'}}」按时限人工核对，核实已有处理记录后再提交，避免重复操作。</p>
-  <p v-else>请与售后人员核对原始材料及处理记录，避免重复提交。</p>
+  <p v-else>请与售后人员核对原始材料及处理记录，**避免重复提交**。</p>
  </div>
  <div class="choices">
   <button v-if="canReview&&panel!==manual" data-testid="fault-manual" @click="go(desk,manual,route?.focusId)">前往{{desk==='risk'?'风险复核':'案件与补证'}}</button>

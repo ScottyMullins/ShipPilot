@@ -90,7 +90,7 @@ onUnmounted(()=>{live=false;clearTimeout(timer)})
   <h2>签收与签时</h2>
   <button :disabled="locked" data-testid="stamp-refresh" @click="load()">刷新状态</button>
  </div>
- <p>先核对签收号和清单摘要，再申请模拟签时。签发时间取实际签发时刻，原签收记录保留。此处使用本机模拟机构，凭证无外部授时效力。</p>
+ <p>**先核对签收号和清单摘要**，再申请模拟签时。签发时间取实际签发时刻，原签收记录保留。此处使用本机模拟机构，凭证**无外部授时效力**。</p>
  <p v-if="current&&Object.keys(current.outstanding).length" class="amber">有 {{Object.keys(current.outstanding).length}} 份材料待处理。请在列表前部按状态核对原请求。</p>
  <div class="tools" v-if="current">
   <label for="stamp-source">已签收材料</label>
@@ -102,7 +102,7 @@ onUnmounted(()=>{live=false;clearTimeout(timer)})
   <button v-if="source!==legacy" :disabled="locked" @click="load(legacy)">返回样例</button>
  </p>
  <p v-else-if="busy&&!current" role="status">正在核对原材料…</p>
- <p v-if="paused&&!error" class="warning" data-testid="stamp-paused">签时服务暂不可用。请保留原签收和请求号，联系管理员核查。恢复后请刷新，已排队的任务无需重新提交。</p>
+ <p v-if="paused&&!error" class="warning" data-testid="stamp-paused">签时服务暂不可用。请**保留原签收和请求号**，联系管理员核查。恢复后请刷新，已排队的任务**无需重新提交**。</p>
  <template v-if="current&&!error">
   <div class="times">
    <div><span>工位采集 · 北京时间</span><strong>{{stamp(current.source.captured_at)}}</strong><span>{{current.source.station_id}}</span></div>

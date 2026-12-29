@@ -88,7 +88,7 @@ async function run(){
       }
     }
     await logout()
-    for(const [k,name] of Object.entries({manage:'Management',shipping:'Shipping',returns:'Returns',service:'After-sales',risk:'Risk review'})){
+    for(const [k,name] of Object.entries({manage:'Overview',shipping:'Scan & pack',returns:'Receive & unpack',service:'Open a case',risk:'Risk review'})){
       await page.goto(url+'/?desk='+k)
       await login(k)
       await id('workbench').waitFor()
@@ -103,7 +103,7 @@ async function run(){
           check('panel-'+panel,!/\p{Script=Han}/u.test(await label.innerText()))
         }
         await language('zh-CN')
-        check('chinese-management',await text('h1')==='管理后台')
+        check('chinese-management',await text('h1')===await page.locator('.panels [data-panel][aria-current=page] .label').innerText()&&/\p{Script=Han}/u.test(await text('h1')))
         await language('en')
       }
       await logout()

@@ -14,11 +14,7 @@ import {language,choose} from './locale'
 #app .language-picker button[aria-pressed=true]{background:var(--teal);color:white}
 #app .language-picker button:hover{box-shadow:inset 0 0 0 1px var(--teal)}
 #app .language-picker button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-#app .strip:has(.language-picker){height:auto;min-height:52px;flex-wrap:wrap;padding-block:6px;gap:7px 12px}
 #app header .bar:has(.language-picker){height:auto;min-height:64px;flex-wrap:wrap;padding-block:8px;gap:9px}
-html:lang(en) .work-shell .roles button{white-space:normal;line-height:1.25;text-align:left;overflow-wrap:anywhere}
-html:lang(en) .work-shell .panels{flex-wrap:wrap;gap:3px 18px}
-html:lang(en) .work-shell .panels button{white-space:normal;line-height:1.3}
 html:lang(en) .work-shell :is(button,th,td,label,h1,h2,h3,p,span){overflow-wrap:anywhere}
-@media(max-width:760px){#app .strip:has(.language-picker){gap:6px 8px}#app .strip .language-picker{margin-left:auto}#app .language-picker button{padding:6px 8px}}
+@media(max-width:760px){#app .language-picker button{padding:5px 8px}}
 </style>

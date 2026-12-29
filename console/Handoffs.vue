@@ -68,12 +68,12 @@ onUnmounted(()=>live=false)
 </script>
 <template>
 <div class="handoffs">
- <p>只转交核对任务，接收后仍须办理原单。时间按北京时间显示。</p>
+ <p>只转交核对任务，接收后**仍须办理原单**。时间按北京时间显示。</p>
  <div class="links"><button v-for="(title,k) in boxes" :key="k" :disabled="busy" :data-box="k" :aria-pressed="box===k" @click="box=k;filter('')">{{title}}</button>
  <button data-testid="wb-refresh" :disabled="busy" @click="job()">刷新</button></div>
  <section v-if="retry&&!busy" role="alert" class="warning" data-testid="wh-unknown">
   <b>{{retry.ref}} · {{retry.body.action==='SEND'?'发出':'接收'}}结果待确认</b>
-  <p>请勿重新建单。恢复连接后可按原请求重试，系统会返回已有结果，未登记的请求将继续办理。离开本页前请记下单号，重新登录后先核对交接记录。</p>
+  <p>**请勿重新建单**。恢复连接后可**按原请求重试**，系统会返回已有结果，未登记的请求将继续办理。离开本页前请**记下单号**，重新登录后先核对交接记录。</p>
   <button data-testid="wh-replay" @click="job(undefined,'',true)">按原请求查回或补办</button>
  </section>
  <form @submit.prevent="filter(term)"><input v-model="term" aria-label="筛选交接记录" placeholder="按原单号筛选交接记录" :disabled="busy" maxlength="160"><button :disabled="busy">筛选</button><button type="button" v-if="appliedTerm" :disabled="busy" @click="filter('')">清除筛选</button></form>

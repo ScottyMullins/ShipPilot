@@ -17,7 +17,7 @@ async function installFixture(page,clip,users){
  await page.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url()),p=url.pathname
   const reply=json=>route.fulfill({json})
-  if(p==='/'||/^\/assets\/[a-z0-9-_.]+\.(css|js)$/i.test(p)||p==='/box.svg'){
+  if(p==='/'||/^\/assets\/[a-z0-9-_.]+\.(css|js|woff2)$/i.test(p)||p==='/box.svg'){
    return route.fulfill({path:path.join(__dirname,'../public',p==='/'?'index.html':p)})
   }
   if(p==='/identity/status')return reply({secure:true,setup:false,user})
@@ -30,6 +30,7 @@ async function installFixture(page,clip,users){
   if(p==='/identity/me')return reply({user})
   if(p==='/lab/state')return reply(data)
   if(p==='/workbench/handoffs')return reply({pending:0})
+  if(p==='/workbench/line')return reply({at:new Date().toISOString(),stops:{},board:[]})
   if(p==='/chain/file')return route.fulfill({path:clip,contentType:'video/mp4'})
   if(p==='/chain/state'){
    const data=state(url.searchParams.get('station')),parcel=url.searchParams.get('parcel')

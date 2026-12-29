@@ -167,8 +167,8 @@ onUnmounted(()=>{alive=false;epoch++;clearTimeout(retry);clearInterval(poll);cle
  <button v-if="props.focusId===undefined" class="solid" :disabled="busy||!!waiting" @click="run(create)">创建模拟退件</button>
  <button v-if="rid" :disabled="busy" @click="run(refreshAll)">刷新快照</button>
  </div>
- <p v-if="props.focusId!==undefined">请先核对本案原图。识别结果和关联线索仅供参考，不能直接决定退款或定性。</p>
- <p v-else>仅限模拟资料。新建示例登记的退件号为 IN-9016，发货封签为 F-28。结果仅供复核，审核与导出仍在一期办理。</p>
+ <p v-if="props.focusId!==undefined">请**先核对本案原图**。识别结果和关联线索仅供参考，**不能直接决定退款或定性**。</p>
+ <p v-else>**仅限模拟资料**。新建示例登记的退件号为 **IN-9016**，发货封签为 **F-28**。结果仅供复核，审核与导出仍在一期办理。</p>
  <div class="actions" v-if="state&&props.focusId===undefined">
  <span>{{mode[state.queue]}} · {{state.enabled?(state.paused?'已暂停':'运行中'):'人工模式'}} · 案件 v{{state.case_version}} · 游标 {{state.seq}}</span>
  <button v-if="!secure" :disabled="busy||state.paused" @click="run(()=>control('pause'))">暂停队列</button>
@@ -188,7 +188,7 @@ onUnmounted(()=>{alive=false;epoch++;clearTimeout(retry);clearInterval(poll);cle
  <button :disabled="busy||!!waiting" @click="run(()=>photo('COMPARE'))">提交模拟商品图</button>
  </div>
  <details :open="!!local"><summary>拍摄或选用本机模拟图</summary>
- <p>JPEG，最大 4 MiB、1000 万像素。未确认的照片只保存在本页。请勿使用真实个人资料。</p>
+ <p>JPEG，**最大 4 MiB、1000 万像素**。未确认的照片只保存在本页。**请勿使用真实个人资料**。</p>
  <div class="actions"><select v-model="field" aria-label="上传类型"><option value="OCR">面单与封签</option><option value="COMPARE">商品</option></select>
  <label>选图 <input type="file" accept="image/jpeg" :disabled="busy||!!waiting" @change="e=>run(()=>fileChosen(e))"></label>
  <label>拍摄 <input type="file" accept="image/jpeg" capture="environment" :disabled="busy||!!waiting" @change="e=>run(()=>fileChosen(e))"></label></div>
@@ -201,7 +201,7 @@ onUnmounted(()=>{alive=false;epoch++;clearTimeout(retry);clearInterval(poll);cle
 </section>
 <section class="assist" data-testid="ocr">
  <div class="line"><h2>02　面单与封签</h2><small v-if="ocr">{{`第 ${ocr.input_version} 版`}} · {{explain(ocr)}}</small></div>
- <p v-if="!ocr">请提交面单。条码和文字将分别读取，有歧义时请看图核实。</p>
+ <p v-if="!ocr">请提交面单。条码和文字将分别读取，**有歧义时请看图核实**。</p>
  <template v-else>
  <div class="actions"><button v-if="can('originals')&&can('risk')" @click="run(()=>original(ocr!))">查看面单原图</button>
  <span>{{ocr.source.source}} · {{ocr.model_version}} · {{ocr.elapsed_ms??'—'}} ms</span>
@@ -230,7 +230,7 @@ onUnmounted(()=>{alive=false;epoch++;clearTimeout(retry);clearInterval(poll);cle
 <Graph v-if="state.graph_enabled??state.enabled" :key="base+'@'+state.case_version" :refresh-token="graphTick" :base="base" :auth="auth"/>
 <section v-else><h2>关系线索已关闭</h2><p>请返回原始材料，按人工流程复核。</p></section>
 <section v-if="can('approve')" class="assist"><h2>版本记录</h2>
- <p>历史版本与迟到分析仅供回查。补拍或案件变更后，旧结论不会自动带入新版本。</p>
+ <p>历史版本与迟到分析**仅供回查**。补拍或案件变更后，**旧结论不会自动带入新版本**。</p>
  <div class="actions"><button v-for="t in state.history" :key="t.task_id" :disabled="busy" @click="run(()=>history(t))">{{t.kind==='OCR'?'面单':'商品'}} v{{t.input_version}} · {{flags[t.status]}}</button></div>
  <article v-if="archive" data-testid="history"><h3>历史分析 · {{archive.record.model_version}} · v{{archive.record.input_version}}</h3>
  <p>{{archive.analysis?.outcome||'未返回'}}　{{archive.manual?.reason}}</p>

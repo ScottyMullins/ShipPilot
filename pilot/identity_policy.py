@@ -76,7 +76,7 @@ def policy(req, b, perms):
             "ACCESS_DENIED",
         )
         need = "approve"
-    elif path == "/workbench/handoffs":
+    elif path == "/workbench/handoffs" or (path == "/workbench/line" and not post):
         desk = b.get("desk") if post else q.get("desk")
         require(isinstance(desk, str) and desk in DESKS, 403, "WRONG_DESK")
         need = desk

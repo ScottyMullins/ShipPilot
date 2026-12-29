@@ -10,7 +10,7 @@ module.exports=async(admin,check,_shot,credentials)=>{
    ['support1',['SERVICE'],['service']],
    ['intake1',['RECEIVER'],['returns']],
    ['review1',['RISK','ORIGINALS'],['risk']],
-   ['manager1',['SUPERVISOR'],['service','risk','manage']],
+   ['manager1',['SUPERVISOR'],['risk','service','manage']],
    ['tech1',['OPS'],['manage']],
    ['auditor1',['AUDITOR'],['manage']],
    ['claims1',['APPEAL'],['service']]

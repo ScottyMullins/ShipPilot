@@ -42,13 +42,13 @@ const names:Record<string,string>={HASHED:'本地已封存',UPLOADING:'上传中
 <template v-if="report">
 <p>{{names[report.disk.action]}}　·　已用 {{report.disk.used_percent}}%　·　可用 {{(report.disk.free/1073741824).toFixed(1)}} GiB　·　待传 {{mb(report.disk.backlog_bytes)}}</p>
 <p v-if="report.recoveries.length" class="warning">启动核对 {{report.recoveries.length}} 条记录，请保留实物并检查恢复台账。</p>
-<p v-if="!report.rows.length">暂无封存记录。先到「工位作业」完成一次扫码、称量和封箱。</p></template>
+<p v-if="!report.rows.length">暂无封存记录。先到「工位作业」完成一次**扫码、称量和封箱**。</p></template>
 <p v-if="tip" class="notice" role="status">{{tip}}</p><p v-if="error" class="warning" role="alert">{{error}}</p>
 </section>
 <section class="proof" v-for="r in report?.rows" :key="r.id">
 <div class="line"><h2>{{r.ticket}}　<small>{{r.station}}</small></h2><span class="pill" :class="{ok:r.verified,stopped:r.frozen||['ABORTED','QUARANTINED'].includes(r.transfer||r.state)}">{{names[r.transfer||r.state]||r.transfer||r.state}}</span></div>
 <p>{{r.id.slice(0,8)}}　·　{{r.parts.length}} 件素材　·　净重 {{r.weight==null?'待核实':r.weight+' g'}} <span v-if="r.sealed">　·　封存 {{r.seal_ms}} ms</span></p>
-<p v-if="r.offline" class="warning">工位离线，保留本地文件。联网复查后可继续传输。</p>
+<p v-if="r.offline" class="warning">工位离线，**保留本地文件**。联网复查后可继续传输。</p>
 <p v-if="r.issues.length||r.gaps.length" class="warning">{{[...r.issues,...r.gaps.map(gapText)].join('、')}}</p>
 <div class="states">
 <div>业务归属<b>{{r.remote?(r.remote.binding==='BOUND'?'已绑定':'待认领'):(r.binding.package_id?'候选待核':'待认领')}}</b>{{r.binding.return_id||r.binding.package_id||''}}</div>
@@ -69,7 +69,7 @@ const names:Record<string,string>={HASHED:'本地已封存',UPLOADING:'上传中
 </template>
 <style scoped>
 .proof{overflow-wrap:anywhere}.pill{background:#eff4f7;color:#344f62;font-size:13px;padding:6px 9px;border-radius:6px}.pill.ok{background:#dff5eb;color:#006454}.pill.stopped{background:#fff0dc;color:#893e04}.states b.incomplete{color:#934309}
-.states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#f1f6f8;gap:15px;padding:15px;font-size:12px;color:#526573;margin:14px 0}
+.states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#f1f6f8;gap:15px;padding:15px;font-size:12px;color:var(--sub);margin:14px 0}
 .states b{display:block;color:#122f41;font-size:15px;margin-top:6px}.proof details{margin-top:18px}.row p{margin:4px 0}
 @media(max-width:650px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>

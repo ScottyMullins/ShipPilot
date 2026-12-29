@@ -126,7 +126,7 @@ async function run(){
     check('receiver-no-review',!await id('review').isVisible())
     await logout()
     await login('risk');await search(code)
-    check('linked-return',(await id('weight').innerText()).includes('3990')&&(await id('weight').innerText()).includes('1,010 g')&&(await id('case').innerText()).includes('缺件'))
+    check('linked-return',(await id('weight').innerText()).includes('3,990')&&(await id('weight').innerText()).includes('1,010 g')&&(await id('case').innerText()).includes('缺件'))
     await action('review')
     check('review-final',(await id('case').innerText()).includes('已复核')&&!await id('review').isVisible())
     await page.reload();await idle()

@@ -52,7 +52,7 @@ onMounted(()=>void load())
    </div>
    <p data-testid="host-unknown">处理中 {{ai.pending}} 次　失败或中断 {{ai.failures}} 次　尚未计价 {{ai.unknown}} 次</p>
    <p data-testid="host-split">其中合成图验收 {{ai.quality_calls}} 次，岗位识别 {{ai.calls-ai.quality_calls}} 次。两类请求共用每日额度。</p>
-   <p>按服务器记录和配置单价估算。缺少用量、单价或结算回执的调用不计入可核算费用。实际扣费以供应商账单为准。</p>
+   <p>按服务器记录和配置单价估算。缺少用量、单价或结算回执的调用**不计入可核算费用**。实际扣费**以供应商账单为准**。</p>
   </section>
   <RecognitionReport :report="data.quality"/>
   <section>

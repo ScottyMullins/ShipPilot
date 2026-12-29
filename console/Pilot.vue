@@ -147,12 +147,12 @@ onUnmounted(()=>{document.removeEventListener('visibilitychange',interrupt);clea
    <button v-if="!['STOPPED','TRAINING'].includes(st.mode)" data-testid="stop" class="bad" :disabled="busy" @click="act('STOP')">暂停新单</button>
   </div>
   <p v-if="verifiedPlan">已核验参数为每小时 {{verifiedPlan.orders_per_hour}} 单、上行 {{verifiedPlan.uplink_mbps}} Mbit/s、可用 {{verifiedPlan.free_gb}} GB、人工每小时 {{verifiedPlan.review_per_hour}} 单。批次限额 {{st.limit||'—'}} 单。</p>
-  <p v-if="dirty" class="hold" data-testid="draft">尚有未核验的修改。更改限额请重建批次，更改容量参数请重新检查。</p>
-  <p v-if="st.mode==='TRAINING'">当前沿用原有模拟流程。开始演练后，本工位暂停新单，九项通过且两名模拟主管分别确认后才可扫码开录。</p>
-  <p v-else-if="st.mode==='PENDING'">请切换到另一位主管复核。批准只对本工位、当前批次有效，最长 15 分钟。</p>
-  <p v-else-if="st.mode==='LIMITED'">请前往「工位许可」和「工位作业」继续原流程。开录即占用名额，暂停后仍可完成在途包裹。</p>
-  <p v-else-if="st.mode==='CHECKING'">一键检查采用下方的容量参数和正常场景。重建批次会清空本批检查，历史操作仍可导出。</p>
-  <p v-else>新单已关闭。在途包裹仍可封存。重新开始需另建批次并重新检查。</p>
+  <p v-if="dirty" class="hold" data-testid="draft">尚有未核验的修改。更改限额请**重建批次**，更改容量参数请**重新检查**。</p>
+  <p v-if="st.mode==='TRAINING'">当前沿用原有模拟流程。开始演练后，**本工位暂停新单**，**九项通过且两名模拟主管分别确认**后才可扫码开录。</p>
+  <p v-else-if="st.mode==='PENDING'">请**切换到另一位主管**复核。批准只对本工位、当前批次有效，**最长 15 分钟**。</p>
+  <p v-else-if="st.mode==='LIMITED'">请前往「工位许可」和「工位作业」继续原流程。**开录即占用名额**，暂停后仍可完成在途包裹。</p>
+  <p v-else-if="st.mode==='CHECKING'">一键检查采用下方的容量参数和正常场景。重建批次会**清空本批检查**，历史操作仍可导出。</p>
+  <p v-else>**新单已关闭**。在途包裹仍可封存。重新开始需另建批次并重新检查。</p>
   <p role="status" class="notice" v-if="busy||note">{{busy?'正在核对本地记录，请稍候…':note}}</p>
   <div class="cards">
    <button v-for="(name,key) in st.names" :key="key" :data-testid="'item-'+key" :class="{picked:group===testGroup(String(key))}" @click="choose(testGroup(String(key)))">
@@ -171,7 +171,7 @@ onUnmounted(()=>{document.removeEventListener('visibilitychange',interrupt);clea
   </div>
  </div>
  <p v-if="['PENDING','LIMITED'].includes(st.mode)">检查结果已锁定。如需重测，请先暂停新单。</p>
- <p v-else>从上方选择项目查看同组结果。更换场景后请重新执行检查。</p>
+ <p v-else>从上方选择项目查看同组结果。更换场景后请**重新执行检查**。</p>
  <div class="inputs" v-if="group==='capacity'">
   <label v-for="(field,k) in fields" :key="k">{{field[0]}}<input type="number" :disabled="disabled" v-model.number="options[k]" :min="field[1]" :max="field[2]" :aria-label="field[0]"><small>{{field[1]}} 至 {{field[2]}}</small></label>
  </div>
@@ -182,11 +182,11 @@ onUnmounted(()=>{document.removeEventListener('visibilitychange',interrupt);clea
   </p>
  </div>
  <template v-if="group==='equipment'">
-  <p v-if="!r.equipment">检查双路视频、光照、扫码枪及电子秤。画面与串口数据来自模拟器，实际执行编码、读回和逐帧核对。</p>
+  <p v-if="!r.equipment">检查双路视频、光照、扫码枪及电子秤。画面与串口数据**来自模拟器**，**实际执行编码、读回和逐帧核对**。</p>
   <PilotDevices :result="r.equipment"/>
  </template>
  <template v-if="group==='capacity'">
-  <p>使用虚拟时钟推演跨班补传。单张许可不能覆盖一天，正常场景额外模拟了分段授权。参数只在检查时应用。</p>
+  <p>使用虚拟时钟推演跨班补传。**单张许可不能覆盖一天**，正常场景额外模拟了分段授权。参数只在检查时应用。</p>
   <PilotOutage :result="r.capacity"/>
  </template>
  <template v-if="group==='documents'">
@@ -205,7 +205,7 @@ onUnmounted(()=>{document.removeEventListener('visibilitychange',interrupt);clea
   </template>
  </template>
  <template v-if="group==='archive'">
-  <p>本页只复核固定验收记录的摘要与关键结果。实际恢复、升级和联合故障由独立测试执行。</p>
+  <p>本页只复核**固定验收记录**的摘要与关键结果。实际恢复、升级和联合故障由独立测试执行。</p>
   <div v-for="k in archives" :key="k">
    <h3>{{k}} · {{st.names[k]}}</h3>
    <p v-if="r[k]">{{r[k].summary}} {{r[k].issues.join(' ')}}</p>
@@ -247,20 +247,20 @@ onUnmounted(()=>{document.removeEventListener('visibilitychange',interrupt);clea
 .top,.tools,.switch,.cards button,.history{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .top,.history{justify-content:space-between}
 .tools button,.switch button,.pilot input,.pilot select{font:inherit;padding:8px 12px;border-radius:7px;min-width:0;max-width:100%;line-height:1.6}
-.pilot input,.pilot select{color:#213f50;border:1px solid #b3c4cc;background:white}
-.switch button[aria-pressed=true],.go{background:#126d5f;border-color:#126d5f;color:white}
+.pilot input,.pilot select{color:var(--ink);border:1px solid var(--control);background:white}
+.switch button[aria-pressed=true],.go{background:var(--teal);border-color:var(--teal);color:white}
 .switch{gap:6px}
 .status,.inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 10px}
-.status{background:#f0f5f6;border-radius:8px;padding:16px 20px}
+.status{background:var(--calm-bg);border-radius:8px;padding:16px 20px}
 .status h2{margin-top:3px;font-size:21px}
-.hold{color:#976019}
-.good{color:#086756}
-.bad{color:#a02e1d}
+.hold{color:var(--wait)}
+.good{color:var(--teal)}
+.bad{color:var(--stop)}
 .rowline{margin-top:16px}
 .notice{color:var(--teal);font-weight:600}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:18px}
 .cards button{font-size:14px;gap:9px;text-align:left;padding:13px}
-.cards button.picked{border-color:#609f97;background:#f0f8f6}
+.cards button.picked{border-color:var(--teal);background:var(--calm-bg)}
 .cards span{font-size:13px;margin-left:auto}
 .history{border-top:1px solid var(--edge);padding:9px 0;font-size:14px;margin-top:5px}
 .history b{flex:1}

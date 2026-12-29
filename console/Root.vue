@@ -14,7 +14,8 @@ const SwitchAdmin=deferred(()=>import('./SwitchAdmin.vue'))
 const FaultAdmin=deferred(()=>import('./FaultAdmin.vue'))
 import {principal,secure,can,iam,pollingAllowed,type Principal} from './identity'
 import {request,type Lab} from './session'
-import {route,restore,allowed,go,trialEnabled,stampEnabled,chainEnabled,chainStation,hosted} from './workbench'
+import LineStrip from './LineStrip.vue'
+import {route,restore,allowed,go,openMap,trialEnabled,stampEnabled,chainEnabled,chainStation,hosted} from './workbench'
 const loaded=ref(false),failure=ref(''),setup=ref(false),message=ref(''),lab=ref<Lab>(),account=ref('')
 const withStorage=computed(()=>can('accounts')&&!hosted.value&&!!lab.value?.storage)
 const withContinuity=computed(()=>withStorage.value&&!!lab.value?.continuity)
@@ -34,12 +35,16 @@ const panels=computed<Record<string,string>>(()=>{
  items.profile='我的账号'
  return items
 })
+// The map shows the system pages. The person's own account stays in the top bar only.
+const system=computed(()=>Object.fromEntries(Object.entries(panels.value).filter(([k])=>k!=='profile')))
+const tabs=computed(()=>Object.entries(panels.value).map(([panel,name])=>({key:panel,panel,name,tone:'base' as const,current:panel===account.value})))
 let serial=0,timer=0,lastActivity=0
 function enter(){
  if(!principal.value||principal.value.must_change)return
  const choices=allowed()
  restore()
- if(!route.value&&choices.length)go(choices[0])
+ if(!route.value&&choices.length>1)openMap()
+ else if(!route.value&&choices.length)go(choices[0])
  account.value=choices.length?'':'users'
  if(account.value)pageTitle('账号管理 · 发货留证')
 }
@@ -136,26 +141,18 @@ onUnmounted(()=>{
  <App v-else-if="!secure"/>
  <IdentityLogin v-else-if="!principal||principal.must_change" :user="principal" :setup="setup" :message="message" @signed="signed" @logout="logout"/>
  <p v-else-if="!lab" role="status">正在载入岗位…</p>
- <Workbench v-else-if="!account&&route" :lab="lab" @account="account='profile'" @logout="logout"/>
- <div v-else class="work-shell account-shell" data-testid="identity-shell">
-   <div class="rail">
-    <div class="mark"><svg width="34" height="36" viewBox="0 0 36 38" fill="none"><path d="M1 10 18 1l17 9-17 9z" fill="#e7fffa"/><path d="M1 13l15.5 8.2V37L1 28.7z" fill="#67d6c3"/><path d="M35 13l-15.5 8.2V37L35 28.7z" fill="#32a996"/></svg>发货留证</div>
-    <div class="rail-title">{{can('accounts')?'安全管理':'个人设置'}}</div>
-    <nav class="roles" :class="{expanded:withStorage,withChecks:withContinuity,withSwitch,withFault}" aria-label="账号功能">
-      <button v-for="(label,id) in panels" :key="id" :data-panel="id" :aria-current="account===id?'page':undefined" @click="account=id">
-       <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="id==='fault'?'M2 12h4l3-8 5 16 3-8h5':id==='switch'?'M4 8h16l-4-4m4 12H4l4 4':id==='continuity'?'M4 3h16v18H4zm4 5h8m-8 6 3 3 5-6':id==='storage'?'M4 4h16v6H4zm0 10h16v6H4zM7 7h2m-2 10h2':id==='roles'?'M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6':id==='events'?'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4':'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'"/></svg>{{label}}
-      </button>
-    </nav>
-   </div>
-   <div class="stage">
-    <div class="strip">
+ <Workbench v-else-if="!account&&route" :lab="lab" :system="system" @account="p=>account=p||'profile'" @logout="logout"/>
+ <div v-else class="work-shell account-shell" data-tone="base" data-testid="identity-shell">
+    <header class="strip">
+     <span class="mark"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M4 7h13a5.8 5.8 0 0 1 0 11.6h-6" stroke="var(--out)" stroke-width="4.4" stroke-linecap="round"/><circle cx="6.4" cy="18.6" r="4" fill="white" stroke="var(--back)" stroke-width="3.4"/></svg><span>发货留证</span></span>
      <span class="place"><b>WH1 仓</b><span class="store">SHOP-A</span></span><span class="badge">模拟环境</span>
      <LanguagePicker/>
      <button v-if="allowed().length" @click="enter">返回工作台</button>
      <button data-session-exit data-testid="iam-logout" @click="logout">退出登录</button>
-    </div>
+    </header>
+    <LineStrip :tabs="tabs" label="账号功能" @pick="tab=>account=tab.panel!"/>
     <main class="work-main">
-     <div class="mast"><h1>{{panels[account]}}</h1><span class="person"><i></i>{{principal.display}}</span></div>
+     <div class="mast"><h1>{{panels[account]}}</h1><span class="person">{{can('accounts')?'安全管理':'个人设置'}}<i aria-hidden="true"></i>{{principal.display}}</span></div>
      <StorageAdmin v-if="withStorage&&account==='storage'" :user="principal"/>
      <ContinuityAdmin v-else-if="withContinuity&&account==='continuity'" :user="principal"/>
      <SwitchAdmin v-else-if="withSwitch&&account==='switch'" :user="principal"/>
@@ -165,32 +162,6 @@ onUnmounted(()=>{
      <footer v-else-if="lab.storage">账号、业务和安全记录保存在本机。离开工位前请退出登录。</footer>
      <footer v-else>本机保留账号、授权和安全记录。模拟业务数据在关闭启动程序后清空。</footer>
     </main>
-   </div>
  </div>
 </template>
 <style scoped src="./workbench.css"></style>
-<style scoped>
-.account-shell .strip button{white-space:nowrap;padding:7px 10px}
-@media(max-width:800px){
- .account-shell .roles.expanded{grid-template-columns:repeat(3,minmax(0,1fr)) 1.3fr minmax(0,1fr)}
- .account-shell .roles.expanded button{padding-inline:0}
-}
-@media(max-width:355px){.account-shell .roles.expanded button{font-size:12px;letter-spacing:0}}
-@media(max-width:400px){.account-shell .strip button{padding-inline:4px}.account-shell .place{white-space:nowrap}}
-.person{overflow-wrap:anywhere}
-@media(max-width:800px){.account-shell .roles button{font-size:13px;white-space:nowrap;padding:6px 4px}.account-shell .roles svg{display:none}.account-shell .roles{grid-template-columns:repeat(4,minmax(0,1fr))}.account-shell .roles button:only-child{grid-column:1/-1;padding-block:10px}}
-@media(max-width:940px){.account-shell .roles.withChecks{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media(max-width:460px){.account-shell .roles.withChecks{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px}.account-shell .roles.withChecks button{font-size:14px;min-height:40px}}
-@media(max-width:940px){.account-shell .roles.withSwitch{grid-template-columns:repeat(7,minmax(0,1fr))}.account-shell .roles.withSwitch button{min-height:40px}}
-@media(max-width:600px){
- .account-shell .roles.withSwitch{grid-template-columns:repeat(12,minmax(0,1fr));row-gap:2px}
- .account-shell .roles.withSwitch button{grid-column:span 3;font-size:13px}
- .account-shell .roles.withSwitch button:nth-child(-n+3){grid-column:span 4}
-}
-@media(max-width:940px){.account-shell .roles.withFault{grid-template-columns:repeat(8,minmax(0,1fr))}}
-@media(max-width:700px){
- .account-shell .roles.withFault{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:3px}
- .account-shell .roles.withFault button:nth-child(n){grid-column:auto}
-}
-@media(max-width:355px){.account-shell .roles.withSwitch button{font-size:12px}}
-</style>

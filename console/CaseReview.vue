@@ -2,8 +2,10 @@
 import {principal,can,secure} from './identity'
 import {computed,ref,watch,onUnmounted} from 'vue'
 import {type Lab,request} from './session'
-import {closed,explain,local,name,path,trackingIssue,type Detail,type Task,type Fact} from './caseDesk'
+import {closed,due,explain,journey,local,name,path,trackingIssue,type Detail,type Task,type Fact} from './caseDesk'
 import CaseMaterials from './CaseMaterials.vue'
+import Rich from './Rich.vue'
+import StepLine from './StepLine.vue'
 
 const props=defineProps<{lab:Lab,risk:boolean,item:Detail,changed:boolean,locked:boolean}>()
 const emit=defineEmits<{busy:[value:boolean],applied:[conflict:boolean],ack:[],open:[]}>()
@@ -13,6 +15,7 @@ const voidId=ref(''),uncertain=ref(false)
 const factType=ref('T01'),reference=ref(''),chosen=ref<Record<string,number>>({})
 const owner=ref(secure.value?props.lab.reviewers?.[0]||'':'reviewer')
 const ev=computed(()=>props.item.latest_eval)
+const limit=computed(()=>due(props.item.deadline_at,new Date().toISOString()))
 const blocked=computed(()=>props.locked||props.changed||saving.value)
 const disabled=computed(()=>blocked.value||!reason.value.trim())
 const root=computed(()=>path(props.item.return_id))
@@ -129,16 +132,17 @@ function settle(f:Fact){
 <template>
 <section class="record">
  <div class="line"><div><small>{{item.order_id}} · 第 {{item.round_no}} 轮</small><h2 data-testid="case-selected">{{item.return_id}}</h2></div><b data-testid="case-status" :class="{settled:closed(item.status)}">{{name(item.status)}} · v{{item.version}}</b></div>
- <p>{{name(item.kind)}}　{{name(item.reason_code)}}　{{local(item.deadline_at)}}</p>
+ <StepLine class="journey" :steps="journey(item.status,item.kind,limit.late&&!closed(item.status))"/>
+ <p class="facts"><span><b>{{name(item.reason_code)}}</b> {{name(item.kind)}}</span><span v-if="!closed(item.status)" :class="{due:limit.late}"><b>{{limit.text}}</b> {{item.deadline_at?local(item.deadline_at):''}}</span></p>
  <div v-for="l in item.lines" :key="l.package_line_id" class="balance">
-  <span>{{l.package_id}} · {{l.package_line_id}}</span><span>申请 {{l.qty}}</span><span>占用 {{l.reserved}}</span><span>履约 {{l.consumed}}</span><span>释放 {{l.released}}</span>
+  <span>{{l.package_id}} · {{l.package_line_id}}</span><span>申请 <b>{{l.qty}}</b></span><span>占用 <b>{{l.reserved}}</b></span><span>履约 <b>{{l.consumed}}</b></span><span>释放 <b>{{l.released}}</b></span>
  </div>
  <p v-if="item.kind==='RETURN_REFUND'">退件号 {{item.materials.expected_tracking_masked.join('、')||'待补'}}　已收 {{item.active_receipts.length}} 件　人工验货 {{item.inspection_ids.length}} 次</p>
  <p v-else>仅退款，没有退件，拆箱与复称不适用。</p>
  <div v-for="r in results" :key="r.reference" class="warning" data-testid="case-pending-result">
   <b>平台回执待核实 · {{resultNames[r.outcome_code]}}</b>
   <p>来源凭证编号 {{r.reference}}　{{local(r.occurred_at)}}</p>
-  <p>请风控人员按此编号逐行登记履约量。另一位主管确认后，风控人员须按原回执办结。核实前保留原占用。</p>
+  <p>请风控人员按此编号**逐行登记履约量**。**另一位主管确认后**，风控人员须按原回执办结。核实前**保留原占用**。</p>
  </div>
  <p class="warning" v-if="changed" role="alert">{{uncertain?'提交结果未确认。请先核查处理记录、待办和回执，勿重复提交。':'案件信息已变化。请核对最新评估、材料、待办和回执。'}}原意见已保留。 <button data-testid="case-ack" :disabled="locked||saving" @click="acknowledge">已核对更新</button></p>
  <div class="tools"><button v-if="risk?(can('risk')||can('approve')):(can('appeal')||can('approve'))" :disabled="blocked" data-testid="case-support" @click="emit('open')">{{risk?'核对图像与关联':'查看申诉材料'}}</button>
@@ -148,14 +152,14 @@ function settle(f:Fact){
  <div class="line"><h2>规则复核</h2><small :class="{due:ev&&ev.decision!=='AUTO_APPROVE'}">{{ev?name(ev.decision):'未取得当前评估'}}</small></div>
  <template v-if="ev">
   <div class="line score"><b>{{ev.final_risk_score}} 分</b><span>规则 {{ev.policy_version}}　{{local(ev.cutoff_at)}}</span></div>
-  <p>分值仅累计已核实的命中项。缺资料或规则未启用时，0 分不能排除差异。此处不展示影子评分。</p>
-  <div class="check" v-for="r in ev.checks" :key="r.code">
+  <p><Rich text="只累计**已核实**的命中项。缺资料或规则未启用时，**0 分也不代表没有差异**。此处不展示影子评分。"/></p>
+  <div class="check" v-for="r in ev.checks" :key="r.code" :data-outcome="r.outcome">
    <b>{{name(r.code)}}</b><strong :class="{due:['MISSING','UNAPPROVED'].includes(r.outcome)}">{{name(r.outcome)}}</strong>
    <span>{{r.code==='G01'?'关联线索需单独核查，不计入此项。':r.reason}}</span>
   </div>
   <p v-for="hit in ev.rule_hits" :key="hit.rule_code">{{hit.reason}}　+{{hit.score_delta}} 分</p>
  </template>
- <p v-else>暂不作分值判断，请按原件和人工检查记录核实。</p>
+ <p v-else>暂不作分值判断，请**按原件和人工检查记录核实**。</p>
  <p v-if="marks.length" class="warning">待核事项　{{marks.map(name).join('、')}}</p>
 </section>
 <CaseMaterials :key="item.version" :lab="lab" :item="item" :risk="risk" :locked="blocked" @busy="emit('busy',$event)"/>
@@ -172,13 +176,13 @@ function settle(f:Fact){
   <p v-if="invalidTracking" class="warning" role="status">{{invalidTracking}}</p>
   <p v-if="['REPLACE_TRACKING','ADD_EVIDENCE','REOPEN'].includes(action)">本次更正会使旧的核实事实失效。{{action==='ADD_EVIDENCE'?'将关联本案当前全部材料并重新评估。':''}}</p>
   <label class="accept" v-if="needsConfirm"><input type="checkbox" v-model="confirm" :disabled="blocked||!reason.trim()"> {{action==='CANCEL'?'确认撤销并释放占用数量':['REPLACE_TRACKING','ADD_EVIDENCE'].includes(action)?'确认更正并使原核实事实失效':'确认以主管身份提交'}}</label>
-  <p v-if="action==='REQUEST_INFO'">请在处理理由中明确缺哪些材料，提交后将生成补证待办。</p>
+  <p v-if="action==='REQUEST_INFO'">请在处理理由中**明确缺哪些材料**，提交后将生成补证待办。</p>
   <button :class="action==='CANCEL'?'danger':'solid'" data-testid="case-submit" :disabled="cannotReview" @click="review">提交{{name(action)}}</button>
  </template>
  <p v-else>当前状态无需继续审核。</p>
  <template v-if="tasks.length&&can('approve')">
   <h3>待办事项 · {{tasks.length}}</h3>
-  <p>请填写理由并核实案件原期限。转交后须在 1 小时或案件期限内处理，以较早者为准。原期限已过时，请立即跟进，内部待办限时 1 小时，案件仍按原期限计时。</p>
+  <p>请填写理由并核实案件原期限。转交后须在 1 小时或案件期限内处理，**以较早者为准**。原期限已过时，请**立即跟进**，内部待办限时 1 小时，**案件仍按原期限计时**。</p>
   <label>转交给<select v-model="owner" :disabled="blocked"><option v-for="id in lab.reviewers" :value="id" :key="id">{{id}}</option><template v-if="!secure"><option value="reviewer">审核员</option><option value="inspector">复核员</option><option value="lead">主管</option></template></select></label>
   <div class="row" v-for="t in tasks" :key="t.task_id" data-testid="case-task">
    <b>{{t.reason}} · {{name(t.owner_id)}}</b><p v-if="t.local_ticket_id" data-testid="case-ticket">保管单号 {{t.local_ticket_id}}</p><p>{{local(t.due_at)}} 前</p>
@@ -191,21 +195,21 @@ function settle(f:Fact){
   </div>
  </details>
  <details v-if="risk&&active" data-testid="case-facts"><summary>双人核实与履约 · {{facts.length}}</summary>
-   <p>风控复核员登记依据，另一位主管复核后生效。退款与履约仅模拟平台结果，不会触发真实扣款。</p>
+   <p>风控复核员登记依据，**另一位主管复核后生效**。退款与履约仅模拟平台结果，**不会触发真实扣款**。</p>
    <template v-if="can('risk')">
    <button v-for="r in results" :key="r.reference" :disabled="blocked" @click="useReceipt(r.reference)" data-testid="case-use-receipt">按回执 {{r.reference}} 填写履约量</button>
    <label>核实项目<select v-model="factType" :disabled="blocked"><option v-for="f in ['T01','S01','C01','ALLOCATION']" :key="f" :value="f">{{name(f)}}</option></select></label>
    <label>来源凭证编号<input v-model.trim="reference" maxlength="256" :disabled="blocked"></label>
    <template v-if="factType==='ALLOCATION'"><label v-for="l in item.lines" :key="l.package_line_id">{{l.package_line_id}} 本次履约量（最多 {{l.reserved}}）<input type="number" min="0" :max="l.reserved" :disabled="blocked" v-model.number="chosen[l.package_line_id]"></label>
-   <p v-if="wrongReceipt" class="warning" role="status">凭证编号与待核回执不符，请使用本案的原回执编号。</p>
-   <p v-else-if="invalidAmount" role="status">请至少登记一行履约量，数量须为整数且不超过该行占用数。</p></template>
+   <p v-if="wrongReceipt" class="warning" role="status">凭证编号与待核回执不符，请使用**本案的原回执编号**。</p>
+   <p v-else-if="invalidAmount" role="status">请**至少登记一行**履约量，数量须为整数且**不超过该行占用数**。</p></template>
    <p v-else>请先核对本案的收件、验货及封签凭证，提交时引用全部关联证据。{{!item.active_receipts.length?'当前没有已核实的收件凭证。':''}}</p>
    <button :disabled="cannotRecord" @click="fact('RECORD')">登记待核事实</button></template>
    <div class="row" v-for="f in facts" :key="f.fact_id">
     <b>{{name(f.code)}} · {{f.source_ref}} · {{f.valid?'已确认':'待确认'}}</b>
     <p>{{name(f.actor_id)}}　{{f.reason}}</p>
     <p v-if="f.evidence_ids.length">关联证据　{{f.evidence_ids.join('、')}}</p>
-    <p class="warning" v-if="missingProof(f)">原凭证与当前材料或待核回执不符，请核查后再处理。</p>
+    <p class="warning" v-if="missingProof(f)">原凭证与当前材料或待核回执不符，请**核查后再处理**。</p>
     <p v-for="l in f.lines" :key="l.package_line_id">{{l.package_line_id}} 履约 {{l.quantity}}</p>
     <div class="tools">
      <button v-if="can('approve')&&!f.valid" :disabled="disabled||missingProof(f)||f.actor_id===(principal?.username||'lead')" @click="fact('CONFIRM',f)">主管确认</button>
@@ -224,7 +228,10 @@ function settle(f:Fact){
 .record .line>b{color:var(--wait);background:var(--wait-bg);border-radius:4px;padding:5px 10px;font-size:14px}
 .record .line>b.settled{color:var(--calm);background:var(--calm-bg)}
 .line small.due{color:var(--wait)}
-.record h2{font-family:var(--mono)}
+.record h2{font:700 22px/1.3 var(--num)}
+.journey{margin:18px 0 12px}
+.facts{display:flex;flex-wrap:wrap;gap:2px 28px}.facts b{color:var(--ink)}.facts .due,.facts .due b{color:var(--late-ink)}
+.balance>span:not(:first-child){color:var(--sub)}.balance b{color:var(--ink);font-family:var(--num)}
 .balance,.check{padding:12px 0;border-bottom:1px solid var(--edge);font-size:14px}
 .balance{display:flex;flex-wrap:wrap;gap:4px 1em}
 @media(max-width:480px){.balance>span:first-child{flex-basis:100%}}
@@ -232,7 +239,10 @@ function settle(f:Fact){
 .tools span,.score span,.check span{color:var(--sub);font-size:13px}
 .score{margin:12px 0}
 .score b{font-size:24px;font-variant-numeric:tabular-nums}
-.check{display:grid;grid-template-columns:8em 6em minmax(0,1fr);align-items:baseline;gap:5px}
+.check{display:grid;grid-template-columns:minmax(9em,13em) minmax(5em,8em) minmax(0,1fr);align-items:baseline;gap:5px}
+.check b{position:relative;padding-left:24px}
+.check b::before{content:"";position:absolute;left:0;top:4px;box-sizing:border-box;width:14px;height:14px;border:3px solid var(--off);border-radius:50%;background:white}
+.check[data-outcome=CHECKED] b::before{border-color:var(--teal);background:var(--teal)}.check:is([data-outcome=MISSING],[data-outcome=UNAPPROVED]) b::before{border-color:var(--late)}
 .check strong{color:var(--calm)}
 .check strong.due{color:var(--wait)}
 .process label:not(.accept){display:grid;grid-template-columns:minmax(0,1fr);gap:5px}

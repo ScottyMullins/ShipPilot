@@ -34,7 +34,7 @@ onMounted(()=>action())
 <template>
 <section>
  <div class="line"><h2>工位读取器升级演练</h2><button @click="action()" :disabled="pending">刷新工位</button></div>
- <p>共用本机工位队列。演练只切换队列读取器版本，不安装系统服务。正在录像时会延后，待传素材保留在原目录。</p>
+ <p>共用本机工位队列。演练只切换队列读取器版本，**不安装系统服务**。正在录像时会延后，待传素材**保留在原目录**。</p>
  <p role="alert" v-if="warning" class="warning">{{warning}} <button v-if="replay" @click="action('',true)">按原键查回</button></p>
  <template v-if="station">
  <div class="stats"><div>当前版本<b>{{station.version}}</b></div><div>未结束会话<b>{{station.active}}</b></div><div>待传任务<b>{{station.backlog}}</b></div><div>回退版本<b>{{station.rollback}}</b></div></div>
@@ -51,7 +51,7 @@ onMounted(()=>action())
 </section>
 <section>
  <h2>关系查询对照</h2>
- <p>选取本店一笔退件，对照同一时刻的 NetworkX 基线和 PostgreSQL 事件投影。只有这一笔能切换试读，事件滞后或结果不同就回到旧读。</p>
+ <p>选取本店一笔退件，对照同一时刻的 NetworkX 基线和 PostgreSQL 事件投影。**只有这一笔能切换试读**，事件滞后或结果不同就**回到旧读**。</p>
  <div class="actions" v-if="cases.length">
  <select aria-label="试读退件" v-model="rid" @change="graph=undefined" :disabled="pending||!!replay"><option v-for="c in cases" :key="c">{{c}}</option></select>
  <button :disabled="pending||!!replay" data-testid="graph-compare" @click="action('COMPARE')">同窗核对</button>
@@ -70,7 +70,7 @@ onMounted(()=>action())
 </template>
 <style scoped>
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(45%,180px),1fr));gap:12px;margin-top:18px}
-.stats div{background:#f1f6f7;padding:15px;border-radius:8px;color:#4c626f;font-size:14px}.stats b{display:block;font-size:24px;color:#132f3c}
-select{font:inherit;padding:10px;max-width:100%;border:1px solid #c6d2d9;color:inherit;border-radius:6px}
+.stats div{background:var(--calm-bg);padding:15px;border-radius:8px;color:var(--sub);font-size:14px}.stats b{display:block;font-size:24px;color:var(--ink)}
+select{font:inherit;padding:10px;max-width:100%;border:1px solid var(--control);color:inherit;border-radius:6px}
 .actions,details{margin-top:16px}.line{flex-wrap:wrap}p{overflow-wrap:anywhere}
 </style>

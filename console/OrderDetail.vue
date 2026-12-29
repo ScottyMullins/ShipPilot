@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
-import {code,sku,labels,stamp,scenarios,clues,price,right,type Order} from './orders'
+import {code,journey,sku,labels,stamp,scenarios,clues,price,right,type Order} from './orders'
+import Rich from './Rich.vue'
+import Scale from './Scale.vue'
+import StepLine from './StepLine.vue'
+import WeightParts from './WeightParts.vue'
 const props=defineProps<{order:Order,simulated:boolean,shop?:string,disabled:boolean}>()
 const emit=defineEmits<{act:[v:{action:string,[k:string]:unknown}],jump:[id:number]}>()
 const scenario=ref('ONLY'),amount=ref(''),gross=ref<number>(),wrap=ref<number>(),other=ref(0),condition=ref('待核实')
@@ -14,10 +18,7 @@ function claim(){
  const [a,b='']=amount.value.split('.')
  act('claim',{scenario:scenario.value,cents:Number(a)*100+Number(b.padEnd(2,'0'))})
 }
-function difference(n:number){
- const loss=props.order.net-n
- return (loss>0?'少 ':loss<0?'多 ':'')+Math.abs(loss).toLocaleString('zh-CN')+' g'
-}
+const last=computed(()=>props.order.cases.at(-1))
 const returned=computed(()=>props.order.cases.find(c=>c.net!=null)?.net)
 const total=computed(()=>props.order.lines.reduce((n,l)=>n+l.quantity*l.grams,0))
 </script>
@@ -37,11 +38,8 @@ const total=computed(()=>props.order.lines.reduce((n,l)=>n+l.quantity*l.grams,0)
   <p v-for="(item,i) in order.evidence" :key="i">{{item.station}} · {{item.integrity}} · {{item.completeness}}</p>
  </template>
  <template v-else>
-   <div class="weigh" v-if="returned!=null" data-testid="trade-weight">
-    <div>发货净重<strong>{{order.net}} g</strong></div>
-    <div>退回净重<strong>{{returned}} g</strong></div>
-    <div :class="{warn:returned!==order.net}">净重差<strong>{{difference(returned)}}</strong></div>
-   </div>
+  <StepLine class="journey" :steps="journey(order,last?{stage:last.state,kind:last.kind,opened:last.opened,arrived:last.arrived,reviewed:last.reviewed}:undefined)"/>
+  <Scale v-if="returned!=null" :key="returned" data-testid="trade-weight" :out="order.net" :back="returned" out-title="发货净重" back-title="退回净重"/>
   <div class="ticket">
    <div v-for="line in order.lines" :key="line.sku">
     <span><b>{{line.name}}</b>　{{line.grams}} g × {{line.quantity}} 件</span>
@@ -55,19 +53,22 @@ const total=computed(()=>props.order.lines.reduce((n,l)=>n+l.quantity*l.grams,0)
    <h3>发货与物流</h3>
    <template v-if="order.sent">
     <p>{{order.carrier}}　<b data-testid="trade-tracking">{{order.tracking}}</b></p>
-    <p>出库毛重 {{order.net+order.ice+order.wrap}} g　包装 {{order.wrap}} g　冰袋 {{order.ice}} g</p>
-    <div class="trail"><span>发货 {{stamp(order.sent)}} · {{order.packer}}</span><span v-if="order.signed">签收 {{stamp(order.signed)}}</span><span v-else>运输中</span></div>
+    <WeightParts title="出库毛重" :goods="order.net" :parts="[{title:'包装',g:order.wrap},{title:'冰袋',g:order.ice}]"/>
+    <p><small>打包员 {{order.packer}}　{{order.signed?'签收 '+stamp(order.signed):'运输中'}}</small></p>
    </template>
-   <p v-else>尚未发货。模拟发货将按商品规格计算包装和冰袋重量。</p>
+   <p v-else>**尚未发货**。模拟发货将按商品规格计算包装和冰袋重量。</p>
    <button v-if="right('shipping')&&order.state==='WAIT'" class="primary" :disabled="disabled" data-testid="trade-dispatch" @click="act('dispatch')">模拟发货</button>
    <button v-if="right('shipping')&&order.state==='SHIPPED'" class="primary" :disabled="disabled" data-testid="trade-sign" @click="act('sign')">模拟签收</button>
   </section>
   <section v-for="c in order.cases" :key="c.id" class="claim" data-testid="trade-case">
    <header><h3>{{scenarios[c.scenario]}} · {{price(c.cents)|| (c.kind==='RETURN'?'退货退款':'仅退款')}}</h3><b :class="{warn:c.state!=='REVIEWED'}">{{labels[c.state]}}</b></header>
    <small>{{code(c.id,'MA-')}} · {{stamp(c.opened)}} · {{c.agent}}</small>
-   <p v-if="c.arrived">{{c.condition}} · 包装 {{c.wrap}} g · 夹杂物 {{c.other}} g<br>{{c.tracking}} · {{stamp(c.arrived)}} · {{c.receiver}}</p>
+   <template v-if="c.arrived">
+    <WeightParts title="退回毛重" :goods="c.net||0" :parts="[{title:'包装',g:c.wrap},{title:'夹杂物',g:c.other,odd:true}]"/>
+    <p><b>{{c.condition}}</b>　<small>{{c.tracking}} · {{stamp(c.arrived)}} · {{c.receiver}}</small></p>
+   </template>
    <p v-else-if="c.kind==='REFUND'">仅退款申请，无实物退回。</p>
-   <p class="advice">{{clues[c.scenario]}}</p>
+   <p class="advice"><Rich :text="clues[c.scenario]"/></p>
    <form v-if="c.state==='OPEN'&&c.kind==='RETURN'&&right('returns')" @submit.prevent="receive(c.id)">
     <fieldset :disabled="disabled">
      <label>退回毛重 (g)<input type="number" data-testid="trade-gross" min="1" max="2000000" required v-model.number="gross"></label>

@@ -10,7 +10,8 @@ const labels = new Set(['alt','aria-label','title','placeholder','aria-descripti
 const rawField = /(?:^|[.?\[])(?:username|display|actor|actor_name|display_name|person|operator|reason|target|name|filename|path|file|path_hint|product|product_name|shop|customer|sku|remark|memo|comment|note|notes|review_note|reason_text|address|barcode|tracking|code|order_id|source_id|description|raw|userInput)(?:$|[?\].\s])/i
 // Reasons written by the system and names looked up in a label table are interface text, unlike what people type.
 const uiField = /^(?:name|(?:hit|t|r|c|row|now|profile|current|event|data\.(?:g01|comparison)|alerts\.get\(k\)!|data\.tasks\.find\(.+\)\?)\.reason|e\.action==='failed'\?.+|(?:names|supervisors|materialLabels)\[.+|desks\[s\.target\]\.short|(?:current|desks\[[^\]]+\]|desk|role|d|tab)\.name|catalog\.items\.filter\(.+\.join\('、'\))$/
-const quoted = (s:string) => JSON.stringify(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
+const escaped = (s:string) => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
+const quoted = (s:string) => escaped(JSON.stringify(s))
 type Change = [number,number,string]
 
 export function localize(source:string):string {
@@ -22,6 +23,8 @@ export function localize(source:string):string {
     if(node.type===2 && chinese.test(node.content)) {
       const text=node.content.trim()
       const before=raw.match(/^\s*/)?.[0]||'', after=raw.match(/\s*$/)?.[0]||''
+      // Words between **stars** matter most. Rich translates the sentence as a whole and prints them in bold.
+      if(text.includes('**')) {edits.push([start.offset,end.offset,before+'<Rich text="'+escaped(text)+'"/>'+after]);return}
       edits.push([start.offset,end.offset,before+'{{ $ui('+JSON.stringify(text)+') }}'+after])
     } else if(node.type===5) {
       const {start:a,end:b,source:expr}=node.content.loc
@@ -30,7 +33,7 @@ export function localize(source:string):string {
       if(!typed||(han.test(expr)&&!/\bui\(/.test(expr)))
         edits.push([a.offset,b.offset,'$ui(('+expr+'), '+(!typed&&han.test(expr)||expr.trim()==='item.info')+')'])
     } else if(node.type===1) {
-      if(['pre','textarea','script','style'].includes(node.tag) || node.props.some(p=>p.name==='data-verbatim')) return
+      if(['pre','script','style'].includes(node.tag) || node.props.some(p=>p.name==='data-verbatim')) return
       // Identifiers stay as they are, but a placeholder such as "id||'未申请'" is a phrase.
       if(node.tag==='code') {node.children.forEach(c=>{if(c.type===5 && han.test(c.content.loc.source)) visit(c)}); return}
       // Vue uses option text as the form value when no value was provided.
@@ -52,7 +55,7 @@ export function localize(source:string):string {
           edits.push([loc.start.offset,loc.end.offset,'$ui(('+loc.source+'), true)'])
         }
       }
-      node.children.forEach(visit)
+      if(node.tag!=='textarea') node.children.forEach(visit)
     }
   }
   descriptor.template?.ast?.children.forEach(visit)

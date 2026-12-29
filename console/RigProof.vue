@@ -79,7 +79,7 @@ const devices = { scanner: '扫码枪', scale: '电子秤' }
 .item strong{margin-left:auto}
 .full{width:100%}
 strong{color:var(--teal)}
-.bad{color:#993b15}
+.bad{color:var(--wait)}
 dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
 dt{color:var(--sub);font-size:13px}
 dd{margin:0;font-weight:650;font-size:15px}

@@ -84,13 +84,13 @@ function save(){
 <form class="intake" @submit.prevent="save">
   <fieldset :disabled="busy||sending">
     <legend>录入{{kind==='REAL'?'真实':'模拟'}}样本</legend>
-    <p>仅选用已获授权的静态 JPEG 或 PNG。先在本机用鼠标或手指拖出矩形，遮住人脸、地址、条码和订单号。预览时只上传处理后的区域。</p>
+    <p>仅选用**已获授权**的静态 JPEG 或 PNG。先在本机用鼠标或手指拖出矩形，**遮住人脸、地址、条码和订单号**。预览时**只上传处理后的区域**。</p>
     <div class="controls">
       <label>作业环节<select v-model="stage"><option value="SHIP">发货</option><option value="RETURN">退货</option><option value="SERVICE">售后</option></select></label>
       <label>匿名批次<input required pattern="LOT-[A-F0-9]{10}" placeholder="LOT-0123456789" v-model.trim="cohort"></label>
       <label v-if="kind==='REAL'">授权凭证编号<input required pattern="AUTH-[A-F0-9]{10}" placeholder="AUTH-0123456789" v-model.trim="permit"></label>
     </div>
-    <p>编号后缀为 10 位数字或大写 A 至 F。同批实物的不同视角请用同一批次，避免跨组。请勿填写真实单号。</p>
+    <p>编号后缀为 10 位数字或大写 A 至 F。同批实物的不同视角**请用同一批次**，避免跨组。**请勿填写真实单号**。</p>
     <input aria-label="选择图片" type="file" accept="image/jpeg,image/png" @change="load">
     <div v-if="ready" class="controls">
       <label><input type="radio" value="mask" v-model="mode">涂黑隐私</label>

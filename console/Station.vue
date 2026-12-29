@@ -157,7 +157,7 @@ onMounted(()=>{window.addEventListener('keydown',scanKey,true);void task(sync)})
 <label v-if="site==='RC-02'"><input type="checkbox" v-model="unreadable">退件面单破损，无可读条码</label>
 <p v-if="message" class="notice" role="status">{{message}}</p>
 <div v-if="pending.length"><h3>等待手动接单 · {{pending.length}}</h3>
-<p>请对照实物，输入交接号再确认。等待中的条码不会自动开录。</p>
+<p>请对照实物，**输入交接号再确认**。等待中的条码不会自动开录。</p>
 <input v-model="confirm" placeholder="实物交接号" aria-label="核实实物交接号">
 <div v-for="r in pending" :key="r.id" class="line row"><code>{{r.ticket}}</code><button :disabled="working||!canStart||!!active||confirm!==r.ticket||st.state!=='READY'" @click="task(()=>accept(r.id))">确认接单</button></div></div>
 </template>
@@ -165,7 +165,7 @@ onMounted(()=>{window.addEventListener('keydown',scanKey,true);void task(sync)})
 <section v-if="active&&d">
 <div class="line"><h2>{{faults.length?'录制异常':states[active.state]}}</h2><small v-if="d.delay!=null">首帧 {{d.delay}} ms</small></div>
 <p>{{d.matched?.candidates.length===1?'关联候选 '+d.matched.candidates[0].order_id+' / '+d.matched.candidates[0].package_id:'待对单，请保留实物'}}　·　会话 {{active.session_id.slice(0,8)}}</p>
-<p>模拟机位时钟，帧时间估计误差 ±100 ms。现场同步精度待实测。</p>
+<p>模拟机位时钟，帧时间估计误差 ±100 ms。现场同步精度**待实测**。</p>
 <div class="cams"><div v-for="view in ['top','side']" :key="view"><img v-if="d.preview[view]" :src="d.preview[view]" :alt="view"><div v-else>{{closed?'临时录像已关闭':'正在等帧'}}</div><small>{{view==='top'?'主路 · 俯视':'侧路 · 封签'}}</small></div></div>
 <div class="mass"><div>整箱毛重<strong>{{fmt(active.locked_g)}}</strong></div><div>净重<strong>{{weight && active.net_g===null?'净重待确认':fmt(active.net_g)}}</strong></div><div>重量版本<strong>{{weight||'待重称'}}</strong></div></div>
 <p v-if="d.locked&&weight">锁定于 {{d.locked}}　·　已清除硬件去皮</p>
@@ -179,7 +179,7 @@ onMounted(()=>{window.addEventListener('keydown',scanKey,true);void task(sync)})
 <template v-if="recording">
 <div v-if="site==='RC-02'" class="panel">
 <h3>退件拆前留证</h3>
-<p>请依次展示未拆外箱、面单、封签和四周外观。先记库位，称整箱后再开箱。只封存外箱时保留拆箱缺项。</p>
+<p>请依次展示**未拆外箱、面单、封签和四周外观**。先记库位，**称整箱后再开箱**。只封存外箱时保留拆箱缺项。</p>
 <div class="actions" v-if="!d.outside"><label>库位<input v-model="slot" size="6"></label><label>交接批次<input v-model="handoff" size="7"></label>
 <button :disabled="working||!slot||!handoff" @click="task(()=>mark('outside'))">登记拆前外箱</button></div>
 <template v-else>
@@ -191,7 +191,7 @@ onMounted(()=>{window.addEventListener('keydown',scanKey,true);void task(sync)})
 <button :disabled="working||!d.weights[0]?.ref" @click="task(()=>mark('components'))">保存复称结果</button></div>
 <p v-else>{{d.checked_parts.matched?'复称一致':'复称有差异，需复核'}}　{{d.checked_parts.goods_g}} g</p>
 </template></template></div>
-<p>回放前填写分项，模拟秤逐项称量后回零，再称整箱。实称使用 20 至 30,000 的整数克，未放记 0，未知留空。锁定后如需新的实称值，请先重新称量。</p>
+<p>回放前填写分项，模拟秤逐项称量后回零，再称整箱。实称使用 20 至 30,000 的整数克，**未放记 0，未知留空**。锁定后如需新的实称值，请先重新称量。</p>
 <div class="facts"><div v-for="(name,k) in items" :key="k">
 <label>{{name}} / g</label>
 <input type="number" min="0" max="30000" step="1" :aria-label="name+'模拟克数'" placeholder="未知" :value="amounts[k]??''" @input="e=>{emptyConfirmed=false;const v=(e.target as HTMLInputElement).value;amounts[k]=v===''?null:Number(v)}">
@@ -216,12 +216,12 @@ onMounted(()=>{window.addEventListener('keydown',scanKey,true);void task(sync)})
 .scan label{flex:1;min-width:118px;display:grid;font-size:13px;color:var(--sub)}
 .scan{align-items:end}.scan input{width:100%}
 .cams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
-.cams>div{background:#162f41;text-align:center;padding-bottom:6px;color:white;border-radius:9px;overflow:hidden}
+.cams>div{background:var(--ink);text-align:center;padding-bottom:6px;color:white;border-radius:9px;overflow:hidden}
 .cams img{width:100%;display:block;margin-bottom:4px}.cams small{color:#e1eafa}
-.mass{display:flex;flex-wrap:wrap;gap:16px;background:#f2f6f8;padding:14px;border-radius:8px}
-.mass>div{flex:1;font-size:13px;color:#526573}.mass strong{display:block;color:#142f40;font-size:19px;white-space:nowrap}
+.mass{display:flex;flex-wrap:wrap;gap:16px;background:var(--calm-bg);padding:14px;border-radius:8px}
+.mass>div{flex:1;font-size:13px;color:var(--sub)}.mass strong{display:block;color:var(--ink);font-size:19px;white-space:nowrap}
 .operation p{overflow-wrap:anywhere}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 0;border-block:1px solid #e2e9ee;margin-top:12px}
-.facts input{width:100%;margin-top:5px;padding:7px} .facts label{font-size:13px}.facts p{margin:1px 0;color:#253b48}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 0;border-block:1px solid var(--calm-bg);margin-top:12px}
+.facts input{width:100%;margin-top:5px;padding:7px} .facts label{font-size:13px}.facts p{margin:1px 0;color:var(--ink)}
 .facts small{font-size:12px;font-weight:500}
 </style>

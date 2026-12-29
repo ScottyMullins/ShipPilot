@@ -1,9 +1,11 @@
 import {request} from './session'
 import {can} from './identity'
+import type {Leg} from './line'
 
 export type Money={cents?:number}
 export type SKU=Money & {id:number,name:string,origin:string,grams:number,chilled:boolean}
-export type Item=Money & {id:number,ordered:string,shop:number,product:string,units:number,state:string,manual:boolean,reason?:string}
+export type Item=Money & {id:number,ordered:string,shop:number,product:string,units:number,state:string,manual:boolean,reason?:string,
+  stage?:string,kind?:string,out_g?:number|null,back_g?:number|null}
 export type Event={stamp:string,actor:string,action:string,oid?:number,cid?:number}
 export type Summary={ready:boolean,desk:number,day:string,volume:number,orders:number,cases:number,staff:number,buyers:number,
   pending:number,end_day:string,seed:number,shops:({id:number,name:string,orders:number}&Money)[],skus:SKU[],audit?:Event[]}
@@ -18,9 +20,9 @@ export type Input={action:string,command_id:string,[k:string]:unknown}
 export const scenarios:Record<string,string>={SHORT:'退回短重',SWAP:'疑似换品',BRUISE:'运输压伤',ONLY:'仅退款',
   REPEAT:'多次申请',SHADOW:'图片阴影',PARTIAL:'部分退款',MIXED:'混入其他物品'}
 export const clues:Record<string,string>={
-  SHORT:'核对退回数量、包装皮重和发货批次。',SWAP:'品种存在差异，请对照批次和留证。',BRUISE:'对照发货外观和运输环节记录，暂不判断责任。',
-  ONLY:'未要求退回实物，请核实申请依据。',REPEAT:'关联客户曾提出其他申请，请逐单核对。',SHADOW:'预设商品完好，图片有阴影。需要补充不同光线下的照片。',
-  PARTIAL:'多次申请须合并核算，累计金额不超过订单金额。',MIXED:'去除包装和夹杂物后再比较商品净重。'}
+  SHORT:'核对**退回数量**、**包装皮重**和**发货批次**。',SWAP:'**品种不一致**，请对照批次和留证。',BRUISE:'对照**发货时的外观**和运输记录，**先不判断责任**。',
+  ONLY:'**没有实物退回**，请核实申请依据。',REPEAT:'这位客户**还有其他申请**，请逐单核对。',SHADOW:'商品预设为完好，只是**照片有阴影**。请补拍不同光线下的照片。',
+  PARTIAL:'多次申请要**合并核算**，累计金额不能超过订单金额。',MIXED:'**先扣掉包装和夹杂物**，再比较商品净重。'}
 export const labels:Record<string,string>={WAIT:'待发货',SHIPPED:'运输中',SIGNED:'已签收',AFTER:'有售后',PENDING:'售后待处理',MANUAL:'手动下单',
   OPEN:'待处理',RECEIVED:'已收件',REVIEWED:'已复核',create:'创建订单',dispatch:'模拟发货',sign:'模拟签收',claim:'登记售后',
   receive:'退货称重',review:'完成复核',generate:'生成经营数据'}
@@ -33,6 +35,18 @@ export const errors:Record<string,string>={
   STATION_BUSY:'当前正在采集，请在空闲时生成数据。',ORDER_STORAGE:'数据库检查未通过，请查看本机存储状态。',ORDER_CONFLICT:'提交编号冲突，请先核对原单。',
   SWITCH_PAUSED:'正在停服，暂不可写。',SWITCH_ISOLATED:'系统处于隔离状态。',RECONCILIATION_HOLD:'恢复核对中，暂不可写。',PENDING_CHANGE:'已批准恢复，暂不可写。'}
 export const price=(n?:number)=>n===undefined?'':(n/100).toLocaleString('zh-CN',{style:'currency',currency:'CNY'})
+// The stops one order has passed: out on the first line, back on the second.
+export function journey(o:{state:string,ordered?:string,sent?:string,signed?:string},c?:{stage:string,kind?:string,opened?:string,arrived?:string,reviewed?:string}):Leg[]{
+  const day=(s?:string)=>s?s.slice(5,16).replace('T',' '):undefined
+  const legs:Leg[]=[{title:'下单',tone:'out',state:'done',at:day(o.ordered)},{title:'发货',tone:'out',state:o.state==='WAIT'?'now':'done',at:day(o.sent)},
+    {title:'签收',tone:'out',state:o.state==='SIGNED'?'done':o.state==='SHIPPED'?'now':'next',at:day(o.signed)}]
+  if(!c)return legs
+  const physical=c.kind==='RETURN',arrived=c.stage!=='OPEN',checked=c.stage==='REVIEWED'
+  legs.push({title:'售后',tone:'back',state:'done',at:day(c.opened)})
+  if(physical)legs.push({title:'收件',tone:'back',state:arrived?'done':'now',at:day(c.arrived)})
+  legs.push({title:'人工复核',tone:'back',state:checked?'done':arrived||!physical?'now':'next',at:day(c.reviewed)})
+  return legs
+}
 export const stamp=(s?:string)=>s?s.slice(0,16).replace('T',' '):'—'
 export const code=(id:number,prefix='MO-')=>prefix+String(id).padStart(8,'0')
 export const sku=(id:number)=>'SKU-'+String(id).padStart(3,'0')

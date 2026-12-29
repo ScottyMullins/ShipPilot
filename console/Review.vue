@@ -180,8 +180,8 @@ onUnmounted(()=>{stopped=true;clearInterval(timer);clear()})
 <button :disabled="working" @click="act(()=>file('exports/'+job!.export_id+'/preview','内部核对单.pdf'))">查看核对单 PDF</button>
 <template v-if="job.status==='READY'"><input aria-label="接收方引用" v-model="recipient"><button :disabled="working||!reason.trim()||!recipient.trim()" @click="act(download)">下载内部 ZIP</button></template>
 <button :disabled="working||!reason.trim()" @click="act(revoke)">撤回材料</button></div></template>
-<p>演示环境关闭正式提交。已保存的文件无法远程收回。</p>
+<p>演示环境**关闭正式提交**。已保存的文件**无法远程收回**。</p>
 </template>
 </section>
 </template></template>
-<style scoped>.review{overflow-wrap:anywhere}.review input,.review select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:10px;margin:10px 0 14px;font:inherit;color:#19394b;background:white;border-radius:7px;border:1px solid #c6d2d9}.review details button{margin:4px}</style>
+<style scoped>.review{overflow-wrap:anywhere}.review input,.review select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:10px;margin:10px 0 14px;font:inherit;color:var(--ink);background:white;border-radius:7px;border:1px solid var(--control)}.review details button{margin:4px}</style>

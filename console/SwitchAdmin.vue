@@ -137,7 +137,7 @@ onUnmounted(()=>{live=false})
 <template>
 <div class="switch" data-testid="switch" :aria-busy="busy">
  <div class="toolbar">
-  <p>切换服务与工位程序，保留业务库、在途作业和历史凭证。仅限本机模拟演练。</p>
+  <p>切换服务与工位程序，**保留业务库、在途作业和历史凭证**。仅限本机模拟演练。</p>
   <button data-testid="switch-refresh" :disabled="busy||!!operation" @click="run('load')">刷新</button>
  </div>
  <div ref="alert" tabindex="-1" class="feedback" :class="{caution:error||(running===''&&notice.startsWith('验证失败'))}">
@@ -157,7 +157,7 @@ onUnmounted(()=>{live=false})
    </div>
    <div v-if="state.isolated" data-testid="switch-isolated" class="caution">
     <b>当前无法确认版本安全，已隔离业务。</b>
-    <p>保留在途作业，先核实安装材料、备份和工位连接，再复验原组合。</p>
+    <p>**保留在途作业**，先核实安装材料、备份和工位连接，再复验原组合。</p>
     <button :disabled="locked" data-testid="switch-recover" @click="edit('recover')">复验并解除隔离</button>
    </div>
    <div v-if="state.blockers.length" class="caution" data-testid="switch-blockers">
@@ -168,7 +168,7 @@ onUnmounted(()=>{live=false})
     <h3>{{pending.kind==='rollback'?'回滚申请':'切换申请'}}待复核</h3>
     <p><b>{{pending.actor}}</b> {{`于 ${stamp(pending.at)} 提交，${stamp(pending.expires_at)} 到期（北京时间）`}}</p>
     <p>{{pending.reason}}</p>
-    <p>暂缓接新单和非必要任务。若在途作业有变化，请取消后重新申请。</p>
+    <p>暂缓接新单和非必要任务。若在途作业有变化，请**取消后重新申请**。</p>
    </div>
    <div class="matrix" data-testid="switch-matrix">
     <div class="lane caption" aria-hidden="true">
@@ -260,7 +260,7 @@ onUnmounted(()=>{live=false})
   <form v-if="operation" class="confirm" data-testid="switch-form" @submit.prevent="run(operation)">
    <h2>{{op}}{{operation==='resume'||operation==='pause'?' · '+labels[selected]:''}}</h2>
    <p>{{impacts[operation]()}}</p>
-   <p v-if="operation==='apply'&&last" class="warn">本次执行会更新最近一次报告。如需保留旧报告，请先返回并下载。</p>
+   <p v-if="operation==='apply'&&last" class="warn">本次执行会更新最近一次报告。如需保留旧报告，请**先返回并下载**。</p>
    <ul v-if="forVersion&&formVersion" data-testid="switch-compare">
     <li v-for="key in components" :key="key">
      {{labels[key]}}　{{state.active[key]}}
@@ -291,7 +291,7 @@ onUnmounted(()=>{live=false})
     <code>{{last.error}}</code>
    </p>
    <p>{{stamp(last.at)}}（北京时间）　用时 {{last.seconds}} 秒　在途差异 {{last.differences}} 项</p>
-   <p v-if="last.differences" class="warn">有在途记录不一致，请下载签名报告核对差异，并保留现场数据。</p>
+   <p v-if="last.differences" class="warn">有在途记录不一致，请下载签名报告核对差异，并**保留现场数据**。</p>
    <div class="summary">
     <div v-for="key in components" :key="key">
      <b>{{labels[key]}}</b>
@@ -299,7 +299,7 @@ onUnmounted(()=>{live=false})
     </div>
    </div>
    <p class="caution" v-if="last.trigger==='watchdog'" data-testid="switch-watchdog">
-    已生效组件在运行中未通过校验，系统自动执行保护。以下人员和意见来自原版本切换记录，仅供追溯。
+    已生效组件在运行中未通过校验，**系统自动执行保护**。以下人员和意见来自原版本切换记录，仅供追溯。
    </p>
    <p>{{last.trigger==='watchdog'?'原申请人':'申请人'}} {{last.actor}}　{{last.reason}}</p>
    <p>{{last.trigger==='watchdog'?'原复核人':'复核人'}} {{last.reviewer||'无'}}　{{last.approval}}</p>

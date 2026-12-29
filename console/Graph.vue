@@ -110,7 +110,7 @@ watch(()=>props.refreshToken,async()=>{
       <div>局部连通账号（含本案）<b>{{data.truncated?'已见 ':''}}{{data.metrics.component_size}}</b></div>
       <div>同址售后订单 / 签收订单<b>{{ratio}}</b></div>
     </div>
-    <p>同一订单只计一次。设备和网络字段默认关闭。公共节点只作背景提示，不展开其他账号。</p>
+    <p>**同一订单只计一次**。设备和网络字段默认关闭。公共节点只作背景提示，**不展开其他账号**。</p>
     <p class="notice">G01 · {{data.g01.points}} 分　{{data.g01.reason}}。同一表单的地址和电话仅算一个来源，线索不用于直接定责。</p>
     <div v-if="fields.length" class="private">
       <div>

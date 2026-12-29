@@ -130,7 +130,7 @@ onUnmounted(()=>window.removeEventListener('popstate',pop))
 <template v-if="idx===0">
 <section>
 <div class="line"><h2>导入完整快照</h2><code>SHOP-A</code></div>
-<p>先导入一箱订单，再追加第二箱。重复导入可检查同一事件是否只生效一次。</p>
+<p>先导入一箱订单，再追加第二箱。重复导入可检查同一事件**是否只生效一次**。</p>
 <div class="shipment">
 <svg viewBox="0 0 106 86" width="110" height="92" aria-hidden="true">
 <path d="M8 24 48 5l44 20-40 21z" fill="#e7ceb0"/><path d="M8 24v39l44 20V46z" fill="#cba577"/><path d="M52 46v37l40-21V25z" fill="#af794b"/>
@@ -154,10 +154,10 @@ onUnmounted(()=>window.removeEventListener('popstate',pop))
 <p>使用本地签发的员工身份和模拟设备凭据。备用台 {{lab.sites[station].fallback}}。</p>
 <div class="panel"><h3>{{ready?(status?.online?'工位就绪':'离线可用'):'需要有效许可'}}</h3><p>剩余时间　{{remaining}}</p><p>待传文件　{{status?.backlog??0}}　·　可用 {{Math.floor((status?.available_bytes??0)/1073741824)}} GB</p></div>
 <div class="actions"><button class="solid" :disabled="busy||status?.online===false" @click="run(issue)">签发许可</button><button :disabled="busy" @click="run(()=>read(station,!!status?.online))">{{status?.online?'模拟断网':'恢复联网'}}</button></div>
-<p>模拟断网只读取本机许可与 SQLite。页面倒计时供参考，是否允许新单由工位按单调时钟判定。</p></section>
+<p>模拟断网只读取本机许可与 SQLite。页面倒计时供参考，是否允许新单**由工位按单调时钟判定**。</p></section>
 </template>
 <section v-else-if="idx===2 && walk">
-<h2>早晚两组最大箱走查</h2><p>用几何范围模拟遮挡和邻单入镜。选中下方条件，查看异常结果。</p>
+<h2>早晚两组最大箱走查</h2><p>用几何范围模拟遮挡和邻单入镜。**选中下方条件**，查看异常结果。</p>
 <div class="actions toggles"><label v-for="(s,i) in ['封签遮挡','邻单入镜','拆前仅有补拍']" :key="s"><input type="checkbox" :disabled="busy" :checked="[blocked,neighbor,retake][i]" @change="()=>{if(!i)blocked=!blocked;else if(i===1)neighbor=!neighbor;else retake=!retake;run(inspect)}">{{s}}</label></div>
 <p :class="walk.missing.length?'warning':'notice'">{{walk.missing.length?'缺少拆前原片，保留补拍并转人工复核':'模拟退回材料齐全，正式提交关闭'}}</p>
 <p>最短扫码间隔 {{walk.shortest/1000}} 秒　·　最长占台 {{walk.longest/1000}} 秒</p>
@@ -166,14 +166,14 @@ onUnmounted(()=>window.removeEventListener('popstate',pop))
 <p>{{w.station}}　<span v-for="(v,k) in w.timeline" :key="k">{{names[k]}} {{v/1000}}s　</span></p></details>
 </section>
 <section v-else-if="idx===3 && exchange">
-<h2>21 次离线交换</h2><p>以下请求和响应均来自只读样例。此处不会调用售后、评分或导出服务。</p>
+<h2>21 次离线交换</h2><p>以下请求和响应均来自**只读样例**。此处不会调用售后、评分或导出服务。</p>
 <div class="steps"><button v-for="x in lab.tape" :key="x.step" :class="{solid:x.step===step}" :aria-label="'第 '+x.step+' 步'" @click="step=x.step">{{x.step}}</button></div>
 <h3>{{`第 ${step} 步`}}　{{exchange.operationId}}</h3>
 <code>{{exchange.method}} {{exchange.path}}</code>
 <p v-if="step===18" class="notice">风险分 0，仍需人工复核 · MANUAL_REVIEW</p><p v-if="step===21" class="notice">仅可预览 · PREVIEW_ONLY</p>
 <pre>{{JSON.stringify(exchange,null,2)}}</pre></section>
 <section v-else-if="idx===4">
-<h2>独立副本核验</h2><p>逐行校验规范正文、序号和前序摘要，对照本地独立目录中的签名锚点。模拟环境每 20 秒尝试处理待签记录。</p>
+<h2>独立副本核验</h2><p>逐行校验规范正文、序号和前序摘要，对照本地独立目录中的**签名锚点**。模拟环境**每 20 秒**尝试处理待签记录。</p>
 <button class="solid" :disabled="busy" @click="run(check)">生成并核验锚点</button>
 <div v-if="anchor" class="panel"><h3>{{anchor.count?'核验通过':'尚无审计记录'}}</h3><p>已锚定 {{anchor.count}} 条　·　待锚定 {{Math.max(0,lab.audit-anchor.count)}} 条</p><code>{{anchor.hash}}</code></div>
 <h3>最近五条记录</h3><p v-if="!lab.recent.length">先签发许可或导入订单。</p>
@@ -203,7 +203,7 @@ onUnmounted(()=>window.removeEventListener('popstate',pop))
 <div class="metric"><span>已导入订单</span><b>{{lab.orders}}</b></div><div class="metric"><span>审计记录</span><b>{{lab.audit}}</b></div>
 <div class="metric"><span>PostgreSQL</span><b>{{lab.pg}}</b></div><div class="metric"><span>SQLite 结构</span><b>v{{lab.edge}}</b></div>
 <button class="quiet" :disabled="busy" @click="run(refresh)">刷新状态</button></section>
-<section class="note"><h3>本次联调范围</h3><p>订单、许可和审计请求会写入本机临时数据库。设备信号、操作人员及订单来源均为模拟数据。</p><p>退出启动程序后数据清空。请勿录入真实面单或个人信息。</p></section>
+<section class="note"><h3>本次联调范围</h3><p>订单、许可和审计请求会写入**本机临时数据库**。设备信号、操作人员及订单来源均为**模拟数据**。</p><p>退出启动程序后**数据清空**。**请勿录入真实面单或个人信息**。</p></section>
 </aside>
 </div>
 </template>

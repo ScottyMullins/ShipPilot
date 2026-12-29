@@ -49,13 +49,13 @@ function place(x: number, y: number) {
         </div>
         <p v-if="dirty" class="bad">下方仍为上次生成的版本。</p>
         <AppealMedia :record="record" :actor="actor" :file="file" :label="materialLabels[file] || file" />
-        <p v-if="file.endsWith('.png')">点击图片查看大图。标注只叠加到摘要，单独的关键帧保留未标注的脱敏画面。</p>
-        <p v-else>这是静音脱敏片段。时长与帧号请以右侧或下方的原片定位为准。</p>
+        <p v-if="file.endsWith('.png')">**点击图片查看大图**。标注只叠加到摘要，单独的关键帧保留**未标注的脱敏画面**。</p>
+        <p v-else>这是**静音脱敏片段**。时长与帧号请以右侧或下方的原片定位为准。</p>
       </template>
       <div v-else class="intro">
         <small>{{ record.kind === 'REFUND_ONLY' ? '仅退款' : '退货退款' }} · {{ record.demo ? '模拟案件' : '本机案件' }}</small>
         <h2>准备本案的申诉材料</h2>
-        <p>选择申诉平台和争议内容，按录像进度定位关键帧。生成后可逐项检查页面、图片与脱敏片段。</p>
+        <p>选择**申诉平台**和**争议内容**，按录像进度**定位关键帧**。生成后可逐项检查页面、图片与脱敏片段。</p>
         <ol>
           <li>核对发货称重和封箱画面</li>
           <li>{{ record.kind === 'REFUND_ONLY' ? '仅退款，退件材料不适用' : '核对拆箱画面与净重差异' }}</li>
@@ -100,7 +100,7 @@ function place(x: number, y: number) {
           </select>
         </label>
         <label class="compact"><input type="checkbox" data-testid="appeal-compact" v-model="draft.compact">使用紧凑版摘要</label>
-        <p>请检查每一处面单和反光区域。仍能辨认个人信息时，先停止提交。</p>
+        <p>请检查**每一处面单和反光区域**。仍能辨认个人信息时，**先停止提交**。</p>
       </fieldset>
       <fieldset :disabled="busy || !editable">
         <legend>关键帧与标注</legend>
@@ -132,7 +132,7 @@ function place(x: number, y: number) {
         </template>
         <p v-if="!valid" class="bad" data-testid="appeal-invalid">请填写 0 到 100 之间的整数。发货称重应早于封箱。</p>
       </fieldset>
-      <p v-if="record.preview && editable">重新生成会更新材料编号并重置本版练习统计。</p>
+      <p v-if="record.preview && editable">重新生成会更新材料编号并**重置本版练习统计**。</p>
     </div>
   </div>
 </template>

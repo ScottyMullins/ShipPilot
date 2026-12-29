@@ -39,7 +39,7 @@ function ack() {
         </div>
       </div>
       <div class="step" v-else-if="record.status === 'PENDING'">
-        <p v-if="mine">请另一位主管登录，独立核对关键帧、遮罩和提交清单。</p>
+        <p v-if="mine">请**另一位主管登录**，独立核对关键帧、遮罩和提交清单。</p>
         <template v-else>
           <button @click="emit('edit')" :disabled="busy">查看证据首页</button>
           <label class="check"><input type="checkbox" data-testid="appeal-reviewed" v-model="checked" :disabled="busy">已核对本版画面、遮罩、平台与清单</label>
@@ -57,17 +57,17 @@ function ack() {
               <option v-for="(label, key) in scenes" :key="key" :value="key">{{ label }}</option>
             </select>
           </label>
-          <p>下载文件不会生成回执。本次提交只发送至本机模拟接收端。</p>
+          <p>下载文件**不会生成回执**。本次提交只发送至**本机模拟接收端**。</p>
         </template>
         <button class="solid" v-if="can('appeal')" data-testid="appeal-submit" :disabled="busy || !mine"
           @click="emit('act', 'SUBMIT', scenario)">模拟提交</button>
       </div>
       <div v-else-if="record.status === 'UNCERTAIN'" class="step">
-        <p class="bad">接收方可能已收件，请由申请人查回原回执，避免重复提交。</p>
+        <p class="bad">接收方可能已收件，请由申请人**查回原回执**，避免重复提交。</p>
         <button class="solid" v-if="can('appeal')" data-testid="appeal-reconcile" :disabled="busy || !mine" @click="emit('act', 'RECONCILE')">核对回执</button>
       </div>
       <div v-else-if="record.status === 'CORRECTION'" class="step">
-        <p class="bad">已停用原授权。通知模拟接收方撤回旧版后，须重新生成并审批补正材料。</p>
+        <p class="bad">**已停用原授权**。通知模拟接收方撤回旧版后，须**重新生成并审批**补正材料。</p>
         <button v-if="can('appeal')" data-testid="appeal-correct" class="danger" :disabled="busy" @click="emit('act', 'CORRECT')">确认撤回并补正</button>
       </div>
       <div v-else-if="!record.preview" class="step">
@@ -103,7 +103,7 @@ function ack() {
       </div>
       <details v-if="record.files.length" data-testid="appeal-manifest">
         <summary>脱敏派生件与 SHA-256 · {{ record.files.length }} 项</summary>
-        <p v-if="record.platform === 'IMAGES'">逐图提交只传上方清单中的图片。其他派生件仅供内部查看。</p>
+        <p v-if="record.platform === 'IMAGES'">逐图提交**只传上方清单中的图片**。其他派生件仅供内部查看。</p>
         <div v-for="item in record.files" :key="item.name" class="file">
           {{ materialLabels[item.name] || item.name }} · {{ item.name }} · {{ bytes(item.bytes) }}
           <code>{{ item.sha256 }}</code>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
 import {can} from './identity'
-import {code, stamp, labels, scenarios, money, right, price, get, post, errors, type Input, type Listing, type Order, type Summary} from './orders'
+import StepLine from './StepLine.vue'
+import MiniScale from './MiniScale.vue'
+import {code, journey, stamp, labels, scenarios, money, right, price, get, post, errors, type Input, type Listing, type Order, type Summary} from './orders'
 import OrderDetail from './OrderDetail.vue'
 import OrderForm from './OrderForm.vue'
 import type {Desk} from './workbench'
@@ -64,6 +66,7 @@ function select(id:number){
    open.value=true
  })
 }
+const gap=(n:number)=>n?(n<0?'少 ':'多 ')+Math.abs(n).toLocaleString('zh-CN')+' g':'重量一致'
 function shopName(id:number){return summary.value?.shops?.find(s=>s.id===id)?.name}
 function submit(input:{action:string,[k:string]:unknown}){
  if(pending.value||busy.value||!simulated.value)return
@@ -114,14 +117,14 @@ onMounted(()=>refresh())
  <template v-if="summary">
   <div v-if="simulated&&!summary.ready" class="init">
    <h2>准备模拟经营数据</h2>
-   <p>5 家虚拟店铺，200 个商品规格，3 万名客户与 30 名模拟员工。系统将一次性生成 10 万笔订单、1 万笔售后，保留原有工位记录。</p>
+   <p>5 家虚拟店铺，200 个商品规格，3 万名客户与 30 名模拟员工。系统将一次性生成 **10 万笔订单、1 万笔售后**，**保留原有工位记录**。</p>
    <form v-if="can('manage')" @submit.prevent="submit({action:'generate',seed,end_day:day})">
     <label>历史截止日期<input v-model="day" type="date" min="2020-01-01" :max="summary.day" required></label>
     <label>样本种子<input v-model.number="seed" type="number" min="1" max="999999" required></label>
     <label class="consent"><input type="checkbox" v-model="generation" data-testid="trade-accept" required>已确认工位空闲，仅写入当前演练库</label>
     <button class="primary" data-testid="trade-generate" :disabled="busy||!generation||!!pending">生成 10 万笔订单</button>
    </form>
-   <p v-else>请联系仓库主管首次生成数据，或切换到工位订单。</p>
+   <p v-else>请联系**仓库主管首次生成数据**，或切换到工位订单。</p>
   </div>
   <template v-else>
    <div v-if="simulated" class="trade-meta" data-testid="trade-count">
@@ -136,7 +139,7 @@ onMounted(()=>refresh())
      </details>
     </details>
    </div>
-   <p v-else>当前账号所属店铺的工位订单。只读查询，物流单号仅显示尾号。未采集的金额和重量留空。</p>
+   <p v-else>当前账号所属店铺的工位订单。**只读查询**，物流单号**仅显示尾号**。未采集的金额和重量留空。</p>
    <OrderForm v-if="show&&simulated" :summary="summary" :disabled="busy||!!pending" @create="submit"/>
    <form class="trade-search" @submit.prevent="query(1,true)">
     <input type="search" v-model.trim="filters.q" aria-label="按单号或商品查找" data-testid="trade-q" maxlength="100" :placeholder="simulated?'单号、回执、采集编号、SKU、批次或品名':'订单号、外部单号、运单号、退货号或回执'">
@@ -162,8 +165,9 @@ onMounted(()=>refresh())
      <div class="entries" data-testid="trade-list">
       <p v-if="!list.total" class="empty">{{simulated?'没有符合条件的订单。请检查筛选条件或编号。':'没有匹配的工位记录。'}} </p>
       <button v-for="row in list.items" :key="row.id" :aria-pressed="row.id===selected?.id" :disabled="busy" class="entry" @click="select(row.id)">
-       <span><b>{{simulated?code(row.id):row.id}}</b><strong v-if="simulated" :class="{warn:!!row.reason||row.state==='WAIT'}">{{scenarios[row.reason||'']||labels[row.state]}}</strong></span>
-       <span v-if="simulated">{{row.product}} · 共 {{row.units}} 件 <b v-if="money()">{{price(row.cents)}}</b></span>
+       <span><b class="number">{{simulated?code(row.id):row.id}}</b><b v-if="simulated&&money()" class="number">{{price(row.cents)}}</b></span>
+       <span v-if="simulated">{{row.product}} · 共 {{row.units}} 件<span v-if="row.out_g!=null&&row.back_g!=null" class="tilt" :class="{warn:row.out_g!==row.back_g}"><MiniScale :out="row.out_g" :back="row.back_g"/>{{gap(row.back_g-row.out_g)}}</span></span>
+       <span v-if="simulated"><StepLine small :steps="journey(row,row.stage?{stage:row.stage,kind:row.kind}:undefined)"/><strong :class="{warn:!!row.reason&&row.stage!=='REVIEWED'||row.state==='WAIT'}">{{scenarios[row.reason||'']||labels[row.state]}}</strong></span>
        <span><small>{{simulated?shopName(row.shop):'工位订单'}}</small> <small>{{stamp(row.ordered)}}</small></span>
       </button>
      </div>
@@ -181,7 +185,7 @@ onMounted(()=>refresh())
    </div>
   </template>
  </template>
- <p class="notice">仅供隔离演练。所有金额为模拟人民币，复核不会触发真实退款。时间按北京时间显示。</p>
+ <p class="notice">仅供隔离演练。所有金额为**模拟人民币**，复核**不会触发真实退款**。时间按北京时间显示。</p>
 </section>
 </template>
 <style src="./orders.css"></style>

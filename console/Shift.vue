@@ -204,7 +204,7 @@ onUnmounted(() => {
         <div><dt>剩余磁盘</dt><dd>{{ monitor.free_mb.toLocaleString() }} MB</dd></div>
       </dl>
       <p>更新于 {{ now }} · 试点状态为{{ pilotModes[monitor.pilot_mode] || monitor.pilot_mode }}。开录还需有效工位许可及店铺、试点准入。备用台只作提示，未自动转单。</p>
-      <p v-if="monitor.shop_paused" class="warning">店铺已暂停新增。可先登记告警，再到「值班台」核实原因。</p>
+      <p v-if="monitor.shop_paused" class="warning">**店铺已暂停新增**。可先登记告警，再到「值班台」核实原因。</p>
       <p v-if="monitor.problems.length" class="warning">复工前请先处理工位异常 · {{ monitor.problems.map(code => alerts[code] || code).join('、') }}</p>
       <details v-if="monitor.discrepancies.length">
         <summary>需复核的材料编号（{{ monitor.discrepancies.length }}）</summary>
@@ -226,7 +226,7 @@ onUnmounted(() => {
           </button>
         </div>
       </div>
-      <p v-if="!current">仅暂停所选工位的新单，在途包裹仍可封存。告警须由当班主管认领和复测，另一位主管确认后才能解除。</p>
+      <p v-if="!current">**仅暂停所选工位的新单**，在途包裹仍可封存。告警须由当班主管认领和复测，**另一位主管确认后才能解除**。</p>
       <template v-else>
         <div class="incident" data-testid="shift-incident">
           <h3>{{ incidentLabels[current.kind] }} · 累计 {{ current.times }} 次</h3>
@@ -237,7 +237,7 @@ onUnmounted(() => {
             <p v-for="ref in current.affected" :key="ref"><code>{{ ref }}</code></p>
           </details>
         </div>
-        <p v-if="transfer" class="warning">请先在下方完成交接或撤回交班，再继续处理告警。</p>
+        <p v-if="transfer" class="warning">请**先在下方完成交接或撤回交班**，再继续处理告警。</p>
         <p v-if="monitor.active">请先在「工位作业」封存在途包裹，再开始复测。</p>
         <div class="controls space" v-if="!current.claimed">
           <button class="solid" data-testid="shift-claim" :disabled="!canWork || !owner" @click="act('CLAIM')">认领告警</button>
@@ -280,7 +280,7 @@ onUnmounted(() => {
       <p v-if="transfer">{{ moment(transfer.at) }}，{{ supervisors[transfer.from] }} 发起交班。请切换到{{ supervisors[transfer.to] }}，核对工位状态、在途及待核验单量后接班。</p>
       <p v-else>由{{ supervisors[state.owner] }}交班，另一位主管接班。交接期间暂停本工位新单，不会签发班次许可。</p>
       <p v-if="monitor.active">请先封存所有在途包裹，再发起交班。</p>
-      <p v-if="current" class="warning">当前告警会移交给新负责人，接班后须重新认领和复测。</p>
+      <p v-if="current" class="warning">当前告警会移交给新负责人，接班后须**重新认领和复测**。</p>
       <div class="lineup recent"><h3>最近操作</h3><small>版本 {{ state.revision }}</small></div>
       <div data-testid="shift-history">
         <p v-if="!state.recent.length">暂无值守记录。</p>
@@ -292,7 +292,7 @@ onUnmounted(() => {
           <span>{{ supervisors[row.actor] || row.actor }}</span><small>#{{ row.revision }}</small>
         </div>
       </div>
-      <p>仅供本机模拟。退出前请分别导出两个工位的签名记录，现场放行保持关闭。</p>
+      <p>仅供本机模拟。退出前请**分别导出两个工位的签名记录**，现场放行保持关闭。</p>
     </section>
   </template>
 
@@ -302,7 +302,7 @@ onUnmounted(() => {
       <button v-if="archiveError" :disabled="busy" @click="loadArchive">重读存档</button>
       <strong v-if="archive" :class="{ problem: !archive.passed }">{{ archive.passed ? '模拟通过' : '待复查' }}</strong>
     </div>
-    <p>以下记录来自独立测试环境中的一笔样例，与上方工位当前的订单和告警分开记录。</p>
+    <p>以下记录来自**独立测试环境中的一笔样例**，与上方工位当前的订单和告警分开记录。</p>
     <template v-if="archive">
       <p>{{ moment(archive.at) }} · {{ archive.summary }}</p>
       <details v-for="item in archive.steps" :key="item.id" :data-testid="'shift-step-' + item.id">
@@ -319,7 +319,7 @@ onUnmounted(() => {
         <pre>{{ JSON.stringify(archive.trace, null, 2) }}</pre>
       </details>
     </template>
-    <p v-else-if="archiveError" class="warning">暂时无法核对存档，未计入通过。请核对存档文件及校验值后重试。</p>
+    <p v-else-if="archiveError" class="warning">暂时无法核对存档，**未计入通过**。请核对存档文件及校验值后重试。</p>
     <p v-else>正在读取跨岗记录…</p>
   </section>
 </template>
@@ -330,16 +330,16 @@ onUnmounted(() => {
 .lineup{justify-content:space-between}
 .shift button,.shift select{padding:8px 13px;max-width:100%;min-width:0;min-height:42px}
 .shift label{min-width:0;max-width:100%;flex-wrap:wrap}
-.shift select{border:1px solid #b4c4cd;background:#fff;color:#223e4e;font:inherit;border-radius:7px}
-.shift select:focus-visible{outline:3px solid #dd963b;outline-offset:2px}
+.shift select{border:1px solid var(--control);background:#fff;color:var(--ink);font:inherit;border-radius:7px}
+.shift select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .shift button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
 .controls span,dt,.entry span{font-size:14px;color:var(--sub)}
-.overview,.incident{margin-top:17px;padding:16px 20px;border-radius:9px;background:#f0f6f6}
+.overview,.incident{margin-top:17px;padding:16px 20px;border-radius:9px;background:var(--calm-bg)}
 .shift strong{color:var(--teal)}
-.overview.stopped,.incident{background:#fff3e6}
-.stopped strong,.incident h3,.shift .problem{color:#913c12}
-.alarm{border-color:#ca8058;color:#953912}
-.alarm:hover{background:#fff4e9}
+.overview.stopped,.incident{background:var(--wait-bg)}
+.stopped strong,.incident h3,.shift .problem{color:var(--wait)}
+.alarm{border-color:var(--late);color:var(--wait)}
+.alarm:hover{background:var(--wait-bg)}
 dl{display:grid;gap:10px;margin:14px 0 0}
 .stats{grid-template-columns:1.3fr 1fr 1fr 1fr}
 .counters{grid-template-columns:repeat(4,minmax(0,1fr)) 1.4fr 1.4fr;padding:0 20px 12px;border-bottom:1px solid var(--edge)}

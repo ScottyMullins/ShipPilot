@@ -93,7 +93,7 @@ onMounted(()=>run(load))
 <p v-if="m.missing.length" class="bad">缺项 {{describe(m.missing)}}</p>
 </div></div>
 <p v-if="data.kind==='REFUND_ONLY'">仅退款申请直接审核，不登记拆箱。</p>
-<p v-else-if="!incoming.length">尚无已归属的退件。请在收货台上传材料，或为无号件提交认领。</p>
+<p v-else-if="!incoming.length">尚无已归属的退件。请**在收货台上传材料**，或为无号件提交认领。</p>
 <template v-else-if="selected&&!terminal">
 <select aria-label="退件交接号" v-model="eid" @change="switchBox"><option v-for="m in incoming" :key="m.id" :value="m.id">{{m.ticket}} · {{m.intake?'已交接':'待交接'}}</option></select>
 <form v-if="!selected.intake" @submit.prevent="run(receive)">
@@ -126,7 +126,7 @@ onMounted(()=>run(load))
 <form @submit.prevent="run(()=>amend('REPLACE_TRACKING'))"><input v-model="next" aria-label="新退件号" required><button :disabled="busy||!reason.trim()">更新退件号</button></form>
 <button v-if="eid" :disabled="busy||!reason.trim()" @click="run(()=>amend('ADD_EVIDENCE'))">追加当前退件材料</button>
 <form @submit.prevent="run(outcome)"><input required aria-label="外部回执引用" v-model="reference" placeholder="模拟回执引用"><button :disabled="busy||!reference.trim()">登记平台未退款结果</button></form>
-<p>仅写入演练数据库，不向外部平台发起退款。涉及履约数量的回执需另做逐行确认。</p>
+<p>仅写入演练数据库，**不向外部平台发起退款**。涉及履约数量的回执需另做逐行确认。</p>
 </details></template>
 <button v-else-if="active.status==='CLOSED'&&role==='lead'" :disabled="busy||!reason.trim()" @click="run(()=>amend('REOPEN'))">主管重开案件</button>
 <p v-for="o in data.pending" :key="o.reference">{{o.reference}} · {{o.state}}</p>
@@ -140,9 +140,9 @@ onMounted(()=>run(load))
 </section>
 </template>
 <style scoped>
-.desk{overflow-wrap:anywhere}.actions,.desk select,.desk label,details,form{margin-top:12px}.desk input,.desk select{width:100%;max-width:100%;min-width:0;flex:1;font:inherit;color:#19394b;border:1px solid #c6d2d9;border-radius:7px;padding:9px;background:white}
+.desk{overflow-wrap:anywhere}.actions,.desk select,.desk label,details,form{margin-top:12px}.desk input,.desk select{width:100%;max-width:100%;min-width:0;flex:1;font:inherit;color:var(--ink);border:1px solid var(--control);border-radius:7px;padding:9px;background:white}
 form{display:grid;grid-template-columns:minmax(0,1fr)}form label,form select{margin-top:0!important}
-.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.box{background:#eef5f7;border-radius:8px;padding:14px;font-size:13px;line-height:1.9}.box strong{display:block;font-size:18px}
-.score{padding:12px 16px;background:#e4f4ee;color:#12594e;margin:14px 0;border-radius:8px}.score strong{font-size:24px}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.box{background:var(--calm-bg);border-radius:8px;padding:14px;font-size:13px;line-height:1.9}.box strong{display:block;font-size:18px}
+.score{padding:12px 16px;background:var(--teal-bg);color:var(--teal);margin:14px 0;border-radius:8px}.score strong{font-size:24px}
 @media(max-width:500px){.compare{grid-template-columns:1fr}}
 </style>

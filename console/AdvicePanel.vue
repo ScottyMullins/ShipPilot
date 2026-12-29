@@ -139,13 +139,13 @@ onUnmounted(()=>{live=false;clearTimeout(timer);clearPhotos()})
    <strong v-if="measures.delta!=null">　{{measures.delta>0?'少':measures.delta<0?'多':'相差'}} {{Math.abs(measures.delta)}} 克</strong>
   </p>
   <p v-if="measures.captured.some(n=>n!=null)" data-testid="ai-captured">工位采集　发货 {{gm(measures.captured[0])}}　退货 {{gm(measures.captured[1])}}</p>
-  <p v-if="measures.comparable&&!measures.calibrated" class="origin">本单没有核准的损耗率和误差余量。仅显示登记差值，不计分。</p>
+  <p v-if="measures.comparable&&!measures.calibrated" class="origin">本单**没有核准的损耗率和误差余量**。仅显示登记差值，**不计分**。</p>
   <p v-if="measures.other!=null">申请前 30 天内，另有 {{measures.other}} 张订单申请过售后。</p>
   <ul v-if="measures.reasons.length"><li v-for="text in measures.reasons" :key="text">{{text}}</li></ul>
   <p v-if="measures.missing.length" class="gaps" data-testid="ai-missing">待补齐　{{measures.missing.join('、')}}</p>
-  <p class="origin">提示仅供人工查验。识别和反馈不会触发退款、判责或写入申诉包。</p>
+  <p class="origin">提示**仅供人工查验**。识别和反馈**不会触发退款、判责或写入申诉包**。</p>
   <p v-if="!data.available" class="gaps">分析已暂停，原人工流程仍可使用。</p>
-  <p v-else-if="!data.photos.length" data-testid="ai-empty">暂时没有可核对的图片。请补交售后附图，或由有权限的主管核对已归档的工位照片。</p>
+  <p v-else-if="!data.photos.length" data-testid="ai-empty">暂时没有可核对的图片。请**补交售后附图**，或由有权限的主管核对已归档的工位照片。</p>
   <template v-else>
    <div class="vision-row">
     <label>识别方式<select v-model="mode" data-testid="ai-mode" :disabled="locked||reading" @change="agree=false">
@@ -154,14 +154,14 @@ onUnmounted(()=>{live=false;clearTimeout(timer);clearPhotos()})
     </select></label>
     <small v-if="data.policy.authorized">{{data.policy.enabled?'今日云端已受理 '+data.policy.used+' / '+data.policy.limit+' 次':'云端未启用或额度不足'}}</small>
    </div>
-   <p v-if="mode==='DEMO'" class="origin" data-testid="ai-demo">仅核对亮度和演练条码，不调用云端模型，也不判断品类和瑕疵。</p>
+   <p v-if="mode==='DEMO'" class="origin" data-testid="ai-demo">仅核对亮度和演练条码，**不调用云端模型**，也不判断品类和瑕疵。</p>
    <p v-else class="origin">使用 {{data.policy.model}}，推理等级极高。仅发送下方预览图，云端调用可能产生费用。请裁掉姓名、电话、地址、人脸和真实面单。</p>
    <label>本笔材料<select v-model="choice" data-testid="ai-photo" :disabled="locked||reading" @change="area=[0,0,100,100]">
     <option v-for="p in data.photos" :value="p.id" :key="p.id">{{names[p.origin]}} · {{p.label}} · 记录 {{p.version}}</option>
    </select></label>
    <details class="vision-crop">
     <summary>裁剪局部画面</summary>
-    <p>按原图百分比调整。左右、上下范围不得超出图像。再次预览同一张图会替换选区。</p>
+    <p>按原图百分比调整。左右、上下范围**不得超出图像**。再次预览同一张图会替换选区。</p>
     <div class="vision-row">
      <label v-for="(s,i) in ['左边距','上边距','宽度','高度']" :key="s">{{s}} %
       <input type="number" :data-testid="'ai-area-'+i" :min="i<2?0:10" :max="i<2?90:100" step="1" v-model.number="area[i]" :disabled="locked||reading">
@@ -194,7 +194,7 @@ onUnmounted(()=>{live=false;clearTimeout(timer);clearPhotos()})
    <p v-if="entry.issue" class="bad">{{explain(entry.issue)}}</p>
    <div v-if="entry.pending">
     <p v-if="entry.mode==='CLOUD'">正在请求 6.3 Astra，推理等级极高。预计最晚 {{formatTime(entry.deadline)}} 更新等待状态。切换页面不会再次发送。</p>
-    <p>无需等待，可直接人工核实。取消后丢弃结果，已发出的图片无法收回。</p>
+    <p>无需等待，**可直接人工核实**。取消后丢弃结果，**已发出的图片无法收回**。</p>
     <button v-if="entry.actor===principal?.username||data.policy.authorized" @click="submit('cancel')" :disabled="locked">取消本次分析</button>
    </div>
    <button v-if="entry.phase==='TIMEOUT'&&entry.result&&!reveal" data-testid="ai-reveal" @click="reveal=true">主动查看迟到结果</button>
@@ -205,7 +205,7 @@ onUnmounted(()=>{live=false;clearTimeout(timer);clearPhotos()})
      <h4>图 {{f.slot}}　{{names[entry.sources[i].origin]}} · {{entry.sources[i].label}}　记录 {{entry.sources[i].version}}</h4>
      <p>画面 {{names[f.quality]}}　模型自评把握 {{names[f.confidence]}}</p>
      <template v-if="entry.mode==='CLOUD'">
-      <p v-if="f.confidence!=='HIGH'||f.quality!=='CLEAR'" class="bad">请补拍或放大原片核实。当前画面或把握不足，已隐藏云端读码和件数。</p>
+      <p v-if="f.confidence!=='HIGH'||f.quality!=='CLEAR'" class="bad">请**补拍或放大原片**核实。当前画面或把握不足，已隐藏云端读码和件数。</p>
       <p>候选品类 {{names[f.product]}}　可数件数 {{f.count??'无法判断'}}</p>
       <p>表面 {{names[f.mark]}}{{f.zone!=='UNKNOWN'?'（'+names[f.zone]+'）':''}}　包装 {{names[f.package]}}</p>
       <p>可能原因 {{names[f.defect]}}　云端读码 {{f.code||'未可靠读出'}}</p>

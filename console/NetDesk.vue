@@ -245,7 +245,7 @@ function submit() {
     <template v-if="board && selectedSite">
       <div class="net-row net-time" data-testid="net-source">
         <span>{{ board.warehouse }} · 在线 {{ online }}/{{ board.stations.length }}　{{ stamp(board.at) }} 更新 · 每 3 秒刷新</span>
-        <span>模拟设备和包裹 · 未开放生产 · 与本机演练分开记录</span>
+        <span>模拟设备和包裹 · **未开放生产** · 与本机演练分开记录</span>
       </div>
       <p v-if="!board.writable" class="warning" data-testid="net-protected">当前只读，请联系管理员核对保护状态。</p>
       <aside v-if="runtime" class="net-health" :class="{paused}" data-testid="net-runtime" aria-label="中央服务与备份">
@@ -255,7 +255,7 @@ function submit() {
         <span :class="{'net-warn': runtime.expires && runtime.expires - board.at <= 2592000}">
           证书到期<b>{{ stamp(runtime.expires) }}</b>
         </span>
-        <p v-if="paused" role="alert">暂停新派单。请核对服务心跳和备份记录，保留各工位待传材料。</p>
+        <p v-if="paused" role="alert">**暂停新派单**。请核对服务心跳和备份记录，**保留各工位待传材料**。</p>
         <p v-if="runtime.expires && runtime.expires - board.at <= 2592000" class="net-warn">证书已到期或距到期不足 31 天，请安排停机轮换。</p>
       </aside>
       <dl class="net-overview" data-testid="net-summary">
@@ -278,8 +278,8 @@ function submit() {
         <div>
           <h3>{{ selected }} · {{ lanes[selectedSite.kind] }}工位</h3>
           <p>设备标识 {{ selectedSite.device ? selectedSite.device.slice(0,4) + '…' + selectedSite.device.slice(-6) : '未绑定' }}　最近心跳 {{ stamp(selectedSite.last) }}</p>
-          <p v-if="!selectedSite.online" class="net-warn">未收到有效心跳，待传数无法反映当前工位情况。</p>
-          <p v-else>工位领取任务后独占办理权。要转派，请先在原工位交回并确认已同步。</p>
+          <p v-if="!selectedSite.online" class="net-warn">**未收到有效心跳**，待传数无法反映当前工位情况。</p>
+          <p v-else>工位领取任务后**独占办理权**。要转派，请**先在原工位交回**并确认已同步。</p>
         </div>
         <div class="net-assign">
           <label for="net-parcel">派至 {{ selected }}</label>
@@ -311,7 +311,7 @@ function submit() {
         </div>
       </div>
       <template v-if="tab==='tasks'">
-        <p v-if="!tasks.length" data-testid="net-empty">暂无在途任务。选择可派单的工位，输入新的模拟包裹编号。</p>
+        <p v-if="!tasks.length" data-testid="net-empty">暂无在途任务。**选择可派单的工位**，输入新的模拟包裹编号。</p>
         <div v-for="j in tasks" :key="j.id" class="net-record net-row" :data-testid="'net-job-'+j.parcel">
           <div>
             <div class="net-cols">

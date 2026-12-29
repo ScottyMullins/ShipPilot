@@ -194,7 +194,7 @@ onUnmounted(() => {
       {{ operation || notice }}
     </p>
     <template v-if="record && index && draft">
-      <p v-if="!record.demo">本机录像仅按片内时间定位，未验证现场授时。仅限内部预览与模拟交付。</p>
+      <p v-if="!record.demo">本机录像仅按片内时间定位，**未验证现场授时**。仅限**内部预览与模拟交付**。</p>
       <div class="case-line">
         <div>版本 {{ record.revision }} <span v-if="record.reference"> · 材料编号 {{ record.reference }}</span></div>
         <strong data-testid="appeal-status" :class="{due:['DRAFT','PENDING','CORRECTION','UNCERTAIN'].includes(record.status)}">{{ stage[record.status] }}</strong>
@@ -225,7 +225,7 @@ onUnmounted(() => {
           <time>{{ moment(row.at) }}</time>
         </div>
       </details>
-      <p class="scope">当前仅在本机演练，未连接电商平台。现场签认和生产提交均关闭。</p>
+      <p class="scope">当前仅在本机演练，**未连接电商平台**。现场签认和生产提交**均关闭**。</p>
     </template>
   </section>
 </template>

@@ -151,7 +151,12 @@ def listing(c, q, money):
         (select s.name from trade_line l join trade_sku s on l.sku=s.id
         where l.oid=o.id order by l.sku limit 1) product,
         (select sum(quantity) from trade_line where oid=o.id) units,
-        (select scenario from trade_case where oid=o.id order by id desc limit 1) reason"""
+        (select scenario from trade_case where oid=o.id order by id desc limit 1) reason,
+        (select state from trade_case where oid=o.id order by id desc limit 1) stage,
+        (select kind from trade_case where oid=o.id order by id desc limit 1) kind,
+        (select net from trade_shipment where oid=o.id) out_g,
+        (select i.net from trade_case a join trade_intake i on i.cid=a.id where a.oid=o.id
+         order by a.id limit 1) back_g"""
         + base
         + " order by o.ordered desc,o.id desc limit 20 offset %s",
         [*values, (page - 1) * SIZE],

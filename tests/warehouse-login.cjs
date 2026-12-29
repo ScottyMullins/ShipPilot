@@ -4,7 +4,7 @@ module.exports=async(page,check,shot,result)=>{
  await id('bootstrap').waitFor()
  const assets=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname).filter(path=>path.startsWith('/assets/')))
  result.loginAssets=assets
- check('login-loads-only-entry',assets.filter(x=>x.endsWith('.js')).length===1&&assets.every(x=>x.startsWith('/assets/index-')))
+ check('login-loads-only-entry',assets.filter(x=>x.endsWith('.js')).length===1&&assets.every(x=>x.startsWith('/assets/index-')||/^\/assets\/barlow-[a-z0-9-]+-[\w-]+\.woff2$/.test(x)))
  await id('bootstrap').fill(process.env.IAM_SETUP)
  await id('username').fill('wh_admin')
  await id('display').fill('演练管理员')

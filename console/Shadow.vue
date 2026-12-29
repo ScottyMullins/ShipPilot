@@ -67,7 +67,7 @@ async function run(task:string){
 <template>
 <section class="evaluation">
 <div class="line"><h2>后台影子评估</h2><small>模拟岗位 · 仅评估人员</small></div>
-<p>影子分只在这里可见。退件队列、消息、审核和导出继续使用一期规则。请在盲审完成后查看模型对照。</p>
+<p>**影子分只在这里可见**。退件队列、消息、审核和导出继续使用一期规则。请在盲审完成后查看模型对照。</p>
 <div v-if="!auth" class="actions"><button data-testid="shadow-enter" class="solid" :disabled="busy" @click="run('enter')">进入模拟评估岗</button></div>
 <div v-if="problem" class="warning" role="alert">{{problem}}</div>
 <template v-if="auth&&data">
@@ -78,7 +78,7 @@ async function run(task:string){
  <button data-testid="shadow-toggle" :disabled="busy" @click="run('toggle')">{{data.mode==='SHADOW'?'停用影子':'恢复影子'}}</button>
  <button data-testid="shadow-exit" :disabled="busy" @click="clear">退出评估岗</button>
 </div>
-<p>后台按批读取正式评估快照。停用后新快照只记录回退原因，旧结果仍可查。切换岗位或刷新页面后须重新进入。</p>
+<p>后台按批读取正式评估快照。停用后新快照只记录回退原因，**旧结果仍可查**。切换岗位或刷新页面后须重新进入。</p>
 <p v-if="message" class="notice" role="status">{{message}}</p>
 <div v-if="current" class="panel" data-testid="shadow-pair">
 <label>最近 30 对
@@ -102,7 +102,7 @@ async function run(task:string){
 <p>正式 {{current.production.eval_id}}</p><p>影子 {{current.eval_id}}</p><p>共同输入 {{current.input_sha256}}</p><p>截止时刻 {{current.cutoff_at}}</p>
 </details>
 <details><summary>登记独立复核结果 · {{current.label?'v'+current.label.revision:'未登记'}}</summary>
-<p>仅在独立复核已经完成后录入依据。申诉未结束、证据冲突或观察期未满时，请保留未知。平台退款结果单独记录。</p>
+<p>仅在**独立复核已经完成后**录入依据。申诉未结束、证据冲突或观察期未满时，**请保留未知**。平台退款结果单独记录。</p>
 <form @submit.prevent="run('save')">
 <label>人工标签<select data-testid="shadow-label" v-model="tag"><option value="">未知</option><option v-for="(v,k) in tags" :key="k" :value="k">{{v}}</option></select></label>
 <label v-if="!tag">待定原因<select v-model="reason"><option v-for="(v,k) in unresolved" :key="k" :value="k">{{v}}</option></select></label>
@@ -112,12 +112,12 @@ async function run(task:string){
 </form>
 </details>
 </div>
-<p v-else>暂无配对。请从售后受理或辅助复核创建一笔退件，再同步案件。也可直接运行下方的离线实验。</p>
+<p v-else>**暂无配对**。请从售后受理或辅助复核创建一笔退件，再同步案件。也可直接运行下方的离线实验。</p>
 </template>
 </section>
 <section v-if="auth" class="evaluation">
 <div class="line"><h2>离线对照与放行检查</h2><button data-testid="shadow-report" class="solid" :disabled="busy" @click="run('report')">{{report?'重读固定报告':'运行离线对照'}}</button></div>
-<p>使用独立生成的 3000 笔模拟样例。训练 1800 笔，验证 600 笔，留出最后 600 笔做测试。首次拟合需要稍候，后续读取同一份报告。页面登记的案件不进入本次训练。</p>
+<p>使用独立生成的 **3000 笔模拟样例**。训练 1800 笔，验证 600 笔，留出最后 600 笔做测试。首次拟合需要稍候，后续读取同一份报告。页面登记的案件**不进入本次训练**。</p>
 <p v-if="busy" role="status">处理中，请保留页面…</p>
 <template v-if="report">
 <div data-testid="shadow-hold" class="warning"><strong>暂不放行</strong> · {{report.reasons.map(k=>blocks[k]||k).join('、')}}</div>
@@ -150,11 +150,11 @@ async function run(task:string){
 .line,.tools{flex-wrap:wrap}.actions,.tools,.panel,details,form,.grid{margin-top:16px}
 .tools{display:flex;gap:10px;align-items:center}.tools strong{margin-right:auto;color:var(--teal)}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
-article{padding:16px;background:#f4f7f8;border-radius:8px;min-width:0}
+article{padding:16px;background:var(--calm-bg);border-radius:8px;min-width:0}
 article h3{margin-top:8px}label{min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:6px}
 form{align-items:flex-end}form label{flex-direction:column;align-items:flex-start}
-select,input{font:inherit;color:inherit;min-width:0;max-width:100%;border:1px solid #c6d2d9;background:white;padding:8px;border-radius:7px}
-select:focus-visible{outline:3px solid #dd963b;outline-offset:2px}
+select,input{font:inherit;color:inherit;min-width:0;max-width:100%;border:1px solid var(--control);background:white;padding:8px;border-radius:7px}
+select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 summary{color:var(--teal)}
 @media print{.evaluation{display:none!important}}
 </style>

@@ -161,7 +161,7 @@ const seconds = (ms: number) => (ms / 1000).toLocaleString('zh-CN', { maximumFra
       <h2 id="live-title">工位服务运行记录</h2>
       <span>ST-03 · 只读核对</span>
     </div>
-    <p data-testid="live-banner" class="boundary">模拟店铺的试验记录，未现场签认，不开放生产接单。文件只在本页核对。</p>
+    <p data-testid="live-banner" class="boundary">模拟店铺的试验记录，未现场签认，**不开放生产接单**。文件**只在本页核对**。</p>
     <div class="controls">
       <label>本机服务汇总
         <input ref="chooser" data-testid="live-file" type="file" accept=".json,application/json" @change="change">
@@ -177,7 +177,7 @@ const seconds = (ms: number) => (ms / 1000).toLocaleString('zh-CN', { maximumFra
         <button data-testid="live-clear" @click="clear">清空</button>
       </div>
     </div>
-    <p class="hint">请选择服务目录中的 summary.json。请从独立保存的记录取得摘要，核对前确认来源可信。</p>
+    <p class="hint">请选择服务目录中的 summary.json。请**从独立保存的记录取得摘要**，核对前确认来源可信。</p>
     <p v-if="error" data-testid="live-error" role="alert" class="warning">{{ error }}</p>
     <div v-if="summary" data-testid="live-result" class="result">
       <div class="bar" role="status">
@@ -199,7 +199,7 @@ const seconds = (ms: number) => (ms / 1000).toLocaleString('zh-CN', { maximumFra
         本次启动后监测 {{ summary.polls }} 轮 · 重连成功 {{ summary.recoveries }} 次 · 运行 {{ seconds(summary.elapsed_ms) }} 秒 · 累计 {{ summary.events }} 条事件
       </p>
       <h3>最近试验</h3>
-      <p class="hint">按登记顺序从新到旧，最多显示 12 项。展开可核对采集原件和本地签收凭证的关联。页面仅验证汇总文件，原件需在工位复验。</p>
+      <p class="hint">按登记顺序**从新到旧，最多显示 12 项**。展开可核对采集原件和本地签收凭证的关联。页面仅验证汇总文件，**原件需在工位复验**。</p>
       <p v-if="!summary.rows.length">尚无试验记录。</p>
       <details v-for="row in summary.rows" :key="row.attempt" data-testid="live-entry" :data-state="row.state">
         <summary>
