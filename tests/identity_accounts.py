@@ -189,7 +189,8 @@ def test_account_disabled_revoked_and_reset(manager):
     assert store.principal(sign_in(store, "alice", TEMP))["must_change"]
 
 
-def test_lockout_keeps_sessions_and_admin_unlock(manager):
+def test_lockout_revokes_sessions_and_admin_unlock(manager):
+    """A stranger's guesses end nobody's session. Guesses inside a session end that one. Archives keep this name."""
     store, admin = manager
     token = activate(store, admin)
     for i in range(6):
@@ -205,10 +206,21 @@ def test_lockout_keeps_sessions_and_admin_unlock(manager):
     assert user["locked_until"] and user["active_sessions"] == 1
     changed, _ = store.dispatch("unlock", action(user), admin)
     assert changed["locked_until"] is None
-    sign_in(store, "alice", PASS)
+    calm = sign_in(store, "alice", PASS)
     events = store.dispatch("audit", {}, admin)[0]["items"]
     assert len([x for x in events if x["action"] == "locked"]) == 1
     assert len([x for x in events if x["action"] == "login_failed"]) == 7
+    guessed = sign_in(store, "alice", PASS)
+    for i in range(5):
+        denied(
+            "CURRENT_PASSWORD" if i < 4 else "ACCOUNT_LOCKED",
+            store.dispatch,
+            "password",
+            dict(current="wrong", password=TEMP),
+            guessed,
+        )
+    denied("LOGIN_REQUIRED", store.principal, guessed)
+    assert store.principal(calm)["username"] == "alice"
 
 
 def test_automatic_unlock_and_failed_password_change(manager, monkeypatch):
