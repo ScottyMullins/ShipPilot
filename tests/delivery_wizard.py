@@ -20,6 +20,24 @@ def result(status="PASS"):
     )
 
 
+class Program:
+    """Stands in for a started program. Tests decide what it reports and when it ends."""
+
+    def __init__(self):
+        self.reports, self.stopped = [], False
+
+    def news(self):
+        reports, self.reports = self.reports, []
+        return reports
+
+    def alive(self):
+        return not self.stopped
+
+    def stop(self):
+        self.stopped = True
+        self.reports.append(dict(ended=0))
+
+
 def profile(role):
     return dict(
         role=role,
@@ -52,7 +70,8 @@ def ui(monkeypatch, interpreter):
         version=Mock(return_value=dict(current="1.2.3", previous="1.2.2", root="应用")),
         check=Mock(return_value=result()),
         deploy=Mock(side_effect=lambda **kw: profile(kw["role"])),
-        launch=Mock(),
+        launch=Mock(side_effect=lambda *_: Program()),
+        show=Mock(return_value="window"),
         rollback=Mock(),
     )
     app = Wizard(root, api, ops)
@@ -65,6 +84,7 @@ def ui(monkeypatch, interpreter):
         yield app
     finally:
         settle(app)
+        app.programs.clear()
         app.vars.clear()
         root.destroy()
         assert not errors
@@ -78,6 +98,13 @@ def settle(ui):
         ui.tk.update()
         time.sleep(0.005)
     ui.tk.update_idletasks()
+
+
+def hear(ui, unit, *reports):
+    """Let the window take in what a program reports."""
+    ui.programs[unit]["program"].reports.extend(reports)
+    ui.watch()
+    settle(ui)
 
 
 def click(ui, *keys):
@@ -104,10 +131,12 @@ def test_role_planning_deployment_and_recheck(ui, role):
         click(ui, "supervisor")
         ui.api.launch.assert_called_with("desk")
     ui.api.profile.return_value = ui.saved
-    click(ui, "start", "check")
+    ui.ops = SimpleNamespace(diagnose=Mock(return_value=result()))
+    click(ui, "health", "diagnose")
+    assert ui.api.check.call_args.kwargs["role"] == role and ui.ops.diagnose.called
     assert "confirm" not in ui.actions and "deploy" not in ui.actions
-    click(ui, "back")
-    assert "launch" in ui.actions
+    click(ui, "start")
+    assert "stop_" + role in ui.actions and "launch" not in ui.actions
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-"""Verify sign-in, shared waiting, bilingual documents and the line map against a fixed list."""
+"""Verify sign-in, shared waiting, bilingual documents, the line map and the main window against a fixed list."""
 
 import argparse
 import json
@@ -11,7 +11,7 @@ from xml.etree import ElementTree as ET
 from tools.baseline_report import BASE, read, require
 from tools.verify_baseline import external_temp, run, settings
 
-FILES = ("tests/access_flow.py", "tests/documents_flow.py", "tests/line_flow.py")
+FILES = ("tests/access_flow.py", "tests/documents_flow.py", "tests/line_flow.py", "tests/window_flow.py")
 
 
 def main():

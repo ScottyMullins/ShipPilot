@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import suppress
 from hashlib import sha256
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from pilot.delivery_install import (
     version,
 )
 from pilot.delivery_install import rollback as rollback
+from pilot.delivery_run import Page, Running
 
 ROLES = ("desk", "hub", "node")
 
@@ -424,6 +426,7 @@ def invite(station, destination):
 
 
 def launch(role=None):
+    """Start one program without a console. It reports to the caller and stops with it."""
     try:
         with changing():
             data = profile()
@@ -441,19 +444,72 @@ def launch(role=None):
             if role == "desk" and data["role"] == "node":
                 env["SHIP_NODE_HOME"] = data["node"]
             args = {
-                "desk": ["pilot", "--open"],
+                "desk": ["pilot", "--panel"],
                 "hub": ["pilot.dr_runtime", "--home", data["hub"], "--console"],
                 "node": ["pilot.net_node", "run", "--home", data["node"]],
             }[role]
             exe = Path(sys.executable).with_name("python.exe")
-            subprocess.Popen(
-                [str(exe), "-E", "-s", "-B", "-X", "utf8", "-m", *args],
-                env=env,
-                cwd=BASE,
-                creationflags=subprocess.CREATE_NEW_CONSOLE,
-            )
+            logs = net_wire.private_path(settings() / "Logs")
+            logs.mkdir(exist_ok=True)
+            # Only the latest run is kept. Reports with the setup code go through the pipe, never to disk.
+            with (logs / (role + ".log")).open("wb") as log:
+                process = subprocess.Popen(
+                    [str(exe), "-E", "-s", "-B", "-X", "utf8", "-m", *args],
+                    env=env,
+                    cwd=BASE,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=log,
+                    creationflags=subprocess.CREATE_NO_WINDOW,
+                )
+            return Running(role, process)
     except Exception as exc:
         raise ValueError("启动失败，请确认本机部署记录和当前版本。") from exc
+
+
+PAGE = Page()
+
+
+def show(url):
+    """Open the workbench in its own window. Its sign-in and cache stay in a private folder."""
+    return PAGE.show(url, net_wire.private_path(settings() / "Window"))
+
+
+def hide():
+    PAGE.close()
+
+
+def glance(saved):
+    """The kept copies and the free space, for the first page. Whatever cannot be read is left out."""
+    from pilot.delivery_ops_view import backups
+
+    copies, disk = None, {}
+    with suppress(Exception):
+        copies = backups(saved["business"]) if saved["business"] else None
+    with suppress(Exception):
+        disk = dict(free=shutil.disk_usage(local()).free)
+    if saved["hub"]:
+        with suppress(Exception):
+            central = dr_archive.witness(Path(saved["hub"]))
+            copies = (copies or dict(items=[], failed=False)) | dict(
+                central=dict(count=central["sequence"], last=central["last_success"], failed=bool(central["failures"]))
+            )
+    return copies, disk
+
+
+def attend(program):
+    """Started from a command line, stay with the program until it ends."""
+    try:
+        while True:
+            report = program.events.get()
+            if "ended" in report:
+                return dict(ok=report["ended"] == 0, code=report["ended"])
+            print(json.dumps(report, ensure_ascii=False), flush=True)
+            if report.get("url"):
+                show(report["url"])
+    except KeyboardInterrupt:
+        program.stop()
+        return dict(ok=program.process.wait() == 0)
 
 
 def main():
@@ -470,7 +526,7 @@ def main():
                 args.role or "desk", args.host, args.port, args.bundle
             )
         elif args.action == "launch":
-            data = launch(args.role)
+            data = attend(launch(args.role))
         else:
             data = {"profile": profile, "version": version, "rollback": rollback}[args.action]()
         print(json.dumps(data, ensure_ascii=False))

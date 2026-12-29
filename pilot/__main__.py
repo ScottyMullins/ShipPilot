@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 import webbrowser
@@ -114,6 +115,7 @@ def workspace(args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--panel", action="store_true", help="report to the main window and stop with it")
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--ui-test", action="store_true")
     parser.add_argument("--station-test", action="store_true")
@@ -257,6 +259,13 @@ def main():
             return
         if not args.engineering:
             link = product
+        if args.panel:
+            # The setup code travels only through this pipe. It is never written to a file.
+            print(json.dumps(dict(ready=True, url=link, setup=accounts.bootstrap)), flush=True)
+            for line in sys.stdin:
+                if line.strip() == "stop":
+                    break
+            return
         print("本机地址请勿转发，按 Ctrl+C 退出。", link, flush=True)
         if args.open:
             webbrowser.open(link)
@@ -268,4 +277,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        if "--panel" in sys.argv:
+            known = isinstance(exc, RuntimeError) and str(exc).endswith("。")
+            print(json.dumps(dict(error=str(exc) if known else "START")), flush=True)
+        raise
