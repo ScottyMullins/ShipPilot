@@ -2,6 +2,7 @@
   "name": "ship-p1-workbench",
   "version": "0.2.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "typecheck": "vue-tsc --noEmit -p console/tsconfig.json",
