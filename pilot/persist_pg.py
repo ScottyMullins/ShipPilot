@@ -12,7 +12,7 @@ from pathlib import Path
 import psycopg
 from psycopg.conninfo import make_conninfo
 
-from lab.cluster import executable, run, runner_access
+from lab.cluster import executable, run, runner_access, runner_pg_root
 from pilot.persist_pg_data import dump, restore, verify
 from pilot.persist_pg_schema import VERSION, migrate
 
@@ -116,7 +116,13 @@ def cluster(root: Path, secret: str):
         raise RuntimeError("PG_ROOT_LINK")
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     root = root.resolve()
-    data = root / "data"
+    with runner_pg_root(root) as native, _running(root, native, secret) as owner:
+        yield owner
+
+
+@contextmanager
+def _running(root, native, secret):
+    data = native / "data"
     marker = root / "cluster.json"
     fresh = not marker.exists()
     if fresh:
@@ -142,7 +148,7 @@ def cluster(root: Path, secret: str):
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
-        run("pg_ctl", "-D", data, "-l", root / "server.log", "-o", f"-p {port}", "-w", "start")
+        run("pg_ctl", "-D", data, "-l", native / "server.log", "-o", f"-p {port}", "-w", "start")
     owner = make_conninfo(
         host="127.0.0.1",
         port=port,
@@ -153,7 +159,7 @@ def cluster(root: Path, secret: str):
     )
     authenticated = False
     try:
-        identity = {"major": major, "system_identifier": _authenticate(owner, data)}
+        identity = {"major": major, "system_identifier": _authenticate(owner, root / "data")}
         if fresh:
             tmp = root / "cluster.new"
             with tmp.open("x", encoding="utf8") as f:

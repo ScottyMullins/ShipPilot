@@ -30,7 +30,7 @@ def exercise():
         with temporary():
             pass
         with TemporaryDirectory(prefix="ship-return-") as workspace:
-            home = Path(workspace)
+            home = Path(workspace) / "仓库 A"
             for action in ("initialize", "reopen"):
                 stage = action
                 with locked(home), Repository(home).live() as env, serve(env.app):

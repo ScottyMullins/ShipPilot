@@ -45,21 +45,30 @@ def run(name, *args):
             raise RuntimeError(name + " " + output.read().decode("utf8", "replace")[-1800:])
 
 
-def runner_access(directory):
-    """initdb drops the Administrators SID. Keep its own account on fresh CI directories."""
-    if not (
+def _windows_runner():
+    return (
         os.name == "nt"
         and os.environ.get("GITHUB_ACTIONS") == "true"
         and os.environ.get("RUNNER_OS") == "Windows"
-    ):
-        return False
-    directory = Path(directory)
-    if directory.is_symlink() or directory.is_junction() or any(directory.iterdir()):
-        raise RuntimeError("Expected an empty test directory")
+    )
+
+
+def _runner_path(directory):
     path = directory.resolve(strict=True)
     allowed = [Path(tempfile.gettempdir()).resolve(), Path(os.environ["RUNNER_TEMP"]).resolve()]
     if not any(parent in path.parents for parent in allowed):
         raise RuntimeError("Database test directory outside runner temporary storage")
+    return path
+
+
+def runner_access(directory):
+    """initdb drops the Administrators SID. Keep its own account on fresh CI directories."""
+    if not _windows_runner():
+        return False
+    directory = Path(directory)
+    if directory.is_symlink() or directory.is_junction() or any(directory.iterdir()):
+        raise RuntimeError("Expected an empty test directory")
+    path = _runner_path(directory)
     system = Path(os.environ["SystemRoot"]) / "System32"
     account = subprocess.check_output([system / "whoami.exe", "/user", "/fo", "csv", "/nh"], timeout=10)
     sid = next(csv.reader(account.decode("ascii", "replace").splitlines()))[-1]
@@ -72,6 +81,31 @@ def runner_access(directory):
         capture_output=True,
     )
     return True
+
+
+@contextmanager
+def runner_pg_root(root):
+    """Keep Unicode fixtures intact when the Windows runner uses a legacy code page."""
+    if not _windows_runner() or str(root).isascii():
+        yield root
+        return
+
+    import _winapi
+
+    target = _runner_path(root)
+    with tempfile.TemporaryDirectory(prefix="ship-pg-", dir=os.environ["RUNNER_TEMP"]) as scratch:
+        alias = Path(scratch) / "db"
+        if not str(alias).isascii():
+            raise RuntimeError("Expected an ASCII runner temporary directory")
+        runner_access(alias.parent)
+        # Only native PostgreSQL sees the alias. It must survive until pg_ctl stops.
+        _winapi.CreateJunction(str(target), str(alias))
+        try:
+            if not alias.is_junction() or alias.resolve(strict=True) != target:
+                raise RuntimeError("Unexpected PostgreSQL directory alias")
+            yield alias
+        finally:
+            alias.rmdir()
 
 
 @contextmanager

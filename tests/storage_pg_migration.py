@@ -2,6 +2,7 @@
 
 import json
 import secrets
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -37,7 +38,9 @@ def test_storage_pg_restart_and_wal_after_immediate_stop(tmp_path):
             interrupted.execute(
                 "insert into ship_p1.sale_order values('D','incomplete','p','门店','2',1,now())"
             )
-            run("pg_ctl", "-D", folder / "data", "-m", "immediate", "-w", "stop")
+            native = Path(query(owner, "show data_directory")[0][0])
+            assert native.resolve(strict=True) == (folder / "data").resolve(strict=True)
+            run("pg_ctl", "-D", native, "-m", "immediate", "-w", "stop")
         finally:
             interrupted.close()
     assert token not in (folder / "cluster.json").read_text("utf8")
