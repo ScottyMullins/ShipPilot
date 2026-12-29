@@ -5,7 +5,7 @@ import {pollingAllowed} from './identity'
 import {desks} from './workbench'
 import ChainFiles from './ChainFiles.vue'
 import {
- conditions,stages,targets,weighing,formatTime,ongoing,attention,describe,
+ conditions,stages,targets,weighing,formatTime,ongoing,attention,tone,describe,
  type ChainRow,type Mode,type Snapshot,type Command,type Action
 } from './chain'
 
@@ -243,7 +243,7 @@ onUnmounted(()=>{
      <div class="list">
       <p v-if="!visible.length" class="muted">{{rows.length?'没有匹配的记录。':'暂无原件记录。'}}</p>
       <button v-for="r in visible" :key="r.attempt" :data-attempt="r.attempt" :aria-current="chosen===r.attempt?'true':undefined" type="button" :disabled="writing" @click="choose(r)">
-       <span class="entry"><b>{{r.parcel}}</b><span class="pill" :class="{done:r.state==='SYNCED',warn:attention(r)}">{{stages[r.state]}}</span></span>
+       <span class="entry"><b>{{r.parcel}}</b><span class="pill" :class="tone(r)">{{stages[r.state]}}</span></span>
        <small>{{r.station}} · {{formatTime(r.at)}}</small>
       </button>
      </div>
@@ -259,7 +259,7 @@ onUnmounted(()=>{
      <template v-else-if="selected">
       <div class="heading">
        <h3 data-testid="chain-current">{{selected.parcel}}</h3>
-       <span class="pill" :class="{done:selected.state==='SYNCED',warn:attention(selected)}" data-testid="chain-state" :data-state="selected.state" role="status">{{stages[selected.state]}}</span>
+       <span class="pill" :class="tone(selected)" data-testid="chain-state" :data-state="selected.state" role="status">{{stages[selected.state]}}</span>
       </div>
       <p class="muted">{{selected.station}} · {{selected.actor}} · {{selected.mode==='HARDWARE'?'现场设备':'模拟设备'}} · {{formatTime(selected.at)}} 北京时间</p>
       <p v-if="!central" :class="attention(selected)?'tip':'muted'">{{instructions[selected.state]}}</p>
@@ -299,18 +299,18 @@ onUnmounted(()=>{
       <div v-if="!central&&ongoing(selected)" class="progress" aria-live="polite">
        <p v-if="selected.prompt" data-testid="chain-prompt">{{selected.prompt}}</p>
        <button v-if="selected.state==='WAITING'&&selected.prompt_id" class="primary" data-testid="chain-confirm" :disabled="locked||!!confirming" @click="run('confirm')">已完成，继续</button>
-       <button v-if="!confirming" data-testid="chain-cancel" :disabled="locked" @click="confirming='cancel'">中止采集</button>
+       <button v-if="!confirming" class="danger" data-testid="chain-cancel" :disabled="locked" @click="confirming='cancel'">中止采集</button>
       </div>
       <div class="actions">
        <button v-if="central&&selected.state==='SYNCED'" class="primary" data-testid="chain-verify" :disabled="locked" @click="run('verify')">复核中央原件</button>
        <button v-if="desk==='shipping'&&selected.state==='REVIEW'" class="primary" data-testid="chain-approve" :disabled="locked||!!confirming" @click="run('approve')">确认原片并提交签收</button>
        <button v-if="!central&&selected.state==='PENDING'" class="primary" data-testid="chain-retry" :disabled="locked" @click="run('retry')">按原单补传</button>
-       <button v-if="!central&&!confirming&&(selected.state==='CAPTURED'||selected.state==='REVIEW')" data-testid="chain-reject" :disabled="locked" @click="confirming='reject'">原片或编号不符，隔离</button>
-       <button v-if="!central&&!confirming&&(selected.state==='BLOCKED'||selected.state==='INTERRUPTED')" data-testid="chain-archive" :disabled="locked" @click="confirming='archive'">登记隔离</button>
+       <button v-if="!central&&!confirming&&(selected.state==='CAPTURED'||selected.state==='REVIEW')" class="danger" data-testid="chain-reject" :disabled="locked" @click="confirming='reject'">原片或编号不符，隔离</button>
+       <button v-if="!central&&!confirming&&(selected.state==='BLOCKED'||selected.state==='INTERRUPTED')" class="danger" data-testid="chain-archive" :disabled="locked" @click="confirming='archive'">登记隔离</button>
       </div>
       <div v-if="confirming" class="notice">
        <p>{{confirming==='cancel'?'确认中止本次采集？本次记录将无法继续交付。':'确认已隔离实物、保管原件并通知主管？'}}</p>
-       <button :disabled="locked" data-testid="chain-execute" @click="run(confirming)">{{confirming==='cancel'?'确认中止':'确认隔离'}}</button>
+       <button class="danger" :disabled="locked" data-testid="chain-execute" @click="run(confirming)">{{confirming==='cancel'?'确认中止':'确认隔离'}}</button>
        <button @click="confirming=undefined">返回</button>
       </div>
       <p v-if="writing" role="status">正在提交，请勿重复操作…</p>

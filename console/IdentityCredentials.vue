@@ -65,10 +65,10 @@ async function submit(){
 </template>
 <style scoped>
 .credentials,.credentials label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:16px}
-.credentials label{gap:5px;color:#183a49;font-weight:600;font-size:14px;cursor:default}
-.credentials label span{font-size:12px;font-weight:400;color:#536b75;line-height:1.65}
-.credentials input:not([type=hidden]){width:100%;padding:10px 13px;font:400 15px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;min-height:45px;border-color:#bacdd2}
-.credentials input::placeholder{color:#687e87}.credentials input:focus-visible{outline-color:#237e73}
-.credentials button{min-height:46px;font-weight:650}.credentials p{margin:0}.credentials label+button{margin-top:4px}
+.credentials label{gap:5px;color:var(--ink);font-weight:600;font-size:14px;cursor:default}
+.credentials label span{font-size:12px;font-weight:400;color:var(--sub);line-height:1.65}
+.credentials input:not([type=hidden]){width:100%;padding:10px 13px;font:400 14px/1.5 var(--sans);min-height:44px;border-color:var(--control)}
+.credentials input::placeholder{color:var(--sub)}.credentials input:focus-visible{outline-color:var(--focus)}
+.credentials button{min-height:44px;font-weight:650}.credentials p{margin:0}.credentials label+button{margin-top:4px}
 @media(max-height:790px){.credentials{gap:11px}.credentials input:not([type=hidden]){padding:8px 11px;min-height:40px}}
 </style>

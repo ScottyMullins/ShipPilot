@@ -112,11 +112,11 @@ function save(){
 </form>
 </template>
 <style scoped>
-fieldset{min-width:0;margin:0;padding:16px;border:1px solid #adcbc7;border-radius:12px;background:white}
-legend{font-size:17px;font-weight:650;color:#125954}label{display:block;margin:8px 0}
+fieldset{min-width:0;margin:0;padding:14px 16px;border:0;border-radius:6px;background:var(--calm-bg)}
+legend{font-size:16px;font-weight:650;color:var(--teal)}label{display:block;margin:8px 0}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 canvas,img{display:block;max-width:100%;max-height:420px;margin:10px auto;touch-action:none;cursor:crosshair}
 input,select{max-width:100%;box-sizing:border-box}input[type=checkbox],input[type=radio]{width:auto;margin-right:6px}
 .controls input:not([type=radio]),.controls select{display:block;margin-top:4px}
-[role=alert]{color:#93371e}
+[role=alert]{color:var(--stop)}
 </style>

@@ -21,6 +21,7 @@ export type Command={station:string,action:Action,command_id:string,attempt?:str
   prompt_id?:string,condition?:ChainRow['condition'],note?:string,ice_present?:boolean,other_present?:boolean}
 export const ongoing=(r:ChainRow)=>r.state==='CAPTURING'||r.state==='WAITING'||r.state==='INSPECTING'
 export const attention=(r:ChainRow)=>r.state!=='SYNCED'&&r.state!=='ARCHIVED'
+export const tone=(r:ChainRow)=>['BLOCKED','INTERRUPTED','ARCHIVED'].includes(r.state)?'stopped':r.state==='SYNCED'?'done':'warn'
 export function fileLabel(name:string){
  const frames:Record<string,string>={
   'evidence/outside.png':'收件外观','evidence/side.png':'收件侧面','evidence/lock.png':'锁重时刻',

@@ -127,7 +127,7 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
    </select>
    <div class="list">
     <button v-for="r in rows" :key="r.return_id" :disabled="busy" :aria-pressed="selected===r.return_id" @click="choose(r.return_id)" data-testid="case-row">
-     <span><b>{{r.order_id}}</b><strong>{{name(r.status)}}</strong></span>
+     <span><b>{{r.order_id}}</b><strong :class="{settled:closed(r.status)}">{{name(r.status)}}</strong></span>
      <code>{{r.return_id}}</code>
      <span>{{name(r.kind)}} · {{name(r.reason_code)}}</span>
      <span v-if="risk">{{r.score===null?'暂无评估':r.score+' 分 · '+name(r.decision||'')}}</span>
@@ -157,25 +157,26 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
 .cases,.support,.details{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
 .cases :deep(section){min-width:0}
 .cases :deep(.line){flex-wrap:wrap}
-.cases :deep(input:not([type=checkbox]):not([type=radio]):not([type=file])),.cases :deep(select),.cases :deep(textarea){min-width:0;max-width:100%;font:inherit;min-height:42px;border:1px solid #b9cbd3;border-radius:6px;padding:8px 10px;background:white;color:#192f40}
-.cases :deep(select:focus-visible),.cases :deep(textarea:focus-visible){outline:3px solid #dd963b;outline-offset:2px}
+.cases :deep(input:not([type=checkbox]):not([type=radio]):not([type=file])),.cases :deep(select),.cases :deep(textarea){min-width:0;max-width:100%;font:inherit;min-height:40px;border:1px solid var(--control);border-radius:6px;padding:8px 10px;background:white;color:var(--ink)}
+.cases :deep(select:focus-visible),.cases :deep(textarea:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 .back{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:14px}
-.docket{display:grid;grid-template-columns:minmax(264px,30%) minmax(0,1fr);gap:18px;align-items:start}
-.finder{padding:18px;position:sticky;top:12px}
+.docket{display:grid;grid-template-columns:minmax(264px,30%) minmax(0,1fr);gap:14px;align-items:start}
+.finder{padding:var(--pad);position:sticky;top:12px}
 .finder input,.finder select{display:block;width:100%;margin-top:12px;font-size:14px}
 .finder .line button{padding:6px 12px}
 .list{margin:12px -6px 0;max-height:55vh;overflow:auto}
-.list button{display:grid;width:100%;gap:2px;padding:14px 12px;border:0;border-radius:0;border-bottom:1px solid #e3ebee;border-left:3px solid transparent;text-align:left;line-height:1.6}
-.list button[aria-pressed=true]{border-left-color:#076b62;background:#e6f3ee}
-.list span{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;color:#486373;font-size:13px}
-.list b{color:#15344a}
-.list span:first-child{font-size:15px}
-.list strong{font-size:13px;color:#076b62}
-.list em{font-style:normal;color:#865119;font-size:13px}
+.list button{display:grid;width:100%;gap:2px;padding:14px 12px;border:0;border-radius:0;border-bottom:1px solid var(--edge);border-left:3px solid transparent;text-align:left;line-height:1.6}
+.list button[aria-pressed=true]{border-left-color:var(--teal);background:var(--teal-bg)}
+.list span{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;color:var(--sub);font-size:13px}
+.list b{color:var(--ink)}
+.list span:first-child{font-size:14px}
+.list strong{font-size:13px;color:var(--wait)}
+.list strong.settled{color:var(--calm)}
+.list em{font-style:normal;color:var(--calm);font-size:13px}
 .list code{font-size:13px}
 .list button:focus-visible{outline-offset:-3px}
 .sync{font-size:12px}
-.blank{padding:30px}
+.blank{padding:var(--pad)}
 .blank button{margin-top:14px}
 @media(max-width:870px){.docket{grid-template-columns:minmax(0,1fr)}.finder{position:static}.list{max-height:255px}}
 @media(max-width:520px){.cases :deep(.support .actions label){flex-wrap:wrap;max-width:100%}.cases :deep(.support input){max-width:100%}}

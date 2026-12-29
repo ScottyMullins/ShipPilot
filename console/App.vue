@@ -168,7 +168,7 @@ onUnmounted(()=>window.removeEventListener('popstate',pop))
 <section v-else-if="idx===3 && exchange">
 <h2>21 次离线交换</h2><p>以下请求和响应均来自只读样例。此处不会调用售后、评分或导出服务。</p>
 <div class="steps"><button v-for="x in lab.tape" :key="x.step" :class="{solid:x.step===step}" :aria-label="'第 '+x.step+' 步'" @click="step=x.step">{{x.step}}</button></div>
-<h3>第 {{step}} 步　{{exchange.operationId}}</h3>
+<h3>{{`第 ${step} 步`}}　{{exchange.operationId}}</h3>
 <code>{{exchange.method}} {{exchange.path}}</code>
 <p v-if="step===18" class="notice">风险分 0，仍需人工复核 · MANUAL_REVIEW</p><p v-if="step===21" class="notice">仅可预览 · PREVIEW_ONLY</p>
 <pre>{{JSON.stringify(exchange,null,2)}}</pre></section>

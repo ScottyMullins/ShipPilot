@@ -21,4 +21,4 @@ onMounted(refresh)
  <p v-for="(v,k) in s.serials" :key="k">{{k}}　<code>{{v}}</code></p></article>
 </section>
 </template>
-<style scoped>article{border-top:1px solid #dae4e5;margin-top:20px;overflow-wrap:anywhere}p{color:#435e64}</style>
+<style scoped>article{border-top:1px solid var(--edge);margin-top:20px;overflow-wrap:anywhere}p{color:var(--sub)}</style>

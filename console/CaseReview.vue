@@ -128,7 +128,7 @@ function settle(f:Fact){
 
 <template>
 <section class="record">
- <div class="line"><div><small>{{item.order_id}} · 第 {{item.round_no}} 轮</small><h2 data-testid="case-selected">{{item.return_id}}</h2></div><b data-testid="case-status">{{name(item.status)}} · v{{item.version}}</b></div>
+ <div class="line"><div><small>{{item.order_id}} · 第 {{item.round_no}} 轮</small><h2 data-testid="case-selected">{{item.return_id}}</h2></div><b data-testid="case-status" :class="{settled:closed(item.status)}">{{name(item.status)}} · v{{item.version}}</b></div>
  <p>{{name(item.kind)}}　{{name(item.reason_code)}}　{{local(item.deadline_at)}}</p>
  <div v-for="l in item.lines" :key="l.package_line_id" class="balance">
   <span>{{l.package_id}} · {{l.package_line_id}}</span><span>申请 {{l.qty}}</span><span>占用 {{l.reserved}}</span><span>履约 {{l.consumed}}</span><span>释放 {{l.released}}</span>
@@ -145,12 +145,12 @@ function settle(f:Fact){
  <span>未向外部平台发送请求</span></div>
 </section>
 <section v-if="risk" data-testid="case-rules">
- <div class="line"><h2>规则复核</h2><small>{{ev?name(ev.decision):'未取得当前评估'}}</small></div>
+ <div class="line"><h2>规则复核</h2><small :class="{due:ev&&ev.decision!=='AUTO_APPROVE'}">{{ev?name(ev.decision):'未取得当前评估'}}</small></div>
  <template v-if="ev">
   <div class="line score"><b>{{ev.final_risk_score}} 分</b><span>规则 {{ev.policy_version}}　{{local(ev.cutoff_at)}}</span></div>
   <p>分值仅累计已核实的命中项。缺资料或规则未启用时，0 分不能排除差异。此处不展示影子评分。</p>
   <div class="check" v-for="r in ev.checks" :key="r.code">
-   <b>{{name(r.code)}}</b><strong>{{name(r.outcome)}}</strong>
+   <b>{{name(r.code)}}</b><strong :class="{due:['MISSING','UNAPPROVED'].includes(r.outcome)}">{{name(r.outcome)}}</strong>
    <span>{{r.code==='G01'?'关联线索需单独核查，不计入此项。':r.reason}}</span>
   </div>
   <p v-for="hit in ev.rule_hits" :key="hit.rule_code">{{hit.reason}}　+{{hit.score_delta}} 分</p>
@@ -173,7 +173,7 @@ function settle(f:Fact){
   <p v-if="['REPLACE_TRACKING','ADD_EVIDENCE','REOPEN'].includes(action)">本次更正会使旧的核实事实失效。{{action==='ADD_EVIDENCE'?'将关联本案当前全部材料并重新评估。':''}}</p>
   <label class="accept" v-if="needsConfirm"><input type="checkbox" v-model="confirm" :disabled="blocked||!reason.trim()"> {{action==='CANCEL'?'确认撤销并释放占用数量':['REPLACE_TRACKING','ADD_EVIDENCE'].includes(action)?'确认更正并使原核实事实失效':'确认以主管身份提交'}}</label>
   <p v-if="action==='REQUEST_INFO'">请在处理理由中明确缺哪些材料，提交后将生成补证待办。</p>
-  <button class="solid" data-testid="case-submit" :disabled="cannotReview" @click="review">提交{{name(action)}}</button>
+  <button :class="action==='CANCEL'?'danger':'solid'" data-testid="case-submit" :disabled="cannotReview" @click="review">提交{{name(action)}}</button>
  </template>
  <p v-else>当前状态无需继续审核。</p>
  <template v-if="tasks.length&&can('approve')">
@@ -210,8 +210,8 @@ function settle(f:Fact){
     <div class="tools">
      <button v-if="can('approve')&&!f.valid" :disabled="disabled||missingProof(f)||f.actor_id===(principal?.username||'lead')" @click="fact('CONFIRM',f)">主管确认</button>
      <template v-if="can('approve')">
-      <button v-if="voidId!==f.fact_id" :disabled="disabled" @click="voidId=f.fact_id">作废事实</button>
-      <template v-else><button :disabled="disabled" @click="fact('VOID',f)">确认作废 {{f.source_ref}}</button><button @click="voidId=''">保留事实</button></template>
+      <button v-if="voidId!==f.fact_id" class="danger" :disabled="disabled" @click="voidId=f.fact_id">作废事实</button>
+      <template v-else><button class="danger" :disabled="disabled" @click="fact('VOID',f)">确认作废 {{f.source_ref}}</button><button @click="voidId=''">保留事实</button></template>
      </template>
      <button v-if="can('risk')&&f.valid&&f.code==='ALLOCATION'&&(!results.length||outstanding(f))" :disabled="disabled" @click="settle(f)">{{outstanding(f)?'按原回执办结':'登记模拟履约回执'}}</button>
     </div>
@@ -221,22 +221,25 @@ function settle(f:Fact){
 </template>
 <style scoped>
 .warning,.row{overflow-wrap:anywhere}
-.record .line>b{color:#076b62;background:#e8f5ee;border-radius:5px;padding:5px 10px;font-size:14px}
-.record h2{font-family:Consolas,"Microsoft YaHei",sans-serif}
-.balance,.check{padding:12px 0;border-bottom:1px solid #e2ebef;font-size:14px}
+.record .line>b{color:var(--wait);background:var(--wait-bg);border-radius:4px;padding:5px 10px;font-size:14px}
+.record .line>b.settled{color:var(--calm);background:var(--calm-bg)}
+.line small.due{color:var(--wait)}
+.record h2{font-family:var(--mono)}
+.balance,.check{padding:12px 0;border-bottom:1px solid var(--edge);font-size:14px}
 .balance{display:flex;flex-wrap:wrap;gap:4px 1em}
 @media(max-width:480px){.balance>span:first-child{flex-basis:100%}}
 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
-.tools span,.score span,.check span{color:#506675;font-size:13px}
+.tools span,.score span,.check span{color:var(--sub);font-size:13px}
 .score{margin:12px 0}
-.score b{font-size:24px;font-variant-numeric:tabular-nums;color:#076b62}
+.score b{font-size:24px;font-variant-numeric:tabular-nums}
 .check{display:grid;grid-template-columns:8em 6em minmax(0,1fr);align-items:baseline;gap:5px}
-.check strong{color:#79501c}
+.check strong{color:var(--calm)}
+.check strong.due{color:var(--wait)}
 .process label:not(.accept){display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 .process label{font-size:14px;margin:12px 0}
 .process textarea{resize:vertical}
-.process button.solid{margin-top:12px}
+.process>button{margin-top:12px}
 .process details{margin-top:10px}
-.process summary{font-weight:600;color:#076b62}
+.process summary{font-weight:600;color:var(--teal)}
 @media(max-width:630px){.check{grid-template-columns:1fr auto}.check span{grid-column:1/-1}}
 </style>

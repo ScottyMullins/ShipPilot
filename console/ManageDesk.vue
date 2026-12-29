@@ -306,7 +306,7 @@ function record(id:string) {
             <p class="warning">已暂停新单，等待 {{ who(current.handover.to) }} 接班。签收后，新主管须重新认领未结告警。</p>
             <div class="choices filters">
               <button v-if="actor===current.handover.to" :disabled="!enabled" class="solid" @click="shift('ACCEPT')">签收接班</button>
-              <button v-if="owner" :disabled="!enabled" @click="shift('CANCEL')">撤回交班</button>
+              <button v-if="owner" class="danger" :disabled="!enabled" @click="shift('CANCEL')">撤回交班</button>
             </div>
           </template>
           <template v-else-if="incident">
@@ -329,7 +329,7 @@ function record(id:string) {
               <select v-model="issue" aria-label="告警类型" :disabled="busy">
                 <option v-for="(label,key) in incidentLabels" :key="key" :value="key">{{ label }}</option>
               </select>
-              <button class="amber" :disabled="busy" @click="shift('ALERT')">暂停本工位新单</button>
+              <button class="danger" :disabled="busy" @click="shift('ALERT')">暂停本工位新单</button>
             </div>
           </template>
           <div v-if="!current.handover" class="record">
@@ -353,7 +353,7 @@ function record(id:string) {
             <input v-model="reason" :disabled="busy" maxlength="200" @input="confirmed=false" placeholder="填写异常原因或恢复依据">
           </label>
           <label class="confirm"><input v-model="confirmed" type="checkbox" :disabled="busy || !reason.trim()">已核对两个工位的影响范围</label>
-          <button :class="data.gate.write_enabled?'amber':'solid'" :disabled="busy || !confirmed || !reason.trim()" @click="gate">{{ data.gate.write_enabled?'暂停全店新增':'恢复模拟写入' }}</button>
+          <button :class="data.gate.write_enabled?'danger':'solid'" :disabled="busy || !confirmed || !reason.trim()" @click="gate">{{ data.gate.write_enabled?'暂停全店新增':'恢复模拟写入' }}</button>
         </section>
       </div>
       <section>
@@ -392,39 +392,39 @@ function record(id:string) {
 </template>
 
 <style scoped>
-.management{--teal:#076b62;--paper:#f1f6f5;--ink:#162f40;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;overflow-wrap:anywhere;color:var(--ink)}
-.management section{min-width:0;padding:20px 22px;border-radius:10px}
+.management{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow-wrap:anywhere;color:var(--ink)}
+.management section{min-width:0;padding:var(--pad);border-radius:10px}
 .management .spread,.management .choices{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .management .spread{justify-content:space-between}
-.management .toolbar,.management .sub{font-size:13px;color:#536979}
-.management .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.management .toolbar,.management .sub{font-size:13px;color:var(--sub)}
+.management .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .management .figures,.management .readout,.management dd{margin:0}
-.management .figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 10px;background:var(--paper);border-radius:6px}
-.management .figures div{padding:13px 18px}
-.management .figures dt{font-size:14px;color:#536979}
-.management .figures dd{font:600 30px/1.4 Consolas,monospace;letter-spacing:-.03em}
-.management .record,.management .readout div{border-top:1px solid #e2e9eb;padding-top:13px;margin-top:13px;font-size:14px}
+.management .figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 10px;background:var(--calm-bg);border-radius:6px}
+.management .figures div{padding:10px 16px}
+.management .figures dt{font-size:14px;color:var(--sub)}
+.management .figures dd{font:600 24px/1.4 var(--mono);letter-spacing:-.03em}
+.management .record,.management .readout div{border-top:1px solid var(--edge);padding-top:13px;margin-top:13px;font-size:14px}
 .management .readout div{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:space-between;font-variant-numeric:tabular-nums}
-.management .readout dt{color:#536979}
+.management .readout dt{color:var(--sub)}
 .management .record p{margin-top:5px}
-.management .barrier{display:flex;margin:12px 0 6px;height:6px;border-radius:4px;background:#edf1f3;overflow:hidden}
-.management .barrier span{background:#118279}
-.management .barrier i{background:#df8d29}
+.management .barrier{display:flex;margin:12px 0 6px;height:6px;border-radius:4px;background:var(--edge);overflow:hidden}
+.management .barrier span{background:var(--teal)}
+.management .barrier i{background:var(--wait-edge)}
 .management .filters,.management .record button,.management .reason{margin-top:14px}
 .management .reason{align-items:stretch;flex-direction:column}
 .management .confirm{margin:10px 0;font-size:14px}
 .management .confirm input{flex-shrink:0}
-.management button,.management select,.management input:not([type=checkbox]){font:inherit;font-size:14px;padding:8px 13px;max-width:100%;min-height:40px}
-.management select{color:var(--ink);border:1px solid #bccbd2;border-radius:6px;background:white;min-width:0}
-.management select:focus-visible{outline:3px solid #cf832b;outline-offset:2px}
-.management .ok{color:var(--teal)}
+.management button,.management select,.management input:not([type=checkbox]){font:inherit;font-size:14px;padding:8px 14px;max-width:100%;min-height:40px}
+.management select{color:var(--ink);border:1px solid var(--control);border-radius:6px;background:white;min-width:0}
+.management select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.management .ok{color:var(--calm)}
 .management .person{display:grid;grid-template-columns:1.2fr 1fr 2.2fr .65fr 1.8fr;gap:10px;align-items:center}
 .management .warning,.management .notice{margin:10px 0 0}
 .management > .notice,.management > .warning{margin:0}
-.management .amber{color:#8b400f;background:#fff1dc;border-color:#e7b278}
-.management [aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#e0f1ee;font-weight:600}
+.management [aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:var(--teal-bg);font-weight:600}
 .management details{border:0;padding:8px 0 0}
 .management summary{color:var(--teal)}
+.management :is(p,.record)+.choices{margin-top:10px}
 @media(max-width:940px){.management .person{grid-template-columns:repeat(2,minmax(0,1fr))}.management .person .sub{grid-column:1/-1}.management .person span.ok,.management .person span.bad{grid-column:2;grid-row:1;text-align:right}.management .person span:nth-child(2){grid-column:1/-1}}
 @media(max-width:830px){.management .split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:610px){.management section{padding:16px}.management .figures{grid-template-columns:repeat(2,minmax(0,1fr))}.management .figures div{padding:10px 12px}.management .choices{gap:7px}.management button{padding-inline:10px}.management .filters input:not([type=checkbox]){flex-basis:100%;width:100%}}

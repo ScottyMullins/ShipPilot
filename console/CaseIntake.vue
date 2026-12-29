@@ -174,20 +174,20 @@ async function submit(){
 </div>
 </template>
 <style scoped>
-.intake{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.intake{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .receipt,.warning{grid-column:1/-1}
 .line,.quota,.receipt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.receipt{padding:18px 20px;background:#e4f5ec;color:#07564e;border-left:4px solid #076b62;border-radius:6px}
-.quota{padding:18px 0;border-bottom:1px solid #d9e3e7}
-.quota strong{display:block;margin-top:2px;color:#06685f}
+.receipt{padding:12px 16px;background:var(--calm-bg);color:var(--calm);border-radius:6px}
+.quota{padding:14px 0;border-bottom:1px solid var(--edge)}
+.quota strong{display:block;margin-top:2px}
 .quota input{width:72px}
-.field,.quota label{display:grid;gap:5px;font-size:14px;color:#405d70}
-.field{margin-top:16px}
+.field,.quota label{display:grid;gap:5px;font-size:14px;color:var(--sub)}
+.field{margin-top:12px}
 .field select,.field input{width:100%}
-.commit,.seed,.switch{margin-top:20px}
+.commit,.seed,.switch{margin-top:14px}
 .commit{width:100%}
 .switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.switch [aria-pressed=true]{color:#065e56;font-weight:700;border-color:#076b62;background:#e5f4ed}
-.vacant{margin:22px 0 0;padding:22px;background:#f5f8f9;border-radius:8px}
+.switch [aria-pressed=true]{color:var(--teal);font-weight:700;border-color:var(--teal);background:var(--teal-bg)}
+.vacant{margin:14px 0 0;padding:14px 16px;background:var(--calm-bg);border-radius:6px}
 @media(max-width:790px){.intake{grid-template-columns:minmax(0,1fr);gap:14px}}
 </style>

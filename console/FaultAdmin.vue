@@ -156,7 +156,7 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
     <b class="tag amber">{{expired?'已过期':'待另一位管理员复核'}}</b>
    </div>
    <p><b>{{group(pending.components)}}</b></p>
-   <p>申请人 {{pending.actor}}　{{stamp(pending.at)}} 提交　{{stamp(pending.expires)}} 到期（北京时间）</p>
+   <p>申请人 {{pending.actor}}　{{`${stamp(pending.at)} 提交　${stamp(pending.expires)} 到期（北京时间）`}}</p>
    <p>申请原因　{{pending.reason}}</p>
    <p class="meta">申请编号 <code>{{pending.id}}</code></p>
    <div class="barline review">

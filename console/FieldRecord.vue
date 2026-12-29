@@ -274,28 +274,28 @@ const status = (value:Group|null) => value === null ? '未执行' : value.passed
 </template>
 
 <style scoped>
-.field-reader { min-width:0; overflow-wrap:anywhere; font-size:14px; color:#193849 }
-.heading,.buttons { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.field-reader { min-width:0; overflow-wrap:anywhere; font-size:14px; color:var(--ink) }
+.heading,.buttons { display:flex; align-items:center; gap:8px; flex-wrap:wrap;margin:0}
 .heading { justify-content:space-between }
-.heading span,.hint,dt { color:#536979; font-size:13px }
-.boundary { margin-top:10px; border-left:3px solid #c77424; background:#fff6e9; color:#784212; padding:8px 12px }
+.heading span,.hint,dt { color:var(--sub); font-size:13px }
+.boundary { margin-top:10px; background:var(--wait-bg); color:var(--wait); padding:8px 12px;border-radius:6px}
 .controls,.groups { display:grid; gap:14px; margin:14px 0 10px }
 .controls { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto; align-items:end }
 .controls label { display:grid; gap:5px; min-width:0; grid-template-columns:minmax(0,1fr) }
-.controls input { min-width:0; width:100%; min-height:42px; margin:0; padding:8px; border:1px solid #b6c8d0; border-radius:6px; font:inherit }
-.controls input[type=text] { font:14px Consolas,monospace }
-.controls input::file-selector-button { border:0; color:#075f57; background:#e8f5f2; padding:3px 6px; border-radius:4px }
-.buttons button { min-height:42px; font-size:14px }
-.result { margin-top:18px; border-top:1px solid #dce7eb; padding-top:14px }
-.success { color:#076b62 }
-.failure { color:#954309 }
+.controls input { min-width:0; width:100%; min-height:40px; margin:0; padding:8px; border:1px solid var(--control); border-radius:6px; font:inherit }
+.controls input[type=text] { font:14px var(--mono) }
+.controls input::file-selector-button { border:0; color:var(--teal); background:var(--calm-bg); padding:3px 6px; border-radius:4px }
+.buttons button { min-height:40px; font-size:14px }
+.result { margin-top:18px; border-top:1px solid var(--edge); padding-top:14px }
+.success { color:var(--teal) }
+.failure { color:var(--wait) }
 .result ul { padding-left:30px; margin-bottom:0 }
 .groups { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); font-variant-numeric:tabular-nums }
-article { min-width:0; background:#f3f7f7; border-radius:6px; padding:14px }
-h3 { font-size:15px; margin-bottom:8px }
+article { min-width:0; background:var(--calm-bg); border-radius:6px; padding:14px }
+h3 { font-size:16px; margin-bottom:8px }
 article p { margin-top:5px }
 dl,dd { margin:0 }
-dl div,.stream { border-top:1px solid #dbe5e7; padding-top:6px; margin-top:6px }
+dl div,.stream { border-top:1px solid var(--edge); padding-top:6px; margin-top:6px }
 dl div { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between }
 @media(max-width:850px) { .controls { grid-template-columns:minmax(0,1fr) } }
 </style>

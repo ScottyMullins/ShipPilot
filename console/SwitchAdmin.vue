@@ -166,7 +166,7 @@ onUnmounted(()=>{live=false})
    </div>
    <div v-if="pending" class="application" data-testid="switch-pending">
     <h3>{{pending.kind==='rollback'?'回滚申请':'切换申请'}}待复核</h3>
-    <p><b>{{pending.actor}}</b> 于 {{stamp(pending.at)}} 提交，{{stamp(pending.expires_at)}} 到期（北京时间）</p>
+    <p><b>{{pending.actor}}</b> {{`于 ${stamp(pending.at)} 提交，${stamp(pending.expires_at)} 到期（北京时间）`}}</p>
     <p>{{pending.reason}}</p>
     <p>暂缓接新单和非必要任务。若在途作业有变化，请取消后重新申请。</p>
    </div>
@@ -180,7 +180,7 @@ onUnmounted(()=>{live=false})
       <span :class="versions.some(h=>h.component===key&&h.ok)?'ok':'warn'">{{versions.some(h=>h.component===key&&h.ok)?'就绪':'待检查'}}</span>
      </div>
      <div v-if="pending||state.isolated" class="target">
-      <span class="mobile">目标 </span><b :class="{ok:pending&&pending.target[key]!==state.active[key]}">{{pending?.target[key]||'已锁定'}}</b>
+      <span class="mobile">目标 </span><b :class="{next:pending&&pending.target[key]!==state.active[key]}">{{pending?.target[key]||'已锁定'}}</b>
      </div>
      <div v-else class="target">
       <label :for="'version-'+key" class="mobile">目标 </label>
@@ -252,7 +252,7 @@ onUnmounted(()=>{live=false})
    <div class="controls">
     <p>{{paused?'当前限制':'暂停范围'}}　{{limits[selected]}}</p>
     <button :disabled="!selectable" :data-testid="paused?'switch-resume':'switch-pause'" @click="edit(paused?'resume':'pause')">
-     {{paused?'恢复':'暂停'}}{{labels[selected]}}
+     {{(paused?'恢复':'暂停')+labels[selected]}}
     </button>
    </div>
   </section>
@@ -264,7 +264,7 @@ onUnmounted(()=>{live=false})
    <ul v-if="forVersion&&formVersion" data-testid="switch-compare">
     <li v-for="key in components" :key="key">
      {{labels[key]}}　{{state.active[key]}}
-     <strong v-if="state.active[key]!==formVersion[key]" class="ok"> → {{formVersion[key]}}</strong>
+     <strong v-if="state.active[key]!==formVersion[key]" class="next"> → {{formVersion[key]}}</strong>
      <span v-else> 保持不变</span>
     </li>
    </ul>

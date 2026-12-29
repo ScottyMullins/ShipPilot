@@ -20,7 +20,7 @@ async function withdraw(){
 </script>
 <template>
 <section data-testid="comparison">
- <div class="line"><h2>03　商品外观对照</h2><small v-if="task">第 {{task.input_version}} 版 · {{label}}</small></div>
+ <div class="line"><h2>03　商品外观对照</h2><small v-if="task">{{`第 ${task.input_version} 版`}} · {{label}}</small></div>
  <p>原单与留样均为模拟参考图，拍摄时间按北京时间显示。分值按余弦换算到 0 至 1，只反映外观接近程度，无法证明是同一件商品。</p>
  <div v-if="task" class="actions"><button v-if="can('originals')&&can('risk')" @click="emit('original')">查看商品原图</button>
  <button v-if="task.attempts&&task.status!=='READY'" @click="emit('history')">查看分析记录</button>
@@ -62,8 +62,8 @@ async function withdraw(){
 section{overflow-wrap:anywhere}.line,.actions{flex-wrap:wrap}.actions,form,details,.frames,.metrics{margin-top:16px}.actions{align-items:center}
 summary{color:var(--teal)}
 .metrics,.frames{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
-article{padding:16px;background:#f4f7f8;border-radius:8px}
-b{font-size:26px;font-variant-numeric:tabular-nums}
+article{padding:16px;background:var(--calm-bg);border-radius:6px}
+b{font-size:24px;font-variant-numeric:tabular-nums}
 .frames{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
 .frames button{padding:6px;min-width:0}.frames p{font-size:12px;margin-top:2px}
 .frame{position:relative;margin-bottom:6px}.frame img{display:block;width:100%;border-radius:4px}.frame i{position:absolute;border:2px solid #1deec0;box-shadow:0 0 0 1px #1d5b4d}

@@ -25,7 +25,7 @@ const total=computed(()=>props.order.lines.reduce((n,l)=>n+l.quantity*l.grams,0)
 <article data-testid="trade-detail">
  <header><div><small>{{shop}} · {{stamp(order.ordered)}}</small>
   <h2 data-testid="trade-code">{{simulated?code(order.id):order.id}}</h2></div>
-  <strong class="state">{{simulated?labels[order.state]:'工位记录 · 只读'}}</strong>
+  <strong class="state" :class="{warn:simulated&&order.state==='WAIT'}">{{simulated?labels[order.state]:'工位记录 · 只读'}}</strong>
  </header>
  <template v-if="!simulated">
   <h3>包裹明细</h3>
@@ -63,7 +63,7 @@ const total=computed(()=>props.order.lines.reduce((n,l)=>n+l.quantity*l.grams,0)
    <button v-if="right('shipping')&&order.state==='SHIPPED'" class="primary" :disabled="disabled" data-testid="trade-sign" @click="act('sign')">模拟签收</button>
   </section>
   <section v-for="c in order.cases" :key="c.id" class="claim" data-testid="trade-case">
-   <header><h3>{{scenarios[c.scenario]}} · {{price(c.cents)|| (c.kind==='RETURN'?'退货退款':'仅退款')}}</h3><b>{{labels[c.state]}}</b></header>
+   <header><h3>{{scenarios[c.scenario]}} · {{price(c.cents)|| (c.kind==='RETURN'?'退货退款':'仅退款')}}</h3><b :class="{warn:c.state!=='REVIEWED'}">{{labels[c.state]}}</b></header>
    <small>{{code(c.id,'MA-')}} · {{stamp(c.opened)}} · {{c.agent}}</small>
    <p v-if="c.arrived">{{c.condition}} · 包装 {{c.wrap}} g · 夹杂物 {{c.other}} g<br>{{c.tracking}} · {{stamp(c.arrived)}} · {{c.receiver}}</p>
    <p v-else-if="c.kind==='REFUND'">仅退款申请，无实物退回。</p>

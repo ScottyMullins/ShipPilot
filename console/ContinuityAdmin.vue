@@ -190,7 +190,7 @@ onUnmounted(()=>{live=false})
    </section>
    <div class="review">
     <h3>独立复核</h3>
-    <p v-if="report.review" data-testid="continuity-reviewed"><b>{{report.review.actor}}</b> 于 {{stamp(report.review.at)}} 复核<br>{{report.review.reason}}</p>
+    <p v-if="report.review" data-testid="continuity-reviewed"><b>{{report.review.actor}}</b> {{`于 ${stamp(report.review.at)} 复核`}}<br>{{report.review.reason}}</p>
     <p v-else-if="report.stale">核查已失效，不能复核。</p>
     <p v-else-if="!chosen?.available">核验材料不完整，不能复核。</p>
     <p v-else-if="!authorized" data-testid="continuity-self">请另一名管理员核对本次结果并记录意见，复核后可下载签名报告。</p>

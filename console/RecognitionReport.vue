@@ -35,7 +35,7 @@ const stamp=computed(()=>q.value.started&&new Date(q.value.started).toLocaleStri
    </div>
    <p>每批 4 图，耗时中位数 {{seconds(q.p50_ms)}}，第 95 百分位 {{seconds(q.p95_ms)}}。推理等级回显 {{q.effort_echoed}} 次。</p>
    <p>清晰样本中有 {{q.abstained}} 张把握不足或被判不清。未返回的样本按未通过计。正常品须明确判为正常才计入通过。</p>
-   <p v-for="item in q.failures" :key="item.batch" role="alert">第 {{item.batch}} 批未通过，错误码 {{item.issue}}。请先核对调用记录，系统不会自动重发。</p>
+   <p v-for="item in q.failures" :key="item.batch" role="alert">{{`第 ${item.batch} 批未通过，错误码 ${item.issue}。请先核对调用记录，系统不会自动重发。`}}</p>
    <details v-if="q.mistakes?.length" data-testid="qa-errors">
     <summary>查看 {{q.mistakes.length}} 张待复核样本</summary>
     <p v-for="row in q.mistakes" :key="row.id">{{row.id}}　{{row.missing?'未收到有效结果':row.fields.map(k=>labels[k]).join('、')}}</p>
@@ -48,14 +48,14 @@ const stamp=computed(()=>q.value.started&&new Date(q.value.started).toLocaleStri
 <style scoped>
 .recognition{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .qa-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
-h3{margin:0;font-size:17px}b{font-size:14px;padding:4px 10px;background:#fff1dc;color:#83400b}
-.ok{background:#e2f4ec;color:#075f51}
-p,small{font-size:14px;color:#48636e;line-height:1.6;margin:7px 0}
+h3{margin:0;font-size:16px}b{font-size:14px;padding:4px 10px;background:var(--wait-bg);color:var(--wait)}
+.ok{background:var(--calm-bg);color:var(--calm)}
+p,small{font-size:14px;color:var(--sub);line-height:1.6;margin:7px 0}
 .qa-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin:16px 0}
-article{padding:10px 12px;border:1px solid #cededd;border-radius:5px;display:grid}
-article.miss{border-left:3px solid #b36911;background:#fff8ed}
-strong{font-size:19px}small{margin:0}
-summary{width:fit-content;cursor:pointer;color:#00695d;padding:7px 0}
-summary:focus-visible{outline:3px solid #104862}
-[role=alert]{color:#8a3d12}
+article{padding:10px 12px;border-radius:6px;display:grid;background:var(--calm-bg)}
+article.miss{background:var(--wait-bg)}
+strong{font-size:18px}small{margin:0}
+summary{width:fit-content;cursor:pointer;color:var(--teal);padding:7px 0}
+summary:focus-visible{outline:3px solid var(--focus)}
+[role=alert]{color:var(--wait)}
 </style>

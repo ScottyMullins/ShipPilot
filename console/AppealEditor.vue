@@ -133,18 +133,17 @@ function place(x: number, y: number) {
 </template>
 
 <style scoped>
-.editor{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);gap:25px;align-items:start}
+.editor{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);gap:20px;align-items:start}
 .editor>div{min-width:0}
-.intro{background:#eff5f4;padding:24px;border-radius:10px}
+.intro{background:var(--calm-bg);padding:14px 18px;border-radius:10px}
 .intro h2{margin-top:6px}
 ol{padding-left:21px;margin:18px 0 0}
-li{padding:8px 0;border-top:1px solid #d6e4e2}
-.weights{background:#eff5f4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 18px;gap:6px;border-radius:9px;font-size:14px;color:var(--sub)}
-.weights strong{display:block;font-size:20px;color:#17354a}
-.weights>div:last-child strong{color:var(--teal)}
+li{padding:8px 0;border-top:1px solid var(--edge)}
+.weights{background:var(--calm-bg);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 18px;gap:6px;border-radius:10px;font-size:14px;color:var(--sub)}
+.weights strong{display:block;font-size:18px;color:var(--ink)}
 .views,.coords{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-.appeal .views button{padding:6px 9px;min-height:38px;font-size:14px}
-.views [aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#eaf5f2}
+.appeal .views button{padding:6px 9px;min-height:40px;font-size:14px}
+.views [aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
 fieldset{min-width:0;margin:14px 0 0;padding:0;border:none}
 legend{padding:0;font-weight:600}
 fieldset label{display:grid;grid-template-columns:82px minmax(0,1fr);margin-top:8px}
@@ -157,7 +156,7 @@ fieldset .compact{display:flex;margin-left:0}
   .intro{padding:14px}
   .intro li{font-size:14px}
   .weights{font-size:12px;padding:9px}
-  .weights strong{font-size:15px}
+  .weights strong{font-size:14px}
   .appeal .views button{padding:5px 7px;font-size:13px}
   fieldset label{grid-template-columns:60px minmax(0,1fr)}
 }

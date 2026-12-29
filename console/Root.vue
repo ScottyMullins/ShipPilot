@@ -180,7 +180,7 @@ onUnmounted(()=>{
 .person{overflow-wrap:anywhere}
 @media(max-width:800px){.account-shell .roles button{font-size:13px;white-space:nowrap;padding:6px 4px}.account-shell .roles svg{display:none}.account-shell .roles{grid-template-columns:repeat(4,minmax(0,1fr))}.account-shell .roles button:only-child{grid-column:1/-1;padding-block:10px}}
 @media(max-width:940px){.account-shell .roles.withChecks{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media(max-width:460px){.account-shell .roles.withChecks{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px}.account-shell .roles.withChecks button{font-size:14px;min-height:39px}}
+@media(max-width:460px){.account-shell .roles.withChecks{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px}.account-shell .roles.withChecks button{font-size:14px;min-height:40px}}
 @media(max-width:940px){.account-shell .roles.withSwitch{grid-template-columns:repeat(7,minmax(0,1fr))}.account-shell .roles.withSwitch button{min-height:40px}}
 @media(max-width:600px){
  .account-shell .roles.withSwitch{grid-template-columns:repeat(12,minmax(0,1fr));row-gap:2px}

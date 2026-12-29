@@ -62,6 +62,9 @@ function jump(d:Desk,p:string,id?:string){
  visitId.value++
  go(d,p,id)
 }
+// The tip opens over the page, so it closes as soon as the person moves on.
+function closeTip(e:Event){(e.currentTarget as HTMLDetailsElement).open=false}
+function leaveTip(e:FocusEvent){if(document.hasFocus()&&!(e.currentTarget as Node).contains(e.relatedTarget as Node|null))closeTip(e)}
 async function update(){
  const n=++serial
  if(!can(desk.value)||opened.value)return
@@ -138,20 +141,24 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
       </button>
     </div>
     <main class="work-main">
+      <div class="top">
       <div class="mast">
         <h1>{{current.name}}</h1>
         <span class="person"><i aria-hidden="true"></i>{{principal?.display||current.user}}<code v-if="desk==='shipping'||desk==='returns'">{{current.actor}}</code></span>
+        <details v-if="can(desk)" :key="desk+panel" class="shift-tip" data-testid="wh-help" @keydown.esc="closeTip" @focusout="leaveTip">
+          <summary>{{current.short}}岗操作提示</summary>
+          <div class="tip-text" tabindex="-1">
+            <p v-if="panel==='orders'">模拟经营与原有工位记录分开显示。发货前核对明细和批次，退货时从毛重中扣除包装及夹杂物。发现异常请交人工核查。</p>
+            <p v-else-if="panel==='chain'">只使用隔离编号。交班前逐单核对工位、拍摄内容和回执。待传原片要留在采集机上，异常包裹单独暂存。</p>
+            <p v-else>{{tips[desk]}}</p>
+            <p>交接单只转交核对任务。未收到回执时先查原单，再决定是否补办。</p>
+          </div>
+        </details>
       </div>
       <nav class="panels" aria-label="工作内容">
         <button v-for="(label,k) in available(desk)" :key="k" :data-panel="k" :aria-current="panel===k?'page':undefined" @click="change(String(k))">{{label}}</button>
       </nav>
-      <details v-if="can(desk)" :key="desk" class="shift-tip" data-testid="wh-help">
-        <summary>{{current.short}} 岗操作提示</summary>
-        <p v-if="panel==='orders'">模拟经营与原有工位记录分开显示。发货前核对明细和批次，退货时从毛重中扣除包装及夹杂物。发现异常请交人工核查。</p>
-        <p v-else-if="panel==='chain'">只使用隔离编号。交班前逐单核对工位、拍摄内容和回执。待传原片要留在采集机上，异常包裹单独暂存。</p>
-        <p v-else>{{tips[desk]}}</p>
-        <p>交接单只转交核对任务。未收到回执时先查原单，再决定是否补办。</p>
-      </details>
+      </div>
       <p v-if="offline" role="alert" class="warning" data-testid="wh-offline">浏览器报告网络已断开。请核对待传与签收记录，保留原件。</p>
       <p v-if="connection"  role="alert" class="warning">{{connection}}</p>
       <FaultNotice v-if="secure&&lab.faults&&(can('service')||can('risk')||can('approve'))&&(desk==='service'||desk==='risk')" :desk="desk" :panel="panel"/>
@@ -204,6 +211,14 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
  .trade-open .panels button{white-space:nowrap;flex:none;font-size:13px;padding:5px 0}
  .trade-open .mast{padding-bottom:2px}
 }
-.shift-tip{font-size:14px;color:#38575d;margin:8px 0}.shift-tip summary{cursor:pointer;font-weight:600;width:fit-content;padding:6px 0}
-.shift-tip[open]{background:#edf6f4;border-left:3px solid #22816d;padding:8px 14px;line-height:1.65}.shift-tip p{margin:2px 0}
+.top{position:relative}
+.shift-tip{border:0;padding:0;font-size:13px}
+.shift-tip summary{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;color:var(--teal);font-weight:600;list-style:none}
+.shift-tip summary::-webkit-details-marker{display:none}
+.shift-tip summary::before{content:"?";display:grid;place-items:center;width:18px;height:18px;border:1.5px solid;border-radius:50%;font-size:12px;line-height:1}
+.shift-tip summary:hover,.shift-tip[open] summary{background:var(--teal-bg)}
+.tip-text{position:absolute;z-index:5;top:calc(100% + 4px);left:0;width:min(640px,100%);padding:12px 16px;background:white;border:1px solid var(--control);border-radius:10px;box-shadow:0 8px 24px #122f3b26}
+.tip-text:focus{outline:none}
+@media(max-width:560px){.shift-tip summary{gap:0;padding:4px;font-size:0}}
+.tip-text p{margin:0}.tip-text p+p{margin-top:6px}
 </style>

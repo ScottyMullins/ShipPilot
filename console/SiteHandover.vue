@@ -26,7 +26,7 @@ async function stop(){
 onMounted(read)
 </script>
 <template>
-<section data-testid="iam-handover">
+<section class="handover" data-testid="iam-handover">
  <div class="spread"><h2>异常交接 · {{station}}</h2><button :disabled="busy" @click="read">核对工位</button></div>
  <p v-if="error" role="alert" class="warning">{{error}}</p>
  <template v-if="view">
@@ -37,8 +37,12 @@ onMounted(read)
     <p class="warning">仅用于原操作员无法继续时。中止会保留原记录并撤销等待队列。请先隔离实物，核对后由新操作员重新扫码。</p>
     <label>异常交接原因<textarea maxlength="300" v-model="reason"/></label>
     <label><input type="checkbox" v-model="confirm"> 已核对实物及待处理记录</label>
-    <button class="amber" :disabled="busy||!confirm||reason.trim().length<4" @click="stop">{{view.active?'中止录像并清空等待队列':'清空等待队列'}}</button>
+    <button class="danger" :disabled="busy||!confirm||reason.trim().length<4" @click="stop">{{view.active?'中止录像并清空等待队列':'清空等待队列'}}</button>
   </template>
  </template>
 </section>
 </template>
+<style scoped>
+#app .handover{padding:0 0 14px;margin-bottom:14px;border-bottom:1px solid var(--edge);border-radius:0}
+.spread{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
+</style>

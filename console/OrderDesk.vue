@@ -127,10 +127,10 @@ onMounted(()=>refresh())
    <div v-if="simulated" class="trade-meta" data-testid="trade-count">
     <b>{{summary.orders.toLocaleString('zh-CN')}} 笔订单</b>
     <span>{{summary.cases.toLocaleString('zh-CN')}} 笔售后</span>
-    <button class="plain" :disabled="busy" @click="filters={...empty(),state:'PENDING'};query(1,true)">{{summary.pending.toLocaleString('zh-CN')}} 笔待处理</button>
+    <button class="plain" :class="{due:summary.pending}" :disabled="busy" @click="filters={...empty(),state:'PENDING'};query(1,true)">{{summary.pending.toLocaleString('zh-CN')}} 笔待处理</button>
     <details><summary>经营概况</summary>
      <p>截至 {{summary.end_day}} 的 180 天历史，种子 {{summary.seed}}。后续手动单独立追加。包含 {{summary.skus.length}} 个 SKU、{{summary.buyers}} 名客户、{{summary.staff}} 名模拟员工。</p>
-     <div v-for="s in summary.shops" :key="s.id">{{s.name}}　{{s.orders.toLocaleString('zh-CN')}} 单　{{price(s.cents)}}</div>
+     <div v-for="s in summary.shops" :key="s.id">{{s.name}}　{{`${s.orders.toLocaleString('zh-CN')} 单`}}　{{price(s.cents)}}</div>
      <details v-if="summary.audit"><summary>最近操作</summary>
       <p v-for="(ev,i) in summary.audit" :key="i">{{stamp(ev.stamp)}}　{{ev.actor}}　{{labels[ev.action]}} {{ev.oid?code(ev.oid):''}}</p>
      </details>
@@ -154,7 +154,7 @@ onMounted(()=>refresh())
    <div v-if="list" class="trade-split" :class="{opened:open&&selected}">
     <div class="register">
      <div class="pager">
-      <b data-testid="trade-total">{{list.total.toLocaleString('zh-CN')}} 笔</b>
+      <b data-testid="trade-total">{{`${list.total.toLocaleString('zh-CN')} 笔`}}</b>
       <span v-if="pages">{{list.page}} / {{pages}}</span>
       <button :disabled="busy||list.page===1" @click="query(list.page-1)" data-testid="trade-prev">上一页</button>
       <button :disabled="busy||list.page>=pages" @click="query(list.page+1)" data-testid="trade-next">下一页</button>
@@ -162,7 +162,7 @@ onMounted(()=>refresh())
      <div class="entries" data-testid="trade-list">
       <p v-if="!list.total" class="empty">{{simulated?'没有符合条件的订单。请检查筛选条件或编号。':'没有匹配的工位记录。'}} </p>
       <button v-for="row in list.items" :key="row.id" :aria-pressed="row.id===selected?.id" :disabled="busy" class="entry" @click="select(row.id)">
-       <span><b>{{simulated?code(row.id):row.id}}</b><strong v-if="simulated" :class="{warn:!!row.reason}">{{scenarios[row.reason||'']||labels[row.state]}}</strong></span>
+       <span><b>{{simulated?code(row.id):row.id}}</b><strong v-if="simulated" :class="{warn:!!row.reason||row.state==='WAIT'}">{{scenarios[row.reason||'']||labels[row.state]}}</strong></span>
        <span v-if="simulated">{{row.product}} · 共 {{row.units}} 件 <b v-if="money()">{{price(row.cents)}}</b></span>
        <span><small>{{simulated?shopName(row.shop):'工位订单'}}</small> <small>{{stamp(row.ordered)}}</small></span>
       </button>

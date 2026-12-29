@@ -146,11 +146,11 @@ onMounted(()=>refresh())
             <p v-else-if="!info.online">云端识别尚未启用。</p>
             <button v-else-if="info.manager&&!['DONE','RUNNING'].includes(item.result?.status)" :disabled="busy" @click="confirm='evaluate'">送云端评估</button>
           </template>
-          <button v-if="info.manager&&item.image" :disabled="busy" @click="confirm='withdraw'">撤回样本</button>
+          <button v-if="info.manager&&item.image" class="danger" :disabled="busy" @click="confirm='withdraw'">撤回样本</button>
           <div v-if="confirm" class="note">
             <p>{{confirm==='withdraw'?'确认撤回图片和标注？已发送的云端请求无法撤销，历史备份按保留策略处理。':'仅发送上方脱敏图至 6.3 Astra，使用极高推理，计入调用额度并可能产生费用。'}}</p>
             <button :disabled="busy" @click="confirm=''">取消</button>
-            <button class="accent" :disabled="busy" @click="act(confirm,confirm==='evaluate'?{confirm:true,fingerprint:item.fingerprint}:{confirm:true})">{{confirm==='evaluate'?'确认发送':'确认撤回'}}</button>
+            <button :class="confirm==='withdraw'?'danger':'accent'" :disabled="busy" @click="act(confirm,confirm==='evaluate'?{confirm:true,fingerprint:item.fingerprint}:{confirm:true})">{{confirm==='evaluate'?'确认发送':'确认撤回'}}</button>
           </div>
           <details><summary>操作记录（{{item.history.length}}）</summary>
             <p v-for="h in item.history" :key="h.seq">{{new Date(h.stamp).toLocaleString()}} · {{h.actor}} · {{verbs[h.action]||h.action}}</p>
@@ -163,9 +163,9 @@ onMounted(()=>refresh())
 </section>
 </template>
 <style scoped>
-.samples{min-width:0;color:#203c46;overflow-wrap:anywhere;line-height:1.55;font-size:14px;container-type:inline-size}
+.samples{min-width:0;color:var(--ink);overflow-wrap:anywhere;line-height:1.55;font-size:14px;container-type:inline-size}
 .samples :deep(*){box-sizing:border-box;min-width:0}
-h2,h3,p{margin:0 0 8px}h2{font-size:21px}h3{font-size:17px}
+h2,h3,p{margin:0 0 8px}h2{font-size:18px}h3{font-size:16px}
 .samples .sample-title,.samples .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-start;padding:0;background:transparent;border:none;min-height:0}
 .samples .sample-title{justify-content:space-between}
 .samples .filters .accent{margin-left:auto}
@@ -176,19 +176,21 @@ h2,h3,p{margin:0 0 8px}h2{font-size:21px}h3{font-size:17px}
 .samples .grid select,.samples .grid input{margin-top:4px;font-weight:400}
 .samples .grid{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
 .filters{margin:16px 0}.metrics,.layout,.grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0}
-.layout{grid-template-columns:minmax(282px,32%) minmax(0,1fr);align-items:start}
-.metrics>div,.queue,article{border:1px solid #d9e5e8;border-radius:12px;padding:14px;background:white}
+.layout{grid-template-columns:minmax(282px,32%) minmax(0,1fr);align-items:start;gap:14px;padding-bottom:0}
+.metrics>div,.queue,article{padding:0}
+.metrics>div{padding:10px 14px;background:var(--calm-bg);border-radius:6px}
+.queue{padding-right:14px;border-right:1px solid var(--edge)}
 .metrics p{margin:4px 0 0}.metrics strong{font-size:16px}
-.note{padding:12px;background:#ebf6f4;border-radius:8px;margin:10px 0}
-small,p{color:#526771}small{font-size:13px}[role=alert],.wrong{color:#aa3b1d;font-weight:600}
-.samples :deep(button),.samples :deep(select),.samples :deep(input:not([type=checkbox],[type=radio])){max-width:100%;min-height:37px;border:1px solid #bcced3;border-radius:7px;padding:7px 10px;color:#21404a;background:white;font:inherit;white-space:normal}
-.samples :deep(button){cursor:pointer}.samples :deep(button:disabled){opacity:.54;cursor:default}
-.samples :deep(button.accent),.samples :deep(button.primary),.samples .sample-title button[aria-pressed=true]{background:#106459;border-color:#106459;color:white}
+.note{padding:12px;background:var(--calm-bg);border-radius:6px;margin:10px 0}
+small,p{color:var(--sub)}small{font-size:13px}[role=alert],.wrong{color:var(--wait);font-weight:600}
+.samples :deep(button),.samples :deep(select),.samples :deep(input:not([type=checkbox],[type=radio])){max-width:100%;min-height:40px;border:1px solid var(--control);border-radius:6px;padding:7px 12px;color:var(--ink);background:white;font:inherit;white-space:normal}
+.samples :deep(button){cursor:pointer}.samples :deep(button:disabled){cursor:default}
+.samples :deep(button.accent),.samples :deep(button.primary),.samples .sample-title button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
 .rows{display:grid;gap:6px;margin-top:10px;max-height:530px;overflow:auto}
-.rows button{text-align:left;width:100%}.rows button[aria-pressed=true]{background:#e6f6f3;border-color:#006960}
-article img{width:100%;max-height:360px;object-fit:contain;background:#f1f4f6;border-radius:8px;margin:4px 0 14px}
+.rows button{text-align:left;width:100%}.rows button[aria-pressed=true]{background:var(--teal-bg);border-color:var(--teal)}
+article img{width:100%;max-height:360px;object-fit:contain;background:var(--calm-bg);border-radius:6px;margin:4px 0 14px}
 article button{margin:5px 5px 5px 0}.grid select,.grid input{display:block;width:100%}
 summary{margin-top:12px;cursor:pointer}
 @container(max-width:720px){.layout{grid-template-columns:1fr}.rows{max-height:215px}}
-@container(max-width:500px){.metrics,.grid{grid-template-columns:1fr}.queue,article{padding:10px}}
+@container(max-width:500px){.metrics,.grid{grid-template-columns:1fr}.queue,article{padding:0;border:0}}
 </style>

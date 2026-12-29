@@ -29,7 +29,7 @@ function first(seconds: number | null) {
     <details data-testid="endurance-model-details">
       <summary>查看离线班次与复网积压变化</summary>
       <div v-for="row in model.shifts" :key="row.number" class="entry">
-        <b>第 {{ row.number }} 班</b>　开单 {{ row.opened }}　拒单 {{ row.rejected }}　班末待核验 {{ row.waiting }} 单
+        <b>{{ `第 ${row.number} 班` }}</b>　开单 {{ row.opened }}　拒单 {{ row.rejected }}　班末待核验 {{ row.waiting }} 单
       </div>
       <p>复网段持续 {{ duration(model.recovery_seconds) }}，中途断连 {{ model.disconnects }} 次，断点续传 {{ model.resumes }} 次。</p>
       <EnduranceWindows :rows="model.windows" :initial="model.outage_bytes" />

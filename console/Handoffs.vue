@@ -84,14 +84,14 @@ onUnmounted(()=>live=false)
  <template v-if="data">
   <p class="empty" v-if="!data.items.length">{{appliedTerm?'未找到符合筛选条件的交接记录。':box==='incoming'?'当前没有待接收的交接单。':'本页没有交接记录。'}}</p>
   <article v-for="s in data.items" :key="s.id" class="slip" :data-slip="s.ref">
-    <div class="line"><b>{{s.topic}}</b><small>{{s.state==='OUTDATED'?'已过期':s.received?'已接收':'待接收'}}</small></div>
+    <div class="line"><b>{{s.topic}}</b><small :class="{due:s.state!=='OUTDATED'&&!s.received}">{{s.state==='OUTDATED'?'已过期':s.received?'已接收':'待接收'}}</small></div>
     <code>{{s.ref}} · v{{s.revision}}</code>
     <p>{{desks[s.sender].short}} → {{desks[s.target].short}}　{{format.format(new Date(s.sent))}} 发出</p>
     <p v-if="s.received">{{format.format(new Date(s.received))}} {{s.state==='OUTDATED'?'核对时已过期':'接收'}}</p>
     <button v-if="box==='incoming'" class="solid" data-testid="wb-receive" :disabled="busy||!!retry" @click="job({action:'RECEIVE',id:s.id},s.ref)">确认接收</button>
     <button v-if="box==='history' && s.state==='RECEIVED'" :disabled="busy" data-testid="wb-visit" @click="visit(s)">{{desk==='manage'?'前往运营总览':s.kind==='ORDER'?'前往售后受理':'查看原单'}}</button>
   </article>
-  <div class="links" v-if="page||data.more"><button :disabled="!page||busy" @click="page--;job()">上一页</button><span>第 {{page+1}} 页</span><button :disabled="!data.more||busy" @click="page++;job()">下一页</button></div>
+  <div class="links" v-if="page||data.more"><button :disabled="!page||busy" @click="page--;job()">上一页</button><span>{{`第 ${page+1} 页`}}</span><button :disabled="!data.more||busy" @click="page++;job()">下一页</button></div>
   <h3>发起交接</h3>
   <form @submit.prevent="offset=0;applied=query.trim();job()"><input v-model="query" aria-label="交接单号检索" :placeholder="desk==='shipping'?'搜索订单号':'搜索未关闭的售后单号'" maxlength="160"><button :disabled="busy">查找</button></form>
   <p v-if="!data.subjects.length">{{applied?'本页未找到匹配的单据。':desk==='shipping'?'导入订单后可转交核对。':'售后受理后可转交在办案件。'}}</p>
@@ -107,17 +107,18 @@ onUnmounted(()=>live=false)
 </div>
 </template>
 <style scoped>
-.handoffs{overflow-wrap:anywhere}.handoffs input{min-width:0;flex:1 1 155px}.warning button{color:#15484b}
+.handoffs{overflow-wrap:anywhere}.handoffs input{min-width:0;flex:1 1 155px}.warning button{color:var(--teal)}
 .links,form{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:15px 0}
 .handoffs button{font-size:14px;padding:8px 10px}
-.links button{border:0;color:#516875}.links button[aria-pressed=true]{background:#def1ed;color:var(--teal);font-weight:650}
+.links button{border:0;color:var(--sub)}.links button[aria-pressed=true]{background:var(--teal-bg);color:var(--teal);font-weight:650}
 .links button:last-child{margin-left:auto}
 .empty{padding:18px 0;border-block:1px solid var(--edge)}
-.slip{border-left:3px solid #238476;padding:12px 14px;background:#f4f8f8;margin-bottom:12px}
+.slip small.due{color:var(--wait)}
+.slip{padding:12px 14px;background:var(--calm-bg);margin-bottom:12px;border-radius:6px}
 .slip p{margin:2px 0}.slip button{margin-top:7px}
 .subject{margin-bottom:8px}
 .subject .line{width:100%;flex-wrap:wrap}
 .subject span,.targets button{color:var(--teal);font-weight:600}
-.targets{padding:6px;display:grid;gap:3px;background:#f4f8f8}
-.targets button{border:0;text-align:left;background:transparent}.targets button:hover{background:#e4efef}
+.targets{padding:6px;display:grid;gap:3px;background:var(--calm-bg)}
+.targets button{border:0;text-align:left;background:transparent}.targets button:hover{background:var(--teal-bg)}
 </style>
