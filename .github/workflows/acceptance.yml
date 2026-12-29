@@ -137,3 +137,6 @@ jobs:
         if: failure()
         run: |
           sudo journalctl -u shippilot --no-pager -o cat | grep -E '(^[A-Za-z.]+(Error|Exception):|^  File |Failed at step|status=|credential)' | sed -E 's#(password|token|secret|Bearer).*#[redacted]#ig' | tail -32 || true
+          # A refused reload looks like a network error from outside. Only the web server's own log says why.
+          sudo tail -n 12 /var/log/nginx/error.log | sed -E 's#(password|token|secret|Bearer).*#[redacted]#ig' || true
+          sudo ss -ltnp '( sport = :80 or sport = :443 )' || true
