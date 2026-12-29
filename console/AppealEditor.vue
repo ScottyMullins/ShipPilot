@@ -141,7 +141,6 @@ ol{padding-left:21px;margin:18px 0 0}
 li{padding:8px 0;border-top:1px solid #d6e4e2}
 .weights{background:#eff5f4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 18px;gap:6px;border-radius:9px;font-size:14px;color:var(--sub)}
 .weights strong{display:block;font-size:20px;color:#17354a}
-.weights>div:last-child strong{color:var(--teal)}
 .views,.coords{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
 .appeal .views button{padding:6px 9px;min-height:38px;font-size:14px}
 .views [aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#eaf5f2}

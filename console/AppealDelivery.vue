@@ -68,7 +68,7 @@ function ack() {
       </div>
       <div v-else-if="record.status === 'CORRECTION'" class="step">
         <p class="bad">已停用原授权。通知模拟接收方撤回旧版后，须重新生成并审批补正材料。</p>
-        <button v-if="can('appeal')" data-testid="appeal-correct" class="solid" :disabled="busy" @click="emit('act', 'CORRECT')">确认撤回并补正</button>
+        <button v-if="can('appeal')" data-testid="appeal-correct" class="danger" :disabled="busy" @click="emit('act', 'CORRECT')">确认撤回并补正</button>
       </div>
       <div v-else-if="!record.preview" class="step">
         <button :disabled="busy" @click="emit('edit')">去生成申诉材料</button>
@@ -81,12 +81,12 @@ function ack() {
         <button data-testid="appeal-receipt" :disabled="busy || record.receipt.fingerprint !== record.receiver_fingerprint" @click="ack">保存回执</button>
       </div>
       <div v-if="can('appeal')&&['PENDING', 'APPROVED', 'SUBMITTED'].includes(record.status)" class="revoke">
-        <button v-if="!confirm" :disabled="busy" data-testid="appeal-revoke" @click="confirm = 'REVOKE'">{{ commands.REVOKE }}</button>
+        <button v-if="!confirm" class="danger" :disabled="busy" data-testid="appeal-revoke" @click="confirm = 'REVOKE'">{{ commands.REVOKE }}</button>
         <div v-else class="warning" @keydown.esc="confirm = ''">
           确认撤销当前授权？旧下载凭证将失效，已下载文件无法远程收回。{{ record.receipt ? '已签收的材料还需补正。' : '' }}
           <div class="buttons">
             <button data-testid="appeal-keep" :disabled="busy" @click="confirm = ''">取消</button>
-            <button data-testid="appeal-confirm" class="bad" :disabled="busy" @click="emit('act', 'REVOKE')">确认撤销</button>
+            <button data-testid="appeal-confirm" class="danger" :disabled="busy" @click="emit('act', 'REVOKE')">确认撤销</button>
           </div>
         </div>
       </div>

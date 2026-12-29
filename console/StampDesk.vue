@@ -151,14 +151,14 @@ onUnmounted(()=>{live=false;clearTimeout(timer)})
 .times div{display:grid;align-content:start;gap:4px;min-width:0;background:#f1f6f7;padding:13px;border-radius:8px}
 .times span,.stamps dt{color:#516573;font-size:13px}
 .times strong{font-size:16px;font-variant-numeric:tabular-nums}
-.stamps .ok{color:var(--teal)}
-.stamps .amber{color:#95421c}
+.stamps .ok{color:var(--calm)}
+.stamps .amber{color:var(--wait)}
 .stamps dl{display:grid;grid-template-columns:7em minmax(0,1fr);gap:7px;margin:10px 0}
 .stamps dd{margin:0}
 .stamps code{font-size:13px;overflow-wrap:anywhere}
 .stamps label{gap:8px;line-height:1.6}
 .stamps input[type=checkbox]{margin:0;flex:none}
-.stamps .confirm{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:14px 18px;border-left:4px solid var(--teal);border-radius:7px;background:#eff8f6}
+.stamps .confirm{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:14px 18px;border-left:4px solid var(--calm-edge);border-radius:7px;background:var(--calm-bg)}
 .stamps .confirm p,.stamps .confirm .tools{margin:0}
 .stamps details{border:0;border-top:1px solid #dbe4e6;padding:12px 0 0}
 .stamps summary{color:var(--teal)}

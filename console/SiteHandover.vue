@@ -37,7 +37,7 @@ onMounted(read)
     <p class="warning">仅用于原操作员无法继续时。中止会保留原记录并撤销等待队列。请先隔离实物，核对后由新操作员重新扫码。</p>
     <label>异常交接原因<textarea maxlength="300" v-model="reason"/></label>
     <label><input type="checkbox" v-model="confirm"> 已核对实物及待处理记录</label>
-    <button class="amber" :disabled="busy||!confirm||reason.trim().length<4" @click="stop">{{view.active?'中止录像并清空等待队列':'清空等待队列'}}</button>
+    <button class="danger" :disabled="busy||!confirm||reason.trim().length<4" @click="stop">{{view.active?'中止录像并清空等待队列':'清空等待队列'}}</button>
   </template>
  </template>
 </section>

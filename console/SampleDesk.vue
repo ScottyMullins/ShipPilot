@@ -146,11 +146,11 @@ onMounted(()=>refresh())
             <p v-else-if="!info.online">云端识别尚未启用。</p>
             <button v-else-if="info.manager&&!['DONE','RUNNING'].includes(item.result?.status)" :disabled="busy" @click="confirm='evaluate'">送云端评估</button>
           </template>
-          <button v-if="info.manager&&item.image" :disabled="busy" @click="confirm='withdraw'">撤回样本</button>
+          <button v-if="info.manager&&item.image" class="danger" :disabled="busy" @click="confirm='withdraw'">撤回样本</button>
           <div v-if="confirm" class="note">
             <p>{{confirm==='withdraw'?'确认撤回图片和标注？已发送的云端请求无法撤销，历史备份按保留策略处理。':'仅发送上方脱敏图至 6.3 Astra，使用极高推理，计入调用额度并可能产生费用。'}}</p>
             <button :disabled="busy" @click="confirm=''">取消</button>
-            <button class="accent" :disabled="busy" @click="act(confirm,confirm==='evaluate'?{confirm:true,fingerprint:item.fingerprint}:{confirm:true})">{{confirm==='evaluate'?'确认发送':'确认撤回'}}</button>
+            <button :class="confirm==='withdraw'?'danger':'accent'" :disabled="busy" @click="act(confirm,confirm==='evaluate'?{confirm:true,fingerprint:item.fingerprint}:{confirm:true})">{{confirm==='evaluate'?'确认发送':'确认撤回'}}</button>
           </div>
           <details><summary>操作记录（{{item.history.length}}）</summary>
             <p v-for="h in item.history" :key="h.seq">{{new Date(h.stamp).toLocaleString()}} · {{h.actor}} · {{verbs[h.action]||h.action}}</p>
@@ -179,8 +179,8 @@ h2,h3,p{margin:0 0 8px}h2{font-size:21px}h3{font-size:17px}
 .layout{grid-template-columns:minmax(282px,32%) minmax(0,1fr);align-items:start}
 .metrics>div,.queue,article{border:1px solid #d9e5e8;border-radius:12px;padding:14px;background:white}
 .metrics p{margin:4px 0 0}.metrics strong{font-size:16px}
-.note{padding:12px;background:#ebf6f4;border-radius:8px;margin:10px 0}
-small,p{color:#526771}small{font-size:13px}[role=alert],.wrong{color:#aa3b1d;font-weight:600}
+.note{padding:12px;background:var(--calm-bg);border-radius:8px;margin:10px 0}
+small,p{color:#526771}small{font-size:13px}[role=alert],.wrong{color:var(--wait);font-weight:600}
 .samples :deep(button),.samples :deep(select),.samples :deep(input:not([type=checkbox],[type=radio])){max-width:100%;min-height:37px;border:1px solid #bcced3;border-radius:7px;padding:7px 10px;color:#21404a;background:white;font:inherit;white-space:normal}
 .samples :deep(button){cursor:pointer}.samples :deep(button:disabled){opacity:.54;cursor:default}
 .samples :deep(button.accent),.samples :deep(button.primary),.samples .sample-title button[aria-pressed=true]{background:#106459;border-color:#106459;color:white}

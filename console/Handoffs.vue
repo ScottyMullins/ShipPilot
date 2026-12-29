@@ -84,7 +84,7 @@ onUnmounted(()=>live=false)
  <template v-if="data">
   <p class="empty" v-if="!data.items.length">{{appliedTerm?'未找到符合筛选条件的交接记录。':box==='incoming'?'当前没有待接收的交接单。':'本页没有交接记录。'}}</p>
   <article v-for="s in data.items" :key="s.id" class="slip" :data-slip="s.ref">
-    <div class="line"><b>{{s.topic}}</b><small>{{s.state==='OUTDATED'?'已过期':s.received?'已接收':'待接收'}}</small></div>
+    <div class="line"><b>{{s.topic}}</b><small :class="{due:s.state!=='OUTDATED'&&!s.received}">{{s.state==='OUTDATED'?'已过期':s.received?'已接收':'待接收'}}</small></div>
     <code>{{s.ref}} · v{{s.revision}}</code>
     <p>{{desks[s.sender].short}} → {{desks[s.target].short}}　{{format.format(new Date(s.sent))}} 发出</p>
     <p v-if="s.received">{{format.format(new Date(s.received))}} {{s.state==='OUTDATED'?'核对时已过期':'接收'}}</p>
@@ -113,7 +113,8 @@ onUnmounted(()=>live=false)
 .links button{border:0;color:#516875}.links button[aria-pressed=true]{background:#def1ed;color:var(--teal);font-weight:650}
 .links button:last-child{margin-left:auto}
 .empty{padding:18px 0;border-block:1px solid var(--edge)}
-.slip{border-left:3px solid #238476;padding:12px 14px;background:#f4f8f8;margin-bottom:12px}
+.slip small.due{color:var(--wait)}
+.slip{border-left:3px solid var(--calm-edge);padding:12px 14px;background:var(--calm-bg);margin-bottom:12px}
 .slip p{margin:2px 0}.slip button{margin-top:7px}
 .subject{margin-bottom:8px}
 .subject .line{width:100%;flex-wrap:wrap}

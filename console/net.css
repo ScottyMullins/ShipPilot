@@ -1,5 +1,5 @@
-.net-health { display:grid; grid-template-columns:auto repeat(3,1fr); align-items:center; gap:10px 20px; padding:12px 16px; background:#f2f8f7; border:1px solid #d5e9e4; border-radius:8px; margin-bottom:12px; color:#175952; font-size:13px }
-.net-health.paused { background:#fff8ea; border-color:#ebd6aa; color:#7c480b }
+.net-health { display:grid; grid-template-columns:auto repeat(3,1fr); align-items:center; gap:10px 20px; padding:12px 16px; background:var(--calm-bg); border:1px solid var(--calm-edge); border-radius:8px; margin-bottom:12px; color:var(--calm); font-size:13px }
+.net-health.paused { background:var(--wait-bg); border-color:var(--wait-edge); color:var(--wait) }
 .net-health strong { display:flex; align-items:center; gap:8px }
 .net-health i { width:8px; height:8px; border-radius:50%; background:currentColor }
 .net-health b { display:block; color:#163644; margin-top:3px; font-weight:600 }
@@ -50,9 +50,9 @@
   box-shadow:inset 0 0 0 1px var(--teal);
   border-color:var(--teal);
 }
-.net-status { display:flex; align-items:center; gap:7px; color:var(--teal); font-weight:650; font-size:15px }
+.net-status { display:flex; align-items:center; gap:7px; color:var(--calm); font-weight:650; font-size:15px }
 .net-status i { width:8px; height:8px; background:currentColor; border-radius:50%; flex:none }
-.net-warn, .netdesk p.net-warn { color:#97400b }
+.net-warn, .netdesk p.net-warn { color:var(--wait) }
 .net-muted { color:#546977 }
 .net-current {
   display:grid;
@@ -79,9 +79,9 @@
 .net-record:last-child { border:0; padding-bottom:0 }
 .net-record strong { font-size:15px }
 .net-record code { font-size:13px }
-.net-stage { border-radius:4px; padding:3px 8px; background:#e4f3f0; color:#086456; font-size:13px }
-.net-stage.net-warn { color:#92420c; background:#fff0de }
-.net-check { padding:14px 16px; border-radius:8px; border:1px solid #cfdfdf; background:#f2f8f7; margin:10px 0; display:grid; gap:10px; grid-template-columns:minmax(0,1fr) }
+.net-stage { border-radius:4px; padding:3px 8px; background:var(--calm-bg); color:var(--calm); font-size:13px }
+.net-stage.net-warn { color:var(--wait); background:var(--wait-bg) }
+.net-check { padding:14px 16px; border-radius:8px; border:1px solid var(--calm-edge); background:var(--calm-bg); margin:10px 0; display:grid; gap:10px; grid-template-columns:minmax(0,1fr) }
 .net-check .net-cols { flex-wrap:nowrap; align-items:flex-start }
 .net-check .net-cols input { margin-top:4px }
 .net-extra { margin-top:12px }

@@ -30,9 +30,11 @@ button.primary:hover:not(:disabled){background:#01574f}
 .list button[aria-current]{background:#ecf7f5;box-shadow:inset 3px 0 var(--teal);border-color:#c9e6df}
 .entry{justify-content:space-between}
 .pill{font-size:12px;font-weight:650;background:#edf2f4;color:#3e5766;padding:2px 8px;border-radius:5px;white-space:nowrap}
-.warn,.notice{color:#884911;background:#fff5e4}
-.done,.success,.tip{color:#0a5f55;background:#eaf6f4}
+.warn,.notice{color:var(--wait);background:var(--wait-bg);box-shadow:none}
+.stopped{color:var(--stop);background:var(--stop-bg)}
+.done,.success,.tip{color:var(--calm);background:var(--calm-bg)}
 .notice,.tip,.success{padding:11px 14px;border-radius:6px}
+.tip,.success{box-shadow:inset 0 0 0 1px var(--calm-edge)}
 .record{scroll-margin:12px}
 .record>*+*,.record form>*+*,.notice button,.progress button{margin-top:10px}
 .empty{padding:38px 10px;text-align:center;color:#405b6a}

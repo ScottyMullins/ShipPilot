@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed,onUnmounted,ref} from 'vue'
-import {client,invalidate,pollingAllowed,principal,snapshotSignal} from './identity'
+import {pollingAllowed} from './identity'
 import {bytes,fileLabel,type ChainRow,type RecordFile} from './chain'
+import {readFile} from './evidence'
 
 const props=defineProps<{station:string,row:Pick<ChainRow,'files'|'attempt'|'parcel'>,dossier?:Record<string,string>,auth:Record<string,string>}>()
 const loading=ref(''),problem=ref(''),media=ref(''),caption=ref(''),picture=ref(false)
@@ -20,22 +21,12 @@ function close(){
 async function open(file:Pick<RecordFile,'name'> & {bytes?:number},preview:boolean){
  if(loading.value||!pollingAllowed())return
  pending=new AbortController()
- const owner=principal.value
- const stale=()=>pending.signal.aborted||!pollingAllowed()||owner!==principal.value
- const signal=snapshotSignal()
- const stop=()=>pending.abort()
- signal.addEventListener('abort',stop,{once:true})
  problem.value=''
  loading.value=file.name
  try{
-  const params=new URLSearchParams(props.dossier?{...props.dossier,name:file.name}:{station:props.station,attempt:props.row.attempt,name:file.name})
-  const response=await fetch((props.dossier?'/dossier/file?':'/chain/file?')+params,{cache:'no-store',headers:{...props.auth,...client()},signal:pending.signal})
-  if(stale())return
-  if(response.status===401){invalidate();return}
-  if(!response.ok)throw Error()
-  const blob=await response.blob()
-  if(stale())return
-  if((file.bytes!==undefined&&blob.size!==file.bytes)||!blob.size)throw Error()
+  const blob=await readFile(props.dossier?'/dossier/file':'/chain/file',
+   props.dossier?{...props.dossier,name:file.name}:{station:props.station,attempt:props.row.attempt,name:file.name},pending,props.auth,file.bytes)
+  if(!blob)return
   if(preview){
    close()
    picture.value=image(file.name)
@@ -50,9 +41,8 @@ async function open(file:Pick<RecordFile,'name'> & {bytes?:number},preview:boole
    window.setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
  }catch{
-  if(!stale())problem.value='文件读取失败，请确认采集机在线、文件完整且当前账号仍有权限，再重试。'
+  problem.value='文件读取失败，请确认采集机在线、文件完整且当前账号仍有权限，再重试。'
  }finally{
-  signal.removeEventListener('abort',stop)
   loading.value=''
  }
 }
@@ -104,7 +94,7 @@ small,details{color:#516875;font-size:13px}
 summary{cursor:pointer;width:fit-content}
 button{background:#fff;border:1px solid #b0c8cc;border-radius:6px;padding:6px 12px;font-size:14px;color:var(--teal)}
 button:hover{background:#eef8f7}
-.player{margin:10px 0;background:#eff6f6;padding:12px;border-radius:8px}
+.player{margin:10px 0;background:var(--calm-bg);padding:12px;border-radius:8px}
 video,img{display:block;max-width:100%;width:100%;max-height:360px;object-fit:contain;background:#132d3b;margin-top:8px}
-[role=alert]{color:#a23521}
+[role=alert]{color:var(--wait)}
 </style>

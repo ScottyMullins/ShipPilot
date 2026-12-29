@@ -306,7 +306,7 @@ function record(id:string) {
             <p class="warning">已暂停新单，等待 {{ who(current.handover.to) }} 接班。签收后，新主管须重新认领未结告警。</p>
             <div class="choices filters">
               <button v-if="actor===current.handover.to" :disabled="!enabled" class="solid" @click="shift('ACCEPT')">签收接班</button>
-              <button v-if="owner" :disabled="!enabled" @click="shift('CANCEL')">撤回交班</button>
+              <button v-if="owner" class="danger" :disabled="!enabled" @click="shift('CANCEL')">撤回交班</button>
             </div>
           </template>
           <template v-else-if="incident">
@@ -329,7 +329,7 @@ function record(id:string) {
               <select v-model="issue" aria-label="告警类型" :disabled="busy">
                 <option v-for="(label,key) in incidentLabels" :key="key" :value="key">{{ label }}</option>
               </select>
-              <button class="amber" :disabled="busy" @click="shift('ALERT')">暂停本工位新单</button>
+              <button class="danger" :disabled="busy" @click="shift('ALERT')">暂停本工位新单</button>
             </div>
           </template>
           <div v-if="!current.handover" class="record">
@@ -353,7 +353,7 @@ function record(id:string) {
             <input v-model="reason" :disabled="busy" maxlength="200" @input="confirmed=false" placeholder="填写异常原因或恢复依据">
           </label>
           <label class="confirm"><input v-model="confirmed" type="checkbox" :disabled="busy || !reason.trim()">已核对两个工位的影响范围</label>
-          <button :class="data.gate.write_enabled?'amber':'solid'" :disabled="busy || !confirmed || !reason.trim()" @click="gate">{{ data.gate.write_enabled?'暂停全店新增':'恢复模拟写入' }}</button>
+          <button :class="data.gate.write_enabled?'danger':'solid'" :disabled="busy || !confirmed || !reason.trim()" @click="gate">{{ data.gate.write_enabled?'暂停全店新增':'恢复模拟写入' }}</button>
         </section>
       </div>
       <section>
@@ -417,11 +417,10 @@ function record(id:string) {
 .management button,.management select,.management input:not([type=checkbox]){font:inherit;font-size:14px;padding:8px 13px;max-width:100%;min-height:40px}
 .management select{color:var(--ink);border:1px solid #bccbd2;border-radius:6px;background:white;min-width:0}
 .management select:focus-visible{outline:3px solid #cf832b;outline-offset:2px}
-.management .ok{color:var(--teal)}
+.management .ok{color:var(--calm)}
 .management .person{display:grid;grid-template-columns:1.2fr 1fr 2.2fr .65fr 1.8fr;gap:10px;align-items:center}
 .management .warning,.management .notice{margin:10px 0 0}
 .management > .notice,.management > .warning{margin:0}
-.management .amber{color:#8b400f;background:#fff1dc;border-color:#e7b278}
 .management [aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#e0f1ee;font-weight:600}
 .management details{border:0;padding:8px 0 0}
 .management summary{color:var(--teal)}

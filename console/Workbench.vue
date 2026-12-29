@@ -205,5 +205,5 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
  .trade-open .mast{padding-bottom:2px}
 }
 .shift-tip{font-size:14px;color:#38575d;margin:8px 0}.shift-tip summary{cursor:pointer;font-weight:600;width:fit-content;padding:6px 0}
-.shift-tip[open]{background:#edf6f4;border-left:3px solid #22816d;padding:8px 14px;line-height:1.65}.shift-tip p{margin:2px 0}
+.shift-tip[open]{background:var(--calm-bg);border-left:3px solid var(--calm-edge);padding:8px 14px;line-height:1.65}.shift-tip p{margin:2px 0}
 </style>

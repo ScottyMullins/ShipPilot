@@ -180,7 +180,7 @@ onUnmounted(()=>{live=false})
       <span :class="versions.some(h=>h.component===key&&h.ok)?'ok':'warn'">{{versions.some(h=>h.component===key&&h.ok)?'就绪':'待检查'}}</span>
      </div>
      <div v-if="pending||state.isolated" class="target">
-      <span class="mobile">目标 </span><b :class="{ok:pending&&pending.target[key]!==state.active[key]}">{{pending?.target[key]||'已锁定'}}</b>
+      <span class="mobile">目标 </span><b :class="{next:pending&&pending.target[key]!==state.active[key]}">{{pending?.target[key]||'已锁定'}}</b>
      </div>
      <div v-else class="target">
       <label :for="'version-'+key" class="mobile">目标 </label>
@@ -264,7 +264,7 @@ onUnmounted(()=>{live=false})
    <ul v-if="forVersion&&formVersion" data-testid="switch-compare">
     <li v-for="key in components" :key="key">
      {{labels[key]}}　{{state.active[key]}}
-     <strong v-if="state.active[key]!==formVersion[key]" class="ok"> → {{formVersion[key]}}</strong>
+     <strong v-if="state.active[key]!==formVersion[key]" class="next"> → {{formVersion[key]}}</strong>
      <span v-else> 保持不变</span>
     </li>
    </ul>

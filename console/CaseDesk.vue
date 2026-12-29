@@ -127,7 +127,7 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
    </select>
    <div class="list">
     <button v-for="r in rows" :key="r.return_id" :disabled="busy" :aria-pressed="selected===r.return_id" @click="choose(r.return_id)" data-testid="case-row">
-     <span><b>{{r.order_id}}</b><strong>{{name(r.status)}}</strong></span>
+     <span><b>{{r.order_id}}</b><strong :class="{settled:closed(r.status)}">{{name(r.status)}}</strong></span>
      <code>{{r.return_id}}</code>
      <span>{{name(r.kind)}} · {{name(r.reason_code)}}</span>
      <span v-if="risk">{{r.score===null?'暂无评估':r.score+' 分 · '+name(r.decision||'')}}</span>
@@ -170,8 +170,9 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
 .list span{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;color:#486373;font-size:13px}
 .list b{color:#15344a}
 .list span:first-child{font-size:15px}
-.list strong{font-size:13px;color:#076b62}
-.list em{font-style:normal;color:#865119;font-size:13px}
+.list strong{font-size:13px;color:var(--wait)}
+.list strong.settled{color:var(--calm)}
+.list em{font-style:normal;color:var(--calm);font-size:13px}
 .list code{font-size:13px}
 .list button:focus-visible{outline-offset:-3px}
 .sync{font-size:12px}

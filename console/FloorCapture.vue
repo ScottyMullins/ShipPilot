@@ -376,7 +376,7 @@ onUnmounted(()=>{
     <p v-if="active.state==='CLOSING'">正在核对文件并封存，请保留实物。</p>
     <details v-else><summary>中止本次录制</summary>
      <label class="field details-fields">中止与交接原因<input v-model="reason" :disabled="busy"></label>
-     <button class="bad space" data-testid="floor-abort" :disabled="busy||!reason.trim()" @click="run(()=>command('ABORT',{reason:reason.trim()}))">确认中止录制</button>
+     <button class="danger space" data-testid="floor-abort" :disabled="busy||!reason.trim()" @click="run(()=>command('ABORT',{reason:reason.trim()}))">确认中止录制</button>
     </details>
    </section>
    <section v-if="pending.length" class="flow" data-testid="floor-pending">
@@ -424,10 +424,10 @@ onUnmounted(()=>{
 </template>
 
 <style scoped>
-.strip{background:#e7f1ef;padding:11px 17px;border:1px solid #c7dfdb;border-radius:9px;font-size:14px}
+.strip{background:var(--calm-bg);padding:11px 17px;border:1px solid var(--calm-edge);border-radius:9px;font-size:14px}
 .strip .code{font-size:18px;margin-right:4px}
 .dot{border-radius:50%;width:9px;height:9px;background:#10725c;box-shadow:0 0 0 4px #10725c18}
-.dot.amber{background:#a85913;box-shadow:0 0 0 4px #a8591318}
+.dot.amber{background:var(--wait-edge);box-shadow:0 0 0 4px #d9933f2b}
 .station-grid{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(275px,1fr);gap:16px}
 .station-grid form,.station-grid p,.station-grid h3{margin:0}
 .station-grid .start{min-height:52px;font-size:17px}
@@ -448,7 +448,7 @@ onUnmounted(()=>{
 ol{display:flex;gap:7px 13px;flex-wrap:wrap;padding:0;margin:0;color:#607281;font-size:13px;list-style:none}
 li{border-top:3px solid #ccd8dc;padding-top:4px}
 li.current{color:var(--teal);border-color:var(--teal);font-weight:650}
-li.done{border-color:#77b5ab;color:#236258}
+li.done{border-color:#8ea2ab;color:var(--calm)}
 @media(max-width:840px){.station-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.strip{padding:10px}.pair,.amounts{grid-template-columns:minmax(0,1fr)}.scales{padding:12px;gap:8px}.scales>div+div{padding-left:8px}.scales strong{font-size:18px}}
 </style>

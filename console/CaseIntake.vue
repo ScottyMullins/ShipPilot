@@ -177,9 +177,9 @@ async function submit(){
 .intake{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .receipt,.warning{grid-column:1/-1}
 .line,.quota,.receipt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.receipt{padding:18px 20px;background:#e4f5ec;color:#07564e;border-left:4px solid #076b62;border-radius:6px}
+.receipt{padding:18px 20px;background:var(--calm-bg);color:var(--calm);border-left:4px solid var(--calm-edge);border-radius:6px}
 .quota{padding:18px 0;border-bottom:1px solid #d9e3e7}
-.quota strong{display:block;margin-top:2px;color:#06685f}
+.quota strong{display:block;margin-top:2px}
 .quota input{width:72px}
 .field,.quota label{display:grid;gap:5px;font-size:14px;color:#405d70}
 .field{margin-top:16px}

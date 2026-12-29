@@ -60,15 +60,15 @@
 .storage .ledger button[aria-pressed=true]{border-color:#9cc5be;box-shadow:inset 3px 0 #076b62;color:var(--ink);background:#eff9f6}
 .storage .ledger button strong,.storage .ledger button code{grid-column:1/-1}
 .storage .ledger button span,.storage .ledger button code{font-size:12px;color:#556b79}
-.storage .ledger button .tagline{font-weight:600;color:var(--ink)}
+.storage .ledger button .tagline{font-weight:600;color:var(--calm)}
+.storage .ledger button .tagline.due{color:var(--wait)}
 .storage .inspector .controls{margin-top:13px}
-.storage .report{background:#f1f7f6;border-radius:8px;margin-top:19px;padding:16px 15px}
-.storage .report h3{color:var(--ink)}
-.storage .report h3.bad{color:#9e3926}
+.storage .report{background:var(--calm-bg);border-radius:8px;margin-top:19px;padding:16px 15px}
+.storage .report h3.bad{color:var(--wait)}
 .storage .report dl{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(80px,100%),1fr))}
 .storage .report dl div{border:0;padding:0}
-.storage .request{margin-top:20px;color:#8c3a20;border-color:#dcab9d}
-.storage .pending{border-left:4px solid #c57333}
+.storage .request{margin-top:20px;color:var(--stop);border-color:var(--stop-edge)}
+.storage .pending{border-left:4px solid var(--wait-edge)}
 .storage .pending .controls{margin-top:12px}
 .storage .decision{display:block;padding-top:16px;border-top:1px solid var(--edge)}
 .storage .decision label{display:block;margin-top:10px}

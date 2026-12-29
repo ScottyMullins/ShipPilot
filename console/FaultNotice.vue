@@ -56,7 +56,7 @@ onUnmounted(()=>{live=false;clearInterval(timer);document.removeEventListener('v
 </template>
 
 <style scoped>
-.manual{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;background:#fff7e8;border:1px solid #eed6a7;border-left:4px solid #b7641c;border-radius:8px;padding:14px 16px;font-size:14px;color:#804120;margin-bottom:16px;overflow-wrap:anywhere}
+.manual{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;background:var(--wait-bg);border:1px solid var(--wait-edge);border-left-width:4px;border-radius:8px;padding:14px 16px;font-size:14px;color:#804120;margin-bottom:16px;overflow-wrap:anywhere}
 .manual p{margin:3px 0 0;color:#77451a}
 .manual span{display:inline-block;font-size:12px;margin-left:5px}
 .choices{display:flex;gap:8px;flex-wrap:wrap}

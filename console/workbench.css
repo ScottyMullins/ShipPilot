@@ -13,18 +13,19 @@
 .rail-end button{font-size:14px;padding-block:10px;color:#bdd2d7}
 .strip{display:flex;align-items:center;gap:18px;padding:0 clamp(18px,2.6vw,44px);height:62px;background:white;border-bottom:1px solid var(--edge);font-size:14px}
 .place,.person{display:flex;align-items:center;gap:9px}
-.place svg{color:var(--teal)}
+.place svg{color:var(--calm)}
 .store{color:#627784;padding-left:13px;border-left:1px solid var(--edge);margin-left:4px;font-family:Consolas,monospace}
-.badge{color:#945315;border:1px solid #f1dbb8;background:#fff6e5;padding:2px 8px;font-weight:600;border-radius:4px;font-size:12px;margin-right:auto;white-space:nowrap}
+.badge{color:var(--calm);border:1px solid var(--calm-edge);background:var(--calm-bg);padding:2px 8px;font-weight:600;border-radius:4px;font-size:12px;margin-right:auto;white-space:nowrap}
 .time{font-size:13px;color:#5b707a;font-variant-numeric:tabular-nums}
 .strip button{font-size:14px;gap:7px;padding:7px 9px;color:#204154;font-weight:600}
-.strip button:hover,.inbox:has(b){background:#eef7f5;color:var(--teal)}
-.inbox b{font-size:12px;color:white;background:#076b62;min-width:20px;border-radius:14px}
+.strip button:hover{background:#eef7f5;color:var(--teal)}
+.strip .inbox:has(b){background:var(--wait-bg);color:var(--wait)}
+.inbox b{font-size:12px;color:white;background:var(--wait);min-width:20px;border-radius:14px}
 .work-main{max-width:1460px;padding:22px clamp(18px,2.6vw,44px) 24px}
 .mast{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 h1{font-size:26px;margin:0;font-weight:700;letter-spacing:.015em}
 .person{font-size:13px;color:#516875;border-left:1px solid #c6d4d7;padding-left:14px}
-.person i{height:7px;width:7px;background:#17816f;border-radius:50%}
+.person i{height:7px;width:7px;background:#8ea2ab;border-radius:50%}
 .person code{font-weight:600}
 .panels{margin:7px 0 21px;display:flex;gap:4px 24px;align-items:center;border-color:#d3dfe0}
 .panels button{padding:11px 1px 9px;letter-spacing:0;font-size:15px}

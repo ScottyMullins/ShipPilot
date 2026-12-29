@@ -74,7 +74,7 @@ async function act(action:string){
     <div class="files">
      <button :disabled="locked||busy" @click="run(()=>act('get'))">刷新材料状态</button>
      <button :disabled="locked||busy||job.status!=='READY'||!reason.trim()||!recipient.trim()" @click="run(()=>act('save'))">领用内部材料</button>
-     <button :disabled="locked||busy||!reason.trim()||['EXPIRED','REVOKED'].includes(job.status)" @click="run(()=>act('revoke'))">撤回材料</button>
+     <button class="danger" :disabled="locked||busy||!reason.trim()||['EXPIRED','REVOKED'].includes(job.status)" @click="run(()=>act('revoke'))">撤回材料</button>
     </div>
    </template>
  </details>

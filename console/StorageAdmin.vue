@@ -143,7 +143,7 @@ onUnmounted(()=>{live=false;window.clearInterval(timer)})
      <button v-for="b in list" :key="b.id" :data-backup="b.id" :aria-pressed="selected===b.id" :disabled="busy||!!decision||!!pending&&b.id!==pending.id" @click="take(b.id)">
       <strong>{{stamp(b.at)}}</strong>
       <span>{{kind(b.kind)}}　{{bytes(b.bytes)}}</span>
-      <span class="tagline">{{b.drill?b.drill.consistent?'演练一致':'演练有差异':b.verified_at?'已验证':'待验证'}}</span>
+      <span class="tagline" :class="{due:b.drill?!b.drill.consistent:!b.verified_at}">{{b.drill?b.drill.consistent?'演练一致':'演练有差异':b.verified_at?'已验证':'待验证'}}</span>
       <code>{{b.id}}</code>
      </button>
     </div>

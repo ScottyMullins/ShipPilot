@@ -197,7 +197,7 @@ onUnmounted(() => {
       <p v-if="!record.demo">本机录像仅按片内时间定位，未验证现场授时。仅限内部预览与模拟交付。</p>
       <div class="case-line">
         <div>版本 {{ record.revision }} <span v-if="record.reference"> · 材料编号 {{ record.reference }}</span></div>
-        <strong data-testid="appeal-status">{{ stage[record.status] }}</strong>
+        <strong data-testid="appeal-status" :class="{due:['DRAFT','PENDING','CORRECTION','UNCERTAIN'].includes(record.status)}">{{ stage[record.status] }}</strong>
       </div>
       <div class="tabs" role="group" aria-label="申诉工作区">
         <button v-for="(label, key) in tabs" v-show="key!=='read'||can('appeal')" :key="key" :aria-pressed="tab === key" :data-testid="'appeal-' + key"
@@ -235,7 +235,7 @@ onUnmounted(() => {
 .appeal .bar-row,.appeal .case-line,.appeal .history-item,.appeal .buttons{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .appeal .case-line,.appeal .history-item{justify-content:space-between;font-size:14px;color:var(--sub)}
 .appeal .case-line{padding:16px 0 10px}
-.appeal .case-line strong{color:var(--teal)}
+.appeal .case-line strong.due{color:var(--wait)}
 .appeal button,.appeal select,.appeal input:not([type=checkbox]){min-width:0;max-width:100%;min-height:42px;padding:8px 12px}
 .appeal label{min-width:0;max-width:100%;font-size:14px}
 .appeal select{font:inherit;border:1px solid #b9c9d1;border-radius:7px;color:#203746;background:#fff}
