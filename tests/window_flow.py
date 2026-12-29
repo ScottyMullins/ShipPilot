@@ -1,4 +1,4 @@
-"""The main window on a PC: starting, stopping, one way into each page, and figures from real folders."""
+"""The main window on a PC: starting, stopping, one way into each page, and figures from real folders. The installer too."""
 
 import os
 import subprocess
@@ -204,6 +204,42 @@ def test_one_window_is_reused_and_closed(monkeypatch, tmp_path):
     # After a restart the workbench has a new address. An old window that is still open does not hide it.
     page.show("http://127.0.0.1:6000/", tmp_path)
     assert len(opened) == 3
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs the compiler that comes with Windows")
+def test_installer_compiles_opens_and_closes(tmp_path):
+    """Nothing else builds the installer before a release. Its parts are stand-ins, so it cannot install anything."""
+    import ctypes
+
+    from tools.delivery_build import compiler
+
+    parts = ["trust", "runner", "runnerSig", "listing", "signature", "payload"]
+    for name in parts:
+        (tmp_path / name).write_bytes(b"stand-in")
+    compiler(tmp_path / "Runner.exe", "Package.cs", parts[:1])
+    compiler(tmp_path / "Setup.exe", "Package.cs", parts, True)
+    for name in ("Runner.exe", "Setup.exe"):
+        refused = subprocess.run([str(tmp_path / name), "--unknown"], stderr=subprocess.DEVNULL, timeout=60)
+        assert refused.returncode == 2
+
+    expected, titles = {"ShipPilot setup", "发货留证 安装程序"}, set()
+    page, limit = delivery_run.Page(), time.monotonic() + 60
+    setup = subprocess.Popen([str(tmp_path / "Setup.exe")])
+    try:
+        page.started = [setup]
+        while not titles & expected and time.monotonic() < limit:
+            time.sleep(0.2)
+            user32, windows = page._open()
+            for window in windows:
+                text = ctypes.create_unicode_buffer(80)
+                user32.GetWindowTextW(window, text, 80)
+                titles.add(text.value)
+        assert titles & expected
+        page.close()
+        setup.wait(30)
+    finally:
+        setup.kill()
+        setup.wait(30)
 
 
 @pytest.mark.parametrize("language", ("en", "zh-CN"))

@@ -17,6 +17,7 @@
   "test_failed_work_releases_the_lock",
   "test_familiar_browser_still_has_a_limit",
   "test_guessing_inside_a_session_ends_only_that_session",
+  "test_installer_compiles_opens_and_closes",
   "test_mark_cannot_be_borrowed_or_forged[device]",
   "test_mark_cannot_be_borrowed_or_forged[other]",
   "test_mark_cannot_be_borrowed_or_forged[seal]",
