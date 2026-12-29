@@ -9,6 +9,10 @@
 > [!IMPORTANT]
 > **ShipPilot is a software trial.** Orders, devices and images are **simulated**. No real camera, scale, shop or refund is connected yet. **Keep personal information out of it.**
 
+![The line map: parcels go out on the green line and come back on the blue one](docs/images/line-map.png)
+
+**The whole system is one line map.** Every page is a stop, and the squares are the parcels waiting there. **Pick a stop to work on that step.** Orange means due soon.
+
 ## One parcel, start to finish
 
 ```mermaid
@@ -25,6 +29,10 @@ flowchart LR
 | **Risk review** | Compares both sides and decides | **An opinion with its reason** |
 | **Management** | Approves, audits and hands over shifts | **A second person behind every approval** |
 
+![A balance that leans: 2,500 g went out and 1,500 g came back](docs/images/balance.png)
+
+**You see a problem before you read a number.** The balance leans as far as the two weights differ.
+
 ## Why the record can be trusted
 
 - **Originals are never overwritten.** A correction is added next to the first record.
@@ -35,11 +43,15 @@ flowchart LR
 ## Try it on Windows
 
 1. **Download** the installer and its checksum from [Releases](https://github.com/ScottyMullins/ShipPilot/releases/latest). Python, PostgreSQL and the browser app are included.
-2. **Open `ShipPilot.exe`** and choose **Standalone workstation**.
-3. **Create the first administrator** with the setup code shown in the launch window.
-4. **Generate test orders** under Management → Orders, then look up `MO-00000001`. It left at **2,500 g** and came back at **1,500 g**.
+2. **Open `ShipPilot.exe`** and choose **Single PC**. The program checks the PC before it writes anything.
+3. **Start the workbench.** It opens in its own window. Create the first administrator with the **setup code** shown in the program.
+4. **Generate test orders** at the **Orders** stop, then look up `MO-00000001`. It left at **2,500 g** and came back at **1,500 g**.
+
+![The Windows program: start, check-up, space, backups, acceptance, packages and version](docs/images/program.png)
 
 The interface is in **English and Chinese**. Switch at any time without losing what you typed.
+
+> **The pictures show the current source.** The 1.9.0 installer still has the earlier look, and its first choice is called *Standalone workstation*.
 
 ## Run from source
 

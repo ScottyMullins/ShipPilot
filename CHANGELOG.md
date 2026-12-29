@@ -4,12 +4,15 @@
 
 ## Unreleased
 
+- **A new look built on one line map.** Every page is a stop, squares show what is waiting, and orange marks what is due soon. The map is the only menu, so each page has one way in.
+- **Weights as a balance.** It leans as far as shipped and returned weights differ. On the evidence page the two recordings hang from it, and every order in the list has a small one.
+- **The Windows program is a full application.** It starts the workbench in its own window, without a console, and adds pages for storage space, backups and handover packages. The installer follows the same design.
+- **Key words stand out.** Longer sentences mark what matters in bold, in both languages.
 - **Open source under the MIT License,** with a contribution guide, a security contact and a [roadmap](docs/ROADMAP.md).
 - **A stranger can no longer lock you out.** Wrong passwords pause only the device they were typed on. Open sessions and computers you have used before keep working.
 - **Nobody waits for someone else.** Password checks and slow downloads no longer hold up the whole workspace.
+- **A lost answer no longer freezes a page.** The line map, the overview and the case pages stop waiting after 20 seconds, so you can carry on.
 - **Generated documents in English and Chinese.** Review and appeal sheets follow the language on screen. The evidence package opens with a printable, bilingual cover sheet.
-- **Evidence comes first.** Shipped and returned footage sit side by side with the weight difference. Colours, type sizes and buttons follow one scale.
-- **One way into each page.** Buttons that repeated a menu entry are gone.
 - **4,277 corrected English entries** and 598 new ones.
 
 ## 1.9.0 — English and Chinese interfaces
