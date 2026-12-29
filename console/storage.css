@@ -2,15 +2,12 @@
  font-size:14px;
  overflow-wrap:anywhere;
  font-variant-numeric:tabular-nums;
- --muted:#566e7a;
- --paper:#f6f9fa;
- --ink:#0c6057;
 }
-.storage section{padding:clamp(15px,2vw,24px);margin-top:17px;min-width:0}
+.storage section{padding:var(--pad);margin-top:14px;min-width:0}
 .storage h2{font-size:18px}
-.storage h2 span{display:inline-block;font-size:13px;font-weight:400;color:var(--muted);margin-left:5px}
+.storage h2 span{display:inline-block;font-size:13px;font-weight:400;color:var(--sub);margin-left:5px}
 .storage h3{margin:0}
-.storage button{font-size:14px;line-height:1.55;min-height:42px}
+.storage button{font-size:14px;line-height:1.55;min-height:40px}
 .storage .toolbar,.storage .controls,.storage .location,.storage .headline{
  display:flex;
  align-items:center;
@@ -29,13 +26,13 @@
 }
 .storage dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:12px 8px}
 .storage dl div{border-left:1px solid var(--edge);padding-left:clamp(11px,1.25vw,20px)}
-.storage dt,.storage time{color:var(--muted);font-size:13px}
-.storage dd{font-size:15px;font-weight:600;margin:3px 0 0}
-.storage .location{border-top:1px solid var(--edge);grid-column:1/-1;padding-top:13px;gap:5px 28px;color:var(--muted);font-size:13px}
+.storage dt,.storage time{color:var(--sub);font-size:13px}
+.storage dd{font-size:14px;font-weight:600;margin:3px 0 0}
+.storage .location{border-top:1px solid var(--edge);grid-column:1/-1;padding-top:13px;gap:5px 28px;color:var(--sub);font-size:13px}
 .storage .location code,.storage .trail code{font-size:13px}
 .storage .coverage>.warning{grid-column:1/-1;margin:0}
 .storage .points{display:grid;grid-template-columns:minmax(275px,31%) minmax(0,1fr);padding:0}
-.storage .index,.storage .inspector{min-width:0;padding:clamp(15px,2vw,24px)}
+.storage .index,.storage .inspector{min-width:0;padding:var(--pad)}
 .storage .index{border-right:1px solid var(--edge)}
 .storage .ledger{
  display:grid;
@@ -52,18 +49,18 @@
  width:100%;
  gap:3px 6px;
  border:1px solid transparent;
- border-bottom-color:#e2e9ec;
+ border-bottom-color:var(--edge);
  text-align:left;
- color:#233e4e;
+ color:var(--ink);
  align-items:center;
 }
-.storage .ledger button[aria-pressed=true]{border-color:#9cc5be;box-shadow:inset 3px 0 #076b62;color:var(--ink);background:#eff9f6}
+.storage .ledger button[aria-pressed=true]{border-color:var(--teal);box-shadow:inset 3px 0 var(--teal);color:var(--teal);background:var(--teal-bg)}
 .storage .ledger button strong,.storage .ledger button code{grid-column:1/-1}
-.storage .ledger button span,.storage .ledger button code{font-size:12px;color:#556b79}
+.storage .ledger button span,.storage .ledger button code{font-size:12px;color:var(--sub)}
 .storage .ledger button .tagline{font-weight:600;color:var(--calm)}
 .storage .ledger button .tagline.due{color:var(--wait)}
 .storage .inspector .controls{margin-top:13px}
-.storage .report{background:var(--calm-bg);border-radius:8px;margin-top:19px;padding:16px 15px}
+.storage .report{background:var(--calm-bg);border-radius:6px;margin-top:19px;padding:16px 15px}
 .storage .report h3.bad{color:var(--wait)}
 .storage .report dl{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(80px,100%),1fr))}
 .storage .report dl div{border:0;padding:0}
@@ -78,15 +75,15 @@
  display:block;
  width:100%;
  min-height:68px;
- border:1px solid #bdcbd1;
+ border:1px solid var(--control);
  border-radius:6px;
  padding:8px 10px;
  font:inherit;
  resize:vertical;
- color:#203746;
+ color:var(--ink);
 }
-.storage textarea:focus-visible{outline:3px solid #dd963b;outline-offset:2px}
-.storage .confirm input{margin:4px 0;flex:none;accent-color:var(--ink)}
+.storage textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.storage .confirm input{margin:4px 0;flex:none;accent-color:var(--teal)}
 .storage .trail{display:grid;grid-template-columns:150px minmax(92px,1fr) minmax(105px,1fr) minmax(0,3fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--edge)}
 .storage .trail time{padding-top:2px}
 .storage .trail:last-child{border:0;padding-bottom:0}
@@ -100,12 +97,12 @@
  .storage .ledger{max-height:210px;grid-template-columns:repeat(auto-fit,minmax(min(226px,100%),1fr))}
  .storage .trail{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
  .storage .trail>div,.storage .trail>span{grid-column:1/-1}
- .storage .trail>span{color:var(--muted);font-size:13px}
+ .storage .trail>span{color:var(--sub);font-size:13px}
 }
 @media(max-width:530px){
  .storage section{margin-top:12px}
  .storage .toolbar{margin-top:6px}
- .storage h2{font-size:17px}
+ .storage h2{font-size:16px}
  .storage h2 span{margin:0}
  .storage .headline{gap:10px}
  .storage .headline svg{height:35px;width:35px}

@@ -221,15 +221,15 @@ function settle(f:Fact){
 </template>
 <style scoped>
 .warning,.row{overflow-wrap:anywhere}
-.record .line>b{color:var(--wait);background:var(--wait-bg);border-radius:5px;padding:5px 10px;font-size:14px}
+.record .line>b{color:var(--wait);background:var(--wait-bg);border-radius:4px;padding:5px 10px;font-size:14px}
 .record .line>b.settled{color:var(--calm);background:var(--calm-bg)}
 .line small.due{color:var(--wait)}
-.record h2{font-family:Consolas,"Microsoft YaHei",sans-serif}
-.balance,.check{padding:12px 0;border-bottom:1px solid #e2ebef;font-size:14px}
+.record h2{font-family:var(--mono)}
+.balance,.check{padding:12px 0;border-bottom:1px solid var(--edge);font-size:14px}
 .balance{display:flex;flex-wrap:wrap;gap:4px 1em}
 @media(max-width:480px){.balance>span:first-child{flex-basis:100%}}
 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
-.tools span,.score span,.check span{color:#506675;font-size:13px}
+.tools span,.score span,.check span{color:var(--sub);font-size:13px}
 .score{margin:12px 0}
 .score b{font-size:24px;font-variant-numeric:tabular-nums}
 .check{display:grid;grid-template-columns:8em 6em minmax(0,1fr);align-items:baseline;gap:5px}
@@ -240,6 +240,6 @@ function settle(f:Fact){
 .process textarea{resize:vertical}
 .process>button{margin-top:12px}
 .process details{margin-top:10px}
-.process summary{font-weight:600;color:#076b62}
+.process summary{font-weight:600;color:var(--teal)}
 @media(max-width:630px){.check{grid-template-columns:1fr auto}.check span{grid-column:1/-1}}
 </style>

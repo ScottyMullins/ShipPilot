@@ -176,26 +176,26 @@ watch(()=>props.refreshToken,async()=>{
 .line{flex-wrap:wrap}
 .stats,.private{display:grid;gap:12px;margin-top:16px}
 .stats{grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px;color:var(--sub)}
-.stats>div,.evidence{border-radius:8px;background:#f4f7f9;padding:12px}
-.stats b{display:block;color:#192e3d;font-size:17px;margin-top:4px;font-variant-numeric:tabular-nums}
+.stats>div,.evidence{border-radius:6px;background:var(--calm-bg);padding:12px}
+.stats b{display:block;color:var(--ink);font-size:16px;margin-top:4px;font-variant-numeric:tabular-nums}
 .private{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;padding-top:16px;border-top:1px solid var(--edge)}
 .map{display:flex;justify-content:space-between;position:relative;margin:12px 0}
 .column{display:flex;flex-direction:column;justify-content:space-around;width:37%}
 .column.right{width:44%}
 .map svg{position:absolute;left:37%;width:19%;height:100%;top:0}
-line{stroke:#bccbd3;stroke-width:2;vector-effect:non-scaling-stroke}
+line{stroke:var(--control);stroke-width:2;vector-effect:non-scaling-stroke}
 line.folded{stroke-dasharray:5 4}
 line.active{stroke:var(--teal)}
 line.chosen{stroke-width:4}
 line.hit{stroke:transparent;stroke-width:13;stroke-dasharray:none;cursor:pointer}
 .map button,.links button{padding:6px 2px;font-size:13px;min-height:40px}
 button.shared{border-style:dashed}
-button[aria-pressed=true]{border-color:var(--teal);background:#e6f4ef;color:#0e594e;font-weight:600}
+button[aria-pressed=true]{border-color:var(--teal);background:var(--teal-bg);color:var(--teal);font-weight:600}
 .links{display:flex;gap:6px;flex-wrap:wrap;max-height:220px;overflow:auto;padding:4px}
 .links button{padding:6px 10px}
 .evidence{margin-top:10px;font-size:14px}
 form{display:grid;grid-template-columns:minmax(0,1fr);margin-top:12px}
-select{font:inherit;padding:9px;border-radius:7px;background:white;color:inherit;border:1px solid #c6d2d9;max-width:100%}
+select{font:inherit;padding:9px;border-radius:6px;background:white;color:inherit;border:1px solid var(--control);max-width:100%}
 @container (max-width:720px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.private{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:330px){.map button,.stats{font-size:12px}.stats{gap:6px}.stats>div{padding:9px}.stats b{font-size:14px}}
 @media print{.graph{display:none}}

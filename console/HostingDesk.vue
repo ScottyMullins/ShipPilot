@@ -65,28 +65,28 @@ onMounted(()=>void load())
    </div>
    <div class="manual" v-if="principal?.roles.includes('OPS')">
     <label><input type="checkbox" v-model="confirm" data-testid="host-confirm" :disabled="busy">已确认工位空闲，可以创建备份</label>
-    <button data-testid="host-copy" @click="load(true)" :disabled="!confirm||busy">立即备份</button>
+    <button class="solid" data-testid="host-copy" @click="load(true)" :disabled="!confirm||busy">立即备份</button>
    </div>
   </section>
  </template>
 </section>
 </template>
 <style scoped>
-.hosted{min-width:0;overflow-wrap:anywhere;color:#173643;line-height:1.55}
+.hosted{min-width:0;overflow-wrap:anywhere;color:var(--ink);line-height:1.55}
 .host-title,.banner,.manual,h3{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
-h2,h3,p{margin:0}h2{font-size:20px}h3{font-size:17px;margin-bottom:16px}
-p,small,.banner span,.stats span{color:#48636e;font-size:14px;font-weight:400}
-p{margin:6px 0}.banner,.attention{margin:16px 0;background:var(--calm-bg);padding:13px;border-left:4px solid var(--calm-edge)}
-.attention{background:var(--wait-bg);border-color:var(--wait-edge);color:var(--wait)}
-.host-title{background:#fff;color:#173643;gap:12px}
+h2,h3,p{margin:0}h2{font-size:18px}h3{font-size:16px;margin-bottom:16px}
+p,small,.banner span,.stats span{color:var(--sub);font-size:14px;font-weight:400}
+p{margin:6px 0}.banner,.attention{margin:14px 0;background:var(--calm-bg);padding:10px 14px;border-radius:6px}
+.attention{background:var(--wait-bg);color:var(--wait)}
+.host-title{background:white;color:var(--ink);gap:12px}
 .host-title p{margin-bottom:0}
-.hosted>section{padding:18px 0;border:0;border-radius:0}
-.hosted>section+section{border-top:1px solid #cddcde}
+.hosted>section{padding:14px 0;border:0;border-radius:0}
+.hosted>section+section{border-top:1px solid var(--edge)}
 @media(max-width:520px){.host-title>div{flex:1;min-width:164px}.host-title p{font-size:13px}.banner{gap:4px}}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:14px;margin:14px 0}
-.stats div{border-top:2px solid var(--calm-edge);display:flex;flex-direction:column;gap:5px;min-width:0;padding-top:9px}
-b{font-size:20px;font-variant-numeric:tabular-nums}progress{width:100%;height:8px;accent-color:#00695d}
-.manual{padding-top:12px}label{font-size:15px}input{accent-color:#00695d;width:17px;height:17px;vertical-align:middle}
-button{background:#00695d;color:white;border:none;padding:10px 18px;border-radius:5px;cursor:pointer;font:inherit}
-button:disabled{opacity:.55;cursor:default}button:focus-visible{outline:3px solid #104862;outline-offset:3px}
+.stats div{display:flex;flex-direction:column;gap:5px;min-width:0}
+b{font-size:18px;font-variant-numeric:tabular-nums}progress{width:100%;height:8px;accent-color:var(--teal)}
+.manual{padding-top:12px}label{font-size:14px}input{accent-color:var(--teal);width:17px;height:17px;vertical-align:middle}
+button{font:inherit}
+button:disabled{cursor:default}button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 </style>

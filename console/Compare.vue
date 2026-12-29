@@ -62,8 +62,8 @@ async function withdraw(){
 section{overflow-wrap:anywhere}.line,.actions{flex-wrap:wrap}.actions,form,details,.frames,.metrics{margin-top:16px}.actions{align-items:center}
 summary{color:var(--teal)}
 .metrics,.frames{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
-article{padding:16px;background:#f4f7f8;border-radius:8px}
-b{font-size:26px;font-variant-numeric:tabular-nums}
+article{padding:16px;background:var(--calm-bg);border-radius:6px}
+b{font-size:24px;font-variant-numeric:tabular-nums}
 .frames{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
 .frames button{padding:6px;min-width:0}.frames p{font-size:12px;margin-top:2px}
 .frame{position:relative;margin-bottom:6px}.frame img{display:block;width:100%;border-radius:4px}.frame i{position:absolute;border:2px solid #1deec0;box-shadow:0 0 0 1px #1d5b4d}

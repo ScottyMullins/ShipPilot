@@ -53,11 +53,11 @@ onUnmounted(()=>{clear();if(still.value)URL.revokeObjectURL(still.value)})
  </div>
 </template>
 <style scoped>
-.screen{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#162f40;color:#dce8ea}
+.screen{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--rail);color:var(--rail-ink)}
 .footage .screen :is(img,video){display:block;width:100%;height:100%;max-width:none;object-fit:contain}
 .footage .screen p{position:absolute;inset:auto 0 0;margin:0;padding:8px 12px;font-size:13px;color:inherit;background:#102632d9}
 .angles{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .angles button{display:flex;align-items:center;gap:4px;min-height:32px;padding:4px 10px 4px 6px;font-size:13px;color:var(--teal)}
-.angles button[aria-pressed=true]{border-color:var(--teal);background:#eaf5f2;font-weight:600}
+.angles button[aria-pressed=true]{border-color:var(--teal);background:var(--teal-bg);font-weight:600}
 .angles svg{width:16px;height:16px;fill:currentColor}
 </style>

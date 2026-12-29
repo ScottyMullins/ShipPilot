@@ -236,10 +236,10 @@ onUnmounted(() => {
 .appeal .case-line,.appeal .history-item{justify-content:space-between;font-size:14px;color:var(--sub)}
 .appeal .case-line{padding:16px 0 10px}
 .appeal .case-line strong.due{color:var(--wait)}
-.appeal button,.appeal select,.appeal input:not([type=checkbox]){min-width:0;max-width:100%;min-height:42px;padding:8px 12px}
+.appeal button,.appeal select,.appeal input:not([type=checkbox]){min-width:0;max-width:100%;min-height:40px;padding:8px 12px}
 .appeal label{min-width:0;max-width:100%;font-size:14px}
-.appeal select{font:inherit;border:1px solid #b9c9d1;border-radius:7px;color:#203746;background:#fff}
-.appeal select:focus-visible{outline:3px solid #dd963b;outline-offset:2px}
+.appeal select{font:inherit;border:1px solid var(--control);border-radius:6px;color:var(--ink);background:white}
+.appeal select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .appeal .case-field{flex:1 0 290px;display:grid;grid-template-columns:auto minmax(0,1fr)}
 .appeal .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:20px}
 .appeal .tabs button{font-weight:600}
@@ -248,7 +248,7 @@ onUnmounted(() => {
 .appeal .warning{margin-bottom:14px}
 .appeal .history{margin-top:18px;border-top:1px solid var(--edge)}
 .appeal .history-item{padding:10px 0;border-top:1px solid var(--edge)}
-.appeal .history-item b{color:#213d4a;flex:1}
+.appeal .history-item b{color:var(--ink);flex:1}
 .appeal .history summary{font-weight:600}
 .appeal .history[open] summary{padding-bottom:12px}
 .appeal .scope{font-size:13px}

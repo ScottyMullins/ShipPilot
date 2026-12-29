@@ -145,11 +145,11 @@ onUnmounted(()=>{live=false;clearTimeout(timer)})
 .stamps .line,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
 .stamps .line{justify-content:space-between}
 .stamps .tools{margin:14px 0}
-.stamps button{font-size:14px;min-height:40px;padding:8px 13px}
-.stamps select{min-width:0;max-width:100%;padding:8px 10px;background:white;border-radius:6px;border:1px solid #b9cbd3;color:#192f40;font:inherit}
-.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,208px),1fr));gap:10px;margin:15px 0}
-.times div{display:grid;align-content:start;gap:4px;min-width:0;background:#f1f6f7;padding:13px;border-radius:8px}
-.times span,.stamps dt{color:#516573;font-size:13px}
+.stamps button{font-size:14px;min-height:40px;padding:8px 14px}
+.stamps select{min-width:0;max-width:100%;padding:8px 10px;background:white;border-radius:6px;border:1px solid var(--control);color:var(--ink);font:inherit}
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,208px),1fr));gap:0;margin:15px 0;background:var(--calm-bg);border-radius:6px;padding:4px 0}
+.times div{display:grid;align-content:start;gap:4px;min-width:0;padding:8px 16px}
+.times span,.stamps dt{color:var(--sub);font-size:13px}
 .times strong{font-size:16px;font-variant-numeric:tabular-nums}
 .stamps .ok{color:var(--calm)}
 .stamps .amber{color:var(--wait)}
@@ -158,9 +158,9 @@ onUnmounted(()=>{live=false;clearTimeout(timer)})
 .stamps code{font-size:13px;overflow-wrap:anywhere}
 .stamps label{gap:8px;line-height:1.6}
 .stamps input[type=checkbox]{margin:0;flex:none}
-.stamps .confirm{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:14px 18px;border-left:4px solid var(--calm-edge);border-radius:7px;background:var(--calm-bg)}
+.stamps .confirm{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:14px 18px;border-radius:6px;background:var(--calm-bg)}
 .stamps .confirm p,.stamps .confirm .tools{margin:0}
-.stamps details{border:0;border-top:1px solid #dbe4e6;padding:12px 0 0}
+.stamps details{border:0;border-top:1px solid var(--edge);padding:12px 0 0}
 .stamps summary{color:var(--teal)}
 @media(max-width:540px){
  .stamps{padding:15px}

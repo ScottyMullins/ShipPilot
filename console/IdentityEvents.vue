@@ -49,9 +49,9 @@ watch([query,action],()=>page.value=1)
 </template>
 <style scoped>
 .event-tools,article{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) 180px}
-article{grid-template-columns:168px minmax(0,1fr);border-bottom:1px solid #e3e9ec;padding:14px 0;font-size:14px}
+article{grid-template-columns:168px minmax(0,1fr);border-bottom:1px solid var(--edge);padding:14px 0;font-size:14px}
 article b{margin-right:13px}article p{margin:1px 0}
-time{font-variant-numeric:tabular-nums;color:#536977}
+time{font-variant-numeric:tabular-nums;color:var(--sub)}
 code{display:block;font-size:12px}
 .iam-buttons{margin-top:16px}
 @media(max-width:650px){.event-tools,article{grid-template-columns:minmax(0,1fr);gap:6px}code{display:inline;margin-left:9px}}

@@ -62,13 +62,13 @@ onUnmounted(clear)
 </template>
 
 <style scoped>
-.media{background:#e8eff2;padding:6px;border-radius:9px;min-width:0}
+.media{background:var(--calm-bg);padding:6px;border-radius:10px;min-width:0}
 p{padding:15px;margin:0}
 .open{padding:0;display:block;width:100%;border:0;cursor:zoom-in;background:none}
-.media img,video{width:100%;display:block;border-radius:5px}
+.media img,video{width:100%;display:block;border-radius:4px}
 .mark{cursor:crosshair;position:relative;overflow:hidden}
 .mark i{position:absolute;transform:translate(-50%,-50%);border:3px solid #f9bc47;border-radius:50%;width:18px;height:18px;box-shadow:0 0 0 2px #172a38, inset 0 0 0 2px #172a38;pointer-events:none}
-.appeal-zoom{border:none;padding:12px;border-radius:10px;color:#203746;max-width:98vw;max-height:98dvh}
+.appeal-zoom{border:none;padding:12px;border-radius:10px;color:var(--ink);max-width:98vw;max-height:98dvh}
 .appeal-zoom::backdrop{background:#102532df}
 .appeal-zoom>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px}
 .scroll{overflow:auto;max-height:calc(98dvh - 94px);max-width:calc(98vw - 24px)}

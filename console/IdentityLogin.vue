@@ -36,22 +36,22 @@ const headings={setup:'创建首个管理员',password:'设置个人密码',logi
 </div>
 </template>
 <style scoped>
-.identity-entry{--teal:#076b62;min-height:100vh;min-height:100dvh;display:grid;align-content:center;gap:18px;padding:28px;background:#edf2f3;color:#162f40;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
-.login-sheet{margin:auto;padding:0;width:100%;max-width:970px;display:grid;grid-template-columns:45% minmax(0,1fr);border-radius:16px;overflow:hidden;background:white;box-shadow:0 16px 52px #0e384517,0 0 0 1px #132e390a}
-.cover{display:flex;flex-direction:column;gap:25px;min-width:0;justify-content:space-between;color:#ebfcf8;background:#123440;padding:37px}
-.logo{display:flex;align-items:center;gap:13px;font-size:23px;font-weight:700;letter-spacing:.065em}
+.identity-entry{min-height:100vh;min-height:100dvh;display:grid;align-content:center;gap:18px;padding:28px;background:var(--calm-bg);color:var(--ink);grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.login-sheet{margin:auto;padding:0;width:100%;max-width:970px;display:grid;grid-template-columns:45% minmax(0,1fr);border-radius:10px;overflow:hidden;background:white;box-shadow:0 16px 52px #0e384517,0 0 0 1px #132e390a}
+.cover{display:flex;flex-direction:column;gap:25px;min-width:0;justify-content:space-between;color:var(--rail-ink);background:var(--rail);padding:37px}
+.logo{display:flex;align-items:center;gap:13px;font-size:18px;font-weight:700;letter-spacing:.065em}
 .scene{width:100%;margin:auto}
-.location{display:flex;align-items:center;gap:14px;font-size:14px;color:#b2d4d1}
-.location span+span{font:15px Consolas,monospace;padding-left:14px;border-left:1px solid #578085}
+.location{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--rail-sub)}
+.location span+span{font:14px var(--mono);padding-left:14px;border-left:1px solid var(--rail-edge)}
 .entry{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;padding:clamp(32px,4vw,58px) clamp(32px,4.5vw,69px);min-width:0;min-height:534px}
-.entry h1{font-size:26px;margin:0}.entry b{font-family:Consolas,monospace}
+.entry h1{font-size:24px;margin:0}.entry b{font-family:var(--mono)}
 .entry .forgot{font-size:13px;margin-top:16px}
 .footnote{text-align:center;font-size:13px;margin:0}
 .identity-entry[data-flow=setup] .entry{padding-block:27px}
 @media(max-width:760px){
- .identity-entry{padding:16px;gap:14px}.login-sheet{max-width:470px;grid-template-columns:minmax(0,1fr);border-radius:11px}
+ .identity-entry{padding:16px;gap:14px}.login-sheet{max-width:470px;grid-template-columns:minmax(0,1fr);border-radius:10px}
  .scene{display:none}.cover{display:flex;flex-direction:row;align-items:center;padding:18px 22px;gap:10px}
- .logo{font-size:20px;gap:9px}.logo svg{width:27px;height:29px}.entry{padding:27px 24px;min-height:unset}.entry h1{font-size:22px}
+ .logo{font-size:18px;gap:9px}.logo svg{width:27px;height:29px}.entry{padding:27px 24px;min-height:unset}.entry h1{font-size:18px}
  .location span+span{display:none}.location{font-size:13px}.footnote{font-size:12px}.entry :deep(form){gap:13px}
 }
 @media(max-width:365px){.identity-entry{padding:9px}.entry{padding:22px 17px}}

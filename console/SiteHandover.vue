@@ -26,7 +26,7 @@ async function stop(){
 onMounted(read)
 </script>
 <template>
-<section data-testid="iam-handover">
+<section class="handover" data-testid="iam-handover">
  <div class="spread"><h2>异常交接 · {{station}}</h2><button :disabled="busy" @click="read">核对工位</button></div>
  <p v-if="error" role="alert" class="warning">{{error}}</p>
  <template v-if="view">
@@ -42,3 +42,7 @@ onMounted(read)
  </template>
 </section>
 </template>
+<style scoped>
+#app .handover{padding:0 0 14px;margin-bottom:14px;border-bottom:1px solid var(--edge);border-radius:0}
+.spread{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
+</style>

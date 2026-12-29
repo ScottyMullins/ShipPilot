@@ -107,18 +107,18 @@ onUnmounted(()=>live=false)
 </div>
 </template>
 <style scoped>
-.handoffs{overflow-wrap:anywhere}.handoffs input{min-width:0;flex:1 1 155px}.warning button{color:#15484b}
+.handoffs{overflow-wrap:anywhere}.handoffs input{min-width:0;flex:1 1 155px}.warning button{color:var(--teal)}
 .links,form{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:15px 0}
 .handoffs button{font-size:14px;padding:8px 10px}
-.links button{border:0;color:#516875}.links button[aria-pressed=true]{background:#def1ed;color:var(--teal);font-weight:650}
+.links button{border:0;color:var(--sub)}.links button[aria-pressed=true]{background:var(--teal-bg);color:var(--teal);font-weight:650}
 .links button:last-child{margin-left:auto}
 .empty{padding:18px 0;border-block:1px solid var(--edge)}
 .slip small.due{color:var(--wait)}
-.slip{border-left:3px solid var(--calm-edge);padding:12px 14px;background:var(--calm-bg);margin-bottom:12px}
+.slip{padding:12px 14px;background:var(--calm-bg);margin-bottom:12px;border-radius:6px}
 .slip p{margin:2px 0}.slip button{margin-top:7px}
 .subject{margin-bottom:8px}
 .subject .line{width:100%;flex-wrap:wrap}
 .subject span,.targets button{color:var(--teal);font-weight:600}
-.targets{padding:6px;display:grid;gap:3px;background:#f4f8f8}
-.targets button{border:0;text-align:left;background:transparent}.targets button:hover{background:#e4efef}
+.targets{padding:6px;display:grid;gap:3px;background:var(--calm-bg)}
+.targets button{border:0;text-align:left;background:transparent}.targets button:hover{background:var(--teal-bg)}
 </style>

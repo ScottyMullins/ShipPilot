@@ -225,30 +225,30 @@ const seconds = (ms: number) => (ms / 1000).toLocaleString('zh-CN', { maximumFra
 </template>
 
 <style scoped>
-.live-reader { min-width:0; overflow-wrap:anywhere; color:#193849; font-size:14px; font-variant-numeric:tabular-nums }
+.live-reader { min-width:0; overflow-wrap:anywhere; color:var(--ink); font-size:14px; font-variant-numeric:tabular-nums }
 .bar,.buttons { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
 .bar { justify-content:space-between }
-.bar span,.hint,dt { color:#50697a; font-size:13px }
-.boundary { margin-top:10px; border-left:3px solid #137669; background:#edf7f5; color:#155e55; padding:8px 12px }
+.bar span,.hint,dt { color:var(--sub); font-size:13px }
+.boundary { margin-top:10px; background:var(--calm-bg); color:var(--calm); padding:8px 12px;border-radius:6px}
 .controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto; align-items:end; gap:14px; margin:14px 0 8px }
 .controls label { display:grid; gap:5px; min-width:0; grid-template-columns:minmax(0,1fr) }
-.controls input { min-width:0; width:100%; min-height:42px; margin:0; padding:8px; border:1px solid #b6c8d0; border-radius:6px; font:inherit }
-.controls input[type=text],.detail dd,.hint code { font:13px/1.6 Consolas,monospace }
-.controls input::file-selector-button { border:0; color:#075f57; background:#e8f5f2; padding:3px 6px; border-radius:4px }
-.buttons button { min-height:42px; font-size:14px }
-.result { margin-top:18px; border-top:1px solid #dce7eb; padding-top:14px }
+.controls input { min-width:0; width:100%; min-height:40px; margin:0; padding:8px; border:1px solid var(--control); border-radius:6px; font:inherit }
+.controls input[type=text],.detail dd,.hint code { font:13px/1.6 var(--mono) }
+.controls input::file-selector-button { border:0; color:var(--teal); background:var(--calm-bg); padding:3px 6px; border-radius:4px }
+.buttons button { min-height:40px; font-size:14px }
+.result { margin-top:18px; border-top:1px solid var(--edge); padding-top:14px }
 dl,dd { margin:0 }
 .counts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px }
-.counts div { background:#f3f7f7; padding:10px 14px; border-radius:7px }
-.counts dd { margin-top:3px; font-weight:650; font-size:21px }
-.good { color:#076b62 }
-.flag { color:#94420e }
+.counts div { background:var(--calm-bg); padding:10px 14px; border-radius:6px }
+.counts dd { margin-top:3px; font-weight:650; font-size:18px }
+.good { color:var(--teal) }
+.flag { color:var(--wait) }
 h3 { font-size:16px; margin:18px 0 0 }
 summary { cursor:pointer; line-height:1.9 }
 summary span { margin-right:14px }
 .status { font-weight:650 }
-.brief { color:#486275 }
-.detail { background:#f3f7f7; padding:10px 14px; margin-top:8px; border-radius:7px }
+.brief { color:var(--sub) }
+.detail { background:var(--calm-bg); padding:10px 14px; margin-top:8px; border-radius:6px }
 .detail p { margin:0 0 6px }
 .detail dl div { display:grid; grid-template-columns:136px minmax(0,1fr); gap:8px; padding:4px 0 }
 @media(max-width:850px) { .controls { grid-template-columns:minmax(0,1fr) } }

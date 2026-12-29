@@ -28,20 +28,20 @@ function inspect(id:string,eid:string){
 </template>
 
 <style scoped>
-.floor{min-width:0;--ink:#162f40;--teal:#076b62;color:var(--ink);overflow-wrap:anywhere}
-.floor :deep(section){min-width:0;border-radius:10px;padding:clamp(14px,2vw,23px)}
+.floor{min-width:0;color:var(--ink);overflow-wrap:anywhere}
+.floor :deep(section){min-width:0;border-radius:10px;padding:var(--pad)}
 .floor :deep(.spread){display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
-.floor :deep(.flow){display:grid;grid-template-columns:minmax(0,1fr);gap:15px;min-width:0;align-content:start}
-.floor :deep(.field){display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:13px;color:#445d68;min-width:0}
-.floor :deep(.field input),.floor :deep(select){width:100%;min-width:0;border:1px solid #bdcdd3;padding:9px 11px;font:15px/1.5 inherit;font-family:inherit;font-size:15px;border-radius:6px;color:var(--ink);background:white}
-.floor :deep(input:disabled){background:#f0f5f6;color:#4d666f}
-.floor :deep(button){min-height:42px;line-height:1.4;word-break:normal}
-.floor :deep(.code){font-family:Consolas,monospace;font-variant-numeric:tabular-nums}
+.floor :deep(.flow){display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;align-content:start}
+.floor :deep(.field){display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:13px;color:var(--sub);min-width:0}
+.floor :deep(.field input),.floor :deep(select){width:100%;min-width:0;border:1px solid var(--control);padding:9px 11px;font:14px/1.5 inherit;font-family:inherit;font-size:14px;border-radius:6px;color:var(--ink);background:white}
+.floor :deep(input:disabled){background:var(--calm-bg);color:var(--sub)}
+.floor :deep(button){min-height:40px;line-height:1.4;word-break:normal}
+.floor :deep(.code){font-family:var(--mono);font-variant-numeric:tabular-nums}
 .floor :deep(.quiet-link){border:0;padding:4px 2px;background:none;color:var(--teal);text-decoration:underline;text-underline-offset:4px;font-weight:600}
-.floor :deep(.note-box){background:#f2f6f6;border-radius:7px;padding:12px 14px}
+.floor :deep(.note-box){background:var(--calm-bg);border-radius:6px;padding:12px 14px}
 .floor :deep(.flexline){display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .floor :deep(.notice),.floor :deep(.warning){margin:0}
-.floor :deep(.strong){font-size:20px;color:var(--ink);font-weight:650}
+.floor :deep(.strong){font-size:18px;color:var(--ink);font-weight:650}
 .floor :deep(.details-fields){margin-top:12px}
-.floor :deep(select:focus-visible){outline:3px solid #dd963b;outline-offset:2px}
+.floor :deep(select:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 </style>

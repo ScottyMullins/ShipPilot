@@ -105,6 +105,6 @@ onMounted(()=>load())
 </div>
 </template>
 <style scoped>
-.recent{border-left:4px solid var(--teal)}
+.recent{}
 input[type=search]{min-width:100px;flex:1}
 </style>

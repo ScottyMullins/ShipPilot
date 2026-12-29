@@ -120,19 +120,19 @@ function ack() {
 </template>
 
 <style scoped>
-.delivery{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px}
-.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#eff5f4;padding:12px 18px;color:var(--sub);font-size:14px;border-radius:8px;margin-top:16px}
-.roles strong{display:block;color:#203746;font-size:16px}
+.delivery{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--calm-bg);padding:12px 18px;color:var(--sub);font-size:14px;border-radius:6px;margin-top:16px}
+.roles strong{display:block;color:var(--ink);font-size:16px}
 .step,.step>.buttons,.step>button,.check,.ack,.ack button{margin-top:12px}
 .step label.check{align-items:flex-start}
 .step input{flex-shrink:0}
-.ack{padding:15px;background:#eff5f4;border-radius:8px}
+.ack{padding:15px;background:var(--calm-bg);border-radius:6px}
 .revoke{margin-top:16px}
 .files{border-left:1px solid var(--edge);padding-left:24px}
 .file{padding:12px 0;font-size:14px}
 .file .buttons>strong{flex:1 0 100%}
 .file .buttons>span{flex:1}
-code{display:block;font-size:13px;color:#435963;margin-top:6px}
+code{display:block;font-size:13px;color:var(--sub);margin-top:6px}
 summary{font-weight:600}
 @media(max-width:780px){.delivery{grid-template-columns:minmax(0,1fr)}.files{padding:16px 0 0;border-left:none;border-top:1px solid var(--edge)}}
 </style>
