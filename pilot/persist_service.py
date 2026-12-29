@@ -4,6 +4,7 @@ import os
 import secrets
 import shutil
 import sqlite3
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -13,6 +14,7 @@ from typing import Any
 from uuid import uuid4
 
 from core.common import Problem, now, require, utc
+from lab.cluster import copy_generation
 from lab.runtime import Laboratory
 from pilot import continuity, persist_identity
 from pilot import persist_archive as ar
@@ -47,12 +49,14 @@ def locked(home):
     with (home / "identity.lock").open("a+b") as fh:
         fh.seek(0)
         try:
-            if os.name=="nt":
+            if sys.platform == "win32":
                 import msvcrt
+
                 msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
             else:
                 import fcntl
-                fcntl.flock(fh.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
             raise RuntimeError("本机工作台已打开，请勿同时操作同一个数据目录。") from exc
         yield
@@ -561,7 +565,7 @@ class Repository:
             for _ in ar.files(path):
                 pass
             ident = uuid4().hex
-            shutil.copytree(path, self.generations / ident)
+            copy_generation(path, self.generations / ident)
             return ident, "migrate", old
         return old, "restart" if self.data["clean"] else "recovered", ""
 

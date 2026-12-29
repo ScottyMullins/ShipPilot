@@ -7,6 +7,7 @@ import secrets
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -45,12 +46,8 @@ def run(name, *args):
             raise RuntimeError(name + " " + output.read().decode("utf8", "replace")[-1800:])
 
 
-def _windows_runner():
-    return (
-        os.name == "nt"
-        and os.environ.get("GITHUB_ACTIONS") == "true"
-        and os.environ.get("RUNNER_OS") == "Windows"
-    )
+def _runner_env():
+    return os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("RUNNER_OS") == "Windows"
 
 
 def _runner_path(directory):
@@ -63,7 +60,7 @@ def _runner_path(directory):
 
 def runner_access(directory):
     """initdb drops the Administrators SID. Keep its own account on fresh CI directories."""
-    if not _windows_runner():
+    if sys.platform != "win32" or not _runner_env():
         return False
     directory = Path(directory)
     if directory.is_symlink() or directory.is_junction() or any(directory.iterdir()):
@@ -83,10 +80,26 @@ def runner_access(directory):
     return True
 
 
+def copy_generation(source, target):
+    """Copy a stopped generation, retaining a private database for the runner."""
+    if sys.platform != "win32" or not _runner_env():
+        return shutil.copytree(source, target)
+
+    # copytree does not transfer Windows ACLs. Reserve a new generation exclusively,
+    # then allow the restricted PostgreSQL process to use only its own empty tree.
+    _runner_path(target.parent)
+    target.mkdir(mode=0o700)
+    pg = target / "pg"
+    for folder in (pg, pg / "data"):
+        folder.mkdir(mode=0o700)
+        runner_access(folder)
+    return shutil.copytree(source, target, dirs_exist_ok=True)
+
+
 @contextmanager
 def runner_pg_root(root):
     """Keep Unicode fixtures intact when the Windows runner uses a legacy code page."""
-    if not _windows_runner() or str(root).isascii():
+    if sys.platform != "win32" or not _runner_env() or str(root).isascii():
         yield root
         return
 

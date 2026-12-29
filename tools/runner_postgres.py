@@ -20,7 +20,7 @@ def candidates(root):
 
 
 def exercise():
-    """Test both database paths, including a restart with the same installation."""
+    """Exercise disposable, reopened and migrated databases with one installation."""
     from lab.cluster import temporary
     from lab.server import serve
     from pilot.persist_service import Repository, locked
@@ -31,10 +31,19 @@ def exercise():
             pass
         with TemporaryDirectory(prefix="ship-return-") as workspace:
             home = Path(workspace) / "仓库 A"
-            for action in ("initialize", "reopen"):
+            for action in ("initialize", "reopen", "migrate"):
                 stage = action
-                with locked(home), Repository(home).live() as env, serve(env.app):
-                    pass
+                with locked(home):
+                    repo = Repository(home)
+                    old = repo.data["active"]
+                    if action == "migrate":
+                        repo.data["version"] -= 1
+                        repo.save()
+                    with repo.live() as env, serve(env.app):
+                        if action == "migrate" and (
+                            repo.data["active"] == old or repo.data["previous"] != old
+                        ):
+                            raise RuntimeError("PG_MIGRATION_NOT_EXERCISED")
     except Exception as exc:
         print("PG_STAGE", stage, type(exc).__name__, flush=True)
         for frame in traceback.extract_tb(exc.__traceback__)[-7:]:
