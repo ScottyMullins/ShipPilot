@@ -23,13 +23,13 @@ const duration=(seconds:number|null)=>seconds==null?'未清空':Math.floor(secon
  <details>
   <summary>跨班许可和逐时补传</summary>
   <p>模拟排班共 {{m.simulated_permits}} 个独立许可窗口，每个 {{m.current_ticket_seconds/3600}} 小时。演练不改变现有工位许可，也不能证明现场连续作业。</p>
-  <p v-for="s in m.shifts" :key="s.number">第 {{s.number}} 班　接单 {{s.opened}}，拦截 {{s.rejected}}，交班待传 {{s.waiting}}</p>
+  <p v-for="s in m.shifts" :key="s.number">{{`第 ${s.number} 班`}}　接单 {{s.opened}}，拦截 {{s.rejected}}，交班待传 {{s.waiting}}</p>
   <p v-for="r in m.recovery" :key="r.hour">复网第 {{r.hour}} 小时　新增 {{gb(r.added_bytes)}}，净消化 {{gb(r.net_drain)}}，待核验 {{gb(r.pending_bytes)}}</p>
  </details>
  <h3>H08 · 全量转人工</h3>
  <p>按每小时人工处理 {{m.manual.per_hour}} 单、模拟时限 {{m.manual.deadline_minutes}} 分钟计算。每班 8 小时，按计划到达量独立估算，未处理的任务转入下一班。</p>
  <div class="numbers">
-  <div v-for="s in m.manual.shifts" :key="s.shift">第 {{s.shift}} 班 · 上班移交 {{s.carried}}
+  <div v-for="s in m.manual.shifts" :key="s.shift">{{`第 ${s.shift} 班`}} · 上班移交 {{s.carried}}
    <b>剩余 {{s.pending}} 单</b>新增 {{s.arrivals}} · 完成 {{s.completed}}<br>
    最老待办 {{Math.ceil(s.oldest_s/60)}} 分钟<br>
    <span :class="{warn:s.overdue>0}">15 分钟内到期 {{s.due_15m}} · 逾期 {{s.overdue}}</span>

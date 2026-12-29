@@ -9,7 +9,7 @@ const chinese = /[\p{Script=Han}、。，：；（）]/u
 const labels = new Set(['alt','aria-label','title','placeholder','aria-description','aria-valuetext'])
 const rawField = /(?:^|[.?\[])(?:username|display|actor|actor_name|display_name|person|operator|reason|target|name|filename|path|file|path_hint|product|product_name|shop|customer|sku|remark|memo|comment|note|notes|review_note|reason_text|address|barcode|tracking|code|order_id|source_id|description|raw|userInput)(?:$|[?\].\s])/i
 // Reasons written by the system and names looked up in a label table are interface text, unlike what people type.
-const uiField = /^(?:name|(?:hit|t|r|row|profile|current|event|data\.g01|alerts\.get\(k\)!)\.reason|e\.action==='failed'\?.+|(?:names|supervisors|materialLabels)\[.+|desks\[s\.target\]\.short|(?:current|desks\[[^\]]+\]|desk|role|d|tab)\.name|catalog\.items\.filter\(.+\.join\('、'\))$/
+const uiField = /^(?:name|(?:hit|t|r|c|row|now|profile|current|event|data\.(?:g01|comparison)|alerts\.get\(k\)!|data\.tasks\.find\(.+\)\?)\.reason|e\.action==='failed'\?.+|(?:names|supervisors|materialLabels)\[.+|desks\[s\.target\]\.short|(?:current|desks\[[^\]]+\]|desk|role|d|tab)\.name|catalog\.items\.filter\(.+\.join\('、'\))$/
 const quoted = (s:string) => JSON.stringify(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 type Change = [number,number,string]
 
