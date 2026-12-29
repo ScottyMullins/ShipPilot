@@ -43,6 +43,7 @@ def interpreter():
 
 @pytest.fixture
 def ui(monkeypatch, interpreter):
+    monkeypatch.setattr("pilot.desktop_locale.language", lambda: "zh-CN")
     root = tk.Toplevel(interpreter)
     root.withdraw()
     errors = []

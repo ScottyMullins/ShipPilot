@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import LanguagePicker from "./LanguagePicker.vue"
+import {pageTitle} from "./locale"
 import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {openPilot,request,type Site,type Status,type Lab,type Candidate,type Walk} from './session'
 import Pilot from './Pilot.vue'
@@ -46,7 +48,7 @@ async function run(fn:()=>Promise<void>){
   try{await fn()}catch(e){error.value=(e as Error).message}
   finally{busy.value=false}
 }
-async function refresh(){lab.value=await request('/lab/state');if(lab.value?.pilot)document.title='发货留证 · 试点演练';else if(lab.value?.phase3)document.title='发货留证 · 三期联调台';else if(lab.value?.phase2)document.title='发货留证 · 二期联调台'}
+async function refresh(){lab.value=await request('/lab/state');if(lab.value?.pilot)pageTitle('发货留证 · 试点演练');else if(lab.value?.phase3)pageTitle('发货留证 · 三期联调台');else if(lab.value?.phase2)pageTitle('发货留证 · 二期联调台')}
 async function inspect(){
   walk.value=await request('/lab/walk?'+new URLSearchParams({blocked:String(blocked.value),neighbor:String(neighbor.value),retake:String(retake.value)}))
 }
@@ -99,12 +101,12 @@ async function check(){
 }
 function engineer(){
   go()
-  if(lab.value?.pilot) document.title='发货留证 · 试点演练'
+  if(lab.value?.pilot) pageTitle('发货留证 · 试点演练')
   run(refresh)
 }
 function pop(){
   restore()
-  if(!route.value && lab.value?.pilot)document.title='发货留证 · 试点演练'
+  if(!route.value && lab.value?.pilot)pageTitle('发货留证 · 试点演练')
 }
 onMounted(()=>{
   window.addEventListener('popstate',pop)
@@ -116,7 +118,7 @@ onUnmounted(()=>window.removeEventListener('popstate',pop))
 <Workbench v-if="lab?.pilot && route" :lab="lab" @engineer="engineer"/>
 <div v-else-if="route&&!lab&&!error" role="status" class="connecting">正在打开岗位工作台…</div>
 <template v-else>
-<header><div class="bar"><div class="brand"><img src="/box.svg" width="36" height="36" alt="">发货留证 <span>{{lab?.pilot?'试点':lab?.phase3?'三期':lab?.phase2?'二期':'一期'}}联调台</span></div><button v-if="lab?.pilot" data-testid="product-entry" class="product-entry" @click="go('shipping')">岗位工作台</button><strong class="mock">模拟环境</strong></div></header>
+<header><div class="bar"><div class="brand"><img src="/box.svg" width="36" height="36" alt="">发货留证 <span>{{lab?.pilot?'试点':lab?.phase3?'三期':lab?.phase2?'二期':'一期'}}联调台</span></div><button v-if="lab?.pilot" data-testid="product-entry" class="product-entry" @click="go('shipping')">岗位工作台</button><LanguagePicker/><strong class="mock">模拟环境</strong></div></header>
 <main>
 <nav aria-label="功能" :class="{second:lab?.phase2}"><button v-for="(t,i) in tabs.slice(0,lab?.phase2?13:12)" :key="t" :disabled="busy" :class="{on:i===idx}" :aria-current="i===idx?'page':undefined" @click="run(()=>show(i))">{{t}}</button></nav>
 <nav v-if="lab?.phase3" aria-label="三期联调" class="third"><span>三期</span><button v-for="(t,i) in tabs.slice(13)" :key="t" :disabled="busy" :class="{on:i+13===idx}" :aria-current="i+13===idx?'page':undefined" @click="run(()=>show(i+13))">{{t}}</button><button v-if="lab.pilot" class="toPilot" data-testid="pilot-tab" :class="{on:idx===18}" :aria-current="idx===18?'page':undefined" @click="run(()=>show(18))">试点演练</button><button v-if="lab.pilot" class="toPilot" data-testid="shift-tab" :class="{on:idx===19}" :aria-current="idx===19?'page':undefined" @click="run(()=>show(19))">首班值守</button><button v-if="lab.pilot" class="toPilot" data-testid="rig-tab" :class="{on:idx===20}" :aria-current="idx===20?'page':undefined" @click="run(()=>show(20))">设备联调</button><button v-if="lab.pilot" class="toPilot" data-testid="endurance-tab" :class="{on:idx===21}" :aria-current="idx===21?'page':undefined" @click="run(()=>show(21))">连续运行</button><button v-if="lab.pilot" class="toPilot" data-testid="appeal-tab" :class="{on:idx===22}" :aria-current="idx===22?'page':undefined" @click="run(()=>show(22))">申诉材料</button></nav>

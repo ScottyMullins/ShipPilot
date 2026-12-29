@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import LanguagePicker from "./LanguagePicker.vue"
+import {pageTitle} from "./locale"
 import {deferred} from "./deferred"
 import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {defineAsyncComponent} from 'vue'
@@ -39,7 +41,7 @@ function enter(){
  restore()
  if(!route.value&&choices.length)go(choices[0])
  account.value=choices.length?'':'users'
- if(account.value)document.title='账号管理 · 发货留证'
+ if(account.value)pageTitle('账号管理 · 发货留证')
 }
 function reset(msg=''){
  ++serial
@@ -54,7 +56,7 @@ function reset(msg=''){
  message.value=msg
  failure.value=''
  account.value=''
- document.title='登录 · 发货留证'
+ pageTitle('登录 · 发货留证')
  history.replaceState(null,'',location.pathname)
 }
 const logoutFailed=ref(false)
@@ -92,7 +94,7 @@ async function boot(){
    if(secure.value){
      sessionStorage.removeItem('demo')
      setup.value=status.setup
-     document.title='登录 · 发货留证'
+     pageTitle('登录 · 发货留证')
      if(status.user)await signed(status.user)
    }
    loaded.value=true
@@ -129,7 +131,7 @@ onUnmounted(()=>{
 })
 </script>
 <template>
- <main v-if="failure" role="alert">{{failure}} <button v-if="!principal||!logoutFailed" data-testid="wh-reconnect" @click="retry">重新连接</button> <button v-if="principal" data-session-exit data-testid="wh-exit" @click="logout">{{logoutFailed?'重新退出':'退出登录'}}</button></main>
+ <main v-if="failure" role="alert"><LanguagePicker/> {{failure}} <button v-if="!principal||!logoutFailed" data-testid="wh-reconnect" @click="retry">重新连接</button> <button v-if="principal" data-session-exit data-testid="wh-exit" @click="logout">{{logoutFailed?'重新退出':'退出登录'}}</button></main>
  <p v-else-if="!loaded" role="status">正在连接工作台…</p>
  <App v-else-if="!secure"/>
  <IdentityLogin v-else-if="!principal||principal.must_change" :user="principal" :setup="setup" :message="message" @signed="signed" @logout="logout"/>
@@ -148,6 +150,7 @@ onUnmounted(()=>{
    <div class="stage">
     <div class="strip">
      <span class="place"><b>WH1 仓</b><span class="store">SHOP-A</span></span><span class="badge">模拟环境</span>
+     <LanguagePicker/>
      <button v-if="allowed().length" @click="enter">返回工作台</button>
      <button data-session-exit data-testid="iam-logout" @click="logout">退出登录</button>
     </div>

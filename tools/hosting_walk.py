@@ -26,7 +26,7 @@ from tools.baseline_report import require
 from tools.trade_walk import team
 
 
-def walk(output, *, quality=False, samples=False):
+def walk(output, *, quality=False, samples=False, languages=False):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory(prefix="host-") as folder:
@@ -55,7 +55,7 @@ def walk(output, *, quality=False, samples=False):
         )
         home = base / "business"
         with locked(home), Repository(home, base / "snapshots", interval=10, keep=14).live() as env:
-            users = team(env)
+            users = team(env, with_admin=languages)
             env.repo.site = site
             ledger = env.repo.meter = Ledger(base, site.tariff)
             ledger.book("ok", 30)
@@ -115,6 +115,8 @@ def walk(output, *, quality=False, samples=False):
                     TEST_PIN=pin,
                 )
                 script = "tests/samples-ui.cjs" if samples else "tests/recognition-ui.cjs" if quality else "tests/hosting-ui.cjs"
+                if languages:
+                    script = "tests/languages-ui.cjs"
                 if samples:
                     from pilot import advice_model as model
                     from tests.recognition_flow import USAGE
@@ -132,4 +134,5 @@ def walk(output, *, quality=False, samples=False):
 
 
 if __name__ == "__main__":
-    walk(Path(sys.argv[1]), quality=sys.argv[2:] == ["--quality"], samples=sys.argv[2:] == ["--samples"])
+    walk(Path(sys.argv[1]), quality=sys.argv[2:] == ["--quality"], samples=sys.argv[2:] == ["--samples"],
+         languages=sys.argv[2:] == ["--languages"])

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import LanguagePicker from "./LanguagePicker.vue"
+import {pageTitle} from "./locale"
 import {deferred} from "./deferred"
 import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
 import {request,type Lab} from './session'
@@ -78,7 +80,7 @@ async function renewIdentity(){
  }catch{connection.value='会话更新失败，请核对启动窗口并刷新。'}
 }
 watch([desk,panel],()=>{
-  document.title=pageName.value+' · '+current.value.name+' · 发货留证'
+  pageTitle(pageName.value+' · '+current.value.name+' · 发货留证')
   if(dialog.value?.open)dialog.value.close()
 },{immediate:true})
 watch(desk,()=>{
@@ -124,6 +126,7 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
       <div class="place"><svg viewBox="0 0 24 24"><path d="M2 21V8l10-5 10 5v13h-4V11H6v10zm7-6h6m-6 4h6"/></svg><b>WH1 仓</b><span class="store">{{panel==='orders'?'订单中心':'SHOP-A'}}</span></div>
       <div class="badge">{{panel==='chain'?'隔离试运行':'模拟环境'}}</div>
       <div class="time" v-if="!secure">{{timeFormat.format(moment)}} 北京时间</div>
+      <LanguagePicker/>
       <button v-if="can(desk)" class="inbox" data-testid="wb-inbox" @click="show()">
         <svg viewBox="0 0 24 24"><path d="M3 14l3-9h12l3 9v6H3zM3 14h5l2 3h4l2-3h5"/></svg>交接单
         <b v-if="pending" data-testid="wb-count">{{pending}}</b>
@@ -143,7 +146,7 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
         <button v-for="(label,k) in available(desk)" :key="k" :data-panel="k" :aria-current="panel===k?'page':undefined" @click="change(String(k))">{{label}}</button>
       </nav>
       <details v-if="can(desk)" :key="desk" class="shift-tip" data-testid="wh-help">
-        <summary>{{current.short}}岗操作提示</summary>
+        <summary>{{current.short}} 岗操作提示</summary>
         <p v-if="panel==='orders'">模拟经营与原有工位记录分开显示。发货前核对明细和批次，退货时从毛重中扣除包装及夹杂物。发现异常请交人工核查。</p>
         <p v-else-if="panel==='chain'">只使用隔离编号。交班前逐单核对工位、拍摄内容和回执。待传原片要留在采集机上，异常包裹单独暂存。</p>
         <p v-else>{{tips[desk]}}</p>

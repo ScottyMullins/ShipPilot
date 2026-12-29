@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // Use real sign-ins in separate browser contexts. Only initial account creation uses the admin API.
 const {capture}=require('./workbench-floor.cjs')
 const fs=require('node:fs'),path=require('node:path')
@@ -31,7 +32,7 @@ module.exports=async(admin,check,_shot,credentials)=>{
    await post('create',{username,display:names[n],roles,password:temporary,expires_at:null,reason:'模拟多人交接班'})
    const ctx=await admin.context().browser().newContext({viewport:{width:1360,height:900},acceptDownloads:true,locale:'zh-CN'})
    contexts.push(ctx)
-   page=await ctx.newPage()
+   page=await chinesePage(ctx)
    page.setDefaultTimeout(25000)
    page.on('pageerror',e=>errors.push(e.message.slice(0,150)))
    page.on('response',r=>{if(r.status()>=400)errors.push([username,r.status(),new URL(r.url()).pathname])})

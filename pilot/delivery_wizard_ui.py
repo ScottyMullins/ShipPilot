@@ -6,6 +6,8 @@ from queue import Empty, Queue
 from threading import Thread
 from tkinter import ttk
 
+from pilot import desktop_locale
+
 NAV = "#122f3b"
 TEAL = "#076b62"
 PAPER = "#ffffff"
@@ -33,6 +35,7 @@ class Shell:
 
     def __init__(self, root, api, ops):
         self.tk = root
+        self.language = desktop_locale.language()
         self.api = api
         self.ops = ops
         self.canvas: tk.Canvas
@@ -49,7 +52,7 @@ class Shell:
         w, h = min(sw - x(24), x(968)), min(sh - x(94), x(718))
         root.geometry(f"{w}x{h}+{(sw - w) // 2}+{max(x(8), (sh - h - x(48)) // 2)}")
         root.minsize(min(x(735), w), min(x(474), h))
-        root.title("发货留证   ·   部署与运维")
+        root.title(self.tr("发货留证   ·   部署与运维"))
         root.configure(bg=BASE)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.bind("<MouseWheel>", self._wheel)
@@ -72,6 +75,18 @@ class Shell:
         self.label(logo, "发货留证", 19, PAPER, True).pack(side="left")
         self.label(self.rail, "本机管理", 12, "#a6c0c7", True).pack(anchor="w", padx=x(22), pady=(0, x(10)))
         box = self.row(self.rail, top=0, bottom=17, pad=16, side="bottom")
+        self.languages = {}
+        choices = self.row(box, bottom=12)
+        for locale, name in (("en", "English"), ("zh-CN", "中文")):
+            button = tk.Button(
+                choices, text=name, command=lambda key=locale: self.choose(key),
+                font=self.font(13, True), fg=PAPER, activeforeground=NAV,
+                bg=TEAL if self.language == locale else NAV, activebackground=MINT,
+                bd=0, padx=x(8), pady=x(6), cursor="hand2", takefocus=True,
+            )
+            button.pack(side="left")
+            button.bind("<Return>", lambda _, w=button: w.invoke())
+            self.languages[locale] = button
         self.label(box, "WH1    /    WINDOWS", 12, "#94b7bd", True).pack(anchor="w")
         self.version_text = self.label(box, "", 12, "#cde4e6")
         self.version_text.pack(fill="x", pady=(x(4), 0))
@@ -106,6 +121,34 @@ class Shell:
         self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(window, width=e.width))
         liner.bind("<Configure>", lambda _: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
 
+    def tr(self, value):
+        return desktop_locale.translate(value, self.language)
+
+    def caption(self, widget, source):
+        widget.source_text = source
+        widget.configure(text=self.tr(source))
+        return widget
+
+    def choose(self, locale):
+        if locale not in self.languages:
+            return
+        self.language = locale
+        self.tk.title(self.tr("发货留证   ·   部署与运维"))
+        for key, button in self.languages.items():
+            button.configure(bg=TEAL if key == locale else NAV)
+        # Repaint labels in place. Rebuilding pages can discard an unfinished
+        # pairing form or cause a second deployment request.
+        def repaint(parent):
+            for widget in parent.winfo_children():
+                if hasattr(widget, "source_text"):
+                    widget.configure(text=self.tr(widget.source_text))
+                repaint(widget)
+
+        repaint(self.tk)
+        if not desktop_locale.save(locale):
+            self.notice("语言仅在本次运行中生效。" if locale == "zh-CN" else
+                        "Language changed for this session only.", True)
+
     def px(self, value):
         return int(round(self.scale * value))
 
@@ -138,7 +181,7 @@ class Shell:
         return self.row(w, top=pad, bottom=pad, pad=pad)
 
     def label(self, parent, text, size=14, color=INK, bold=False, bg="", pad=0, vertical=0):
-        return tk.Label(
+        widget = tk.Label(
             parent,
             text=text,
             anchor="w",
@@ -150,6 +193,8 @@ class Shell:
             bg=bg or parent["bg"],
             font=self.font(size, bold),
         )
+
+        return self.caption(widget, text)
 
     def wrap(self, label):
         label.configure(wraplength=self.px(490))
@@ -197,6 +242,7 @@ class Shell:
             takefocus=True,
             disabledforeground="#7e9198",
         )
+        self.caption(w, text)
         w.bind("<Return>", lambda _: w.invoke())
         if nav:
             w.pack(fill="x", padx=x(10), pady=x(2))
@@ -260,6 +306,7 @@ class Shell:
                 padx=self.px(4),
                 bd=0,
             )
+            self.caption(b, label)
             b.pack(side="left", padx=(0, self.px(13)))
             self.controls.append(b)
         return var
@@ -274,7 +321,7 @@ class Shell:
         for key, b in self.nav.items():
             active = section == key
             b.configure(bg="#12665f" if active else NAV, fg=PAPER if active else "#d3e6e9")
-        self.title.configure(text=self.nav[section]["text"].strip())
+        self.caption(self.title, self.nav[section].source_text.strip())
         self.note(self.body, heading, INK, size=24, bold=True, top=0)
         if help_text:
             self.note(self.body, help_text, top=7)
@@ -282,7 +329,7 @@ class Shell:
         self.canvas.yview_moveto(0)
 
     def notice(self, text, error=False):
-        self.status.configure(text=text, fg=RED if error else SUB)
+        self.caption(self.status, text).configure(fg=RED if error else SUB)
 
     def close(self):
         if self.busy:

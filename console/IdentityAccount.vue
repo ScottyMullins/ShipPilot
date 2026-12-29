@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {language,ui} from "./locale"
 import {computed,ref} from 'vue'
 import {beijing,when,state,locked,type Account,type Catalog,type Command} from './identityAdmin'
 
@@ -57,20 +58,20 @@ function submit(){
 <template>
 <div class="iam-head">
  <div>
-   <h2>{{person?.display||'新建账号'}}</h2>
+   <h2>{{person?.display||ui('新建账号')}}</h2>
    <p v-if="person" data-testid="person-summary"><code>{{person.username}}</code> · {{state(person)}} · 有效会话 {{person.active_sessions}} 个</p>
    <p v-else>按实际职责分配岗位。新账号首次登录时需修改临时密码。</p>
  </div>
  <span v-if="own" class="iam-tag">当前账号</span>
 </div>
 <div v-if="person" class="iam-info">
- <p>最近登录　{{when(person.last_login)||'暂无记录'}}</p>
- <p>到期时间　{{when(person.expires_at)||'长期有效'}}</p>
+ <p>最近登录　{{when(person.last_login)||ui('暂无记录')}}</p>
+ <p>到期时间　{{when(person.expires_at)||ui('长期有效')}}</p>
  <p v-if="locked(person)">锁定至　{{when(person.locked_until)}}</p>
 </div>
 <template v-if="own">
- <p>所属岗位　{{catalog.items.filter(job=>roles.includes(job.id)).map(job=>job.display).join('、')}}</p>
- <p>当前权限　{{person?.permissions.map(p=>catalog.permissions[p]||p).join('、')}}</p>
+ <p>所属岗位　{{catalog.items.filter(job=>roles.includes(job.id)).map(job=>job.builtin?ui(job.display):job.display).join(language==='en'?', ':'、')}}</p>
+ <p>当前权限　{{person?.permissions.map(p=>ui(catalog.permissions[p]||p)).join(language==='en'?', ':'、')}}</p>
  <p class="notice" data-testid="iam-self">请在个人账户修改自己的密码。其他账号变更需由另一位管理员操作。</p>
 </template>
 <template v-else>
@@ -108,7 +109,7 @@ function submit(){
        <legend>所属岗位 · 已选 {{roles.length}} 项</legend>
        <label v-for="job in catalog.items" :key="job.id" :class="{chosen:roles.includes(job.id)}">
          <input v-model="roles" :value="job.id" :data-job="job.id" type="checkbox" :disabled="job.id==='ADMIN'?!!roles.length&&!admin:admin">
-         <span>{{job.display}}<code>{{job.id}}</code></span>
+         <span>{{job.builtin?ui(job.display):job.display}}<code>{{job.id}}</code></span>
        </label>
      </fieldset>
      <div class="iam-info">

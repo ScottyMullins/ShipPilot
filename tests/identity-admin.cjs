@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // Run against the temporary local account store prepared by the browser harness.
 module.exports=async(page,check,shot,credentials,layouts=[])=>{
  const account='iam_qa_user',role='QA_SHIFT',password='Pilot-Temp-Shipping-38!',personal='Pilot-Seat-Shipping-64!'
@@ -79,7 +80,7 @@ module.exports=async(page,check,shot,credentials,layouts=[])=>{
  await row(account).click()
  const context=await page.context().browser().newContext({locale:'zh-CN'})
  try{
-   const worker=await context.newPage()
+   const worker=await chinesePage(context)
    worker.setDefaultTimeout(16000)
    const field=name=>worker.getByTestId('iam-'+name)
    await worker.goto(page.url(),{waitUntil:'domcontentloaded'})

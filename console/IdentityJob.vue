@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {ui,language} from "./locale"
 import {computed,ref} from 'vue'
 import {type Job,type Command} from './identityAdmin'
 
@@ -26,8 +27,8 @@ function submit(){
 <template>
 <div class="iam-head">
  <div>
-   <h2>{{initial?.display||'新建岗位'}}</h2>
-   <p v-if="initial">{{initial.builtin?'系统内置 · 只读':'自定义岗位'}} · {{initial.id}} · 已分配 {{initial.assigned}} 个账号</p>
+   <h2>{{initial?(initial.builtin?ui(initial.display):initial.display):ui('新建岗位')}}</h2>
+   <p v-if="initial">{{initial.builtin?'系统内置 · 只读':'自定义岗位'}} · {{initial.id}} · {{language==='en'?'Accounts '+initial.assigned:'已分配 '+initial.assigned+' 个账号'}}</p>
    <p v-else>自定义岗位可分配多项业务权限。账号管理权限仅限内置管理员。</p>
  </div>
  <button v-if="initial&&!initial.permissions.includes('accounts')" type="button" data-testid="job-copy" @click="emit('copy',initial)">复制为新岗位</button>

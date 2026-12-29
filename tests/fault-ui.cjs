@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // H09 browser rehearsal. Uses four real local accounts against the launcher's disposable store.
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
@@ -18,7 +19,7 @@ function check(name,ok){
  console.log('PASS',name)
 }
 async function visit(browser){
- const page=await browser.newPage({locale:'zh-CN',viewport:{width:1360,height:900}})
+ const page=await chinesePage(browser,{locale:'zh-CN',viewport:{width:1360,height:900}})
  page.setDefaultTimeout(90000)
  page.on('pageerror',e=>result.errors.push(clean(e.message).slice(0,150)))
  page.on('response',r=>{

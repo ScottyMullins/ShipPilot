@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // End-to-end checks against the isolated launcher's real HTTP store.
 const { chromium } = require('playwright')
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict')
@@ -13,7 +14,7 @@ function check(name,ok){
  console.log('PASS',name)
 }
 async function visit(browser){
- const page=await browser.newPage({viewport:{width:1360,height:900},locale:'zh-CN'})
+ const page=await chinesePage(browser,{viewport:{width:1360,height:900},locale:'zh-CN'})
  page.setDefaultTimeout(45000)
  page.on('pageerror',e=>result.errors.push(clean(e.message).slice(0,160)))
  page.on('response',r=>{if(r.status()>=400)result.http.push([r.status(),new URL(r.url()).pathname])})

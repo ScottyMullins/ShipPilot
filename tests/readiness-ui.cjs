@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // Rehearse intake on the isolated launcher using the same authenticated browser throughout.
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
@@ -18,7 +19,7 @@ async function run(){
  const exe=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'
  const browser=await chromium.launch({headless:true,...(fs.existsSync(exe)?{executablePath:exe}:{})})
  try{
-  const page=await browser.newPage({locale:'zh-CN',viewport:{width:1360,height:900}})
+  const page=await chinesePage(browser,{locale:'zh-CN',viewport:{width:1360,height:900}})
   page.setDefaultTimeout(50000)
   page.on('pageerror',e=>result.errors.push(clean(e.message).slice(0,150)))
   result.expected=[]

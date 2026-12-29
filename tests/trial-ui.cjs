@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // Browser rehearsal on the launcher's disposable installation, with separate users.
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
@@ -17,7 +18,7 @@ const iam=(page,key)=>page.getByTestId('iam-'+key)
 const floor=(page,key)=>page.getByTestId('floor-'+key)
 const nav=page=>page.locator('[data-panel="trial"]')
 async function visit(browser,desk){
- const page=await browser.newPage({locale:'zh-CN',viewport:{width:1360,height:900}})
+ const page=await chinesePage(browser,{locale:'zh-CN',viewport:{width:1360,height:900}})
  page.setDefaultTimeout(45000)
  page.on('pageerror',e=>result.errors.push(clean(e.message).slice(0,120)))
  page.on('response',r=>{

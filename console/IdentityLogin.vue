@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LanguagePicker from "./LanguagePicker.vue"
 import {computed} from 'vue'
 import {type Principal} from './identity'
 import IdentityCredentials from './IdentityCredentials.vue'
@@ -21,6 +22,7 @@ const headings={setup:'创建首个管理员',password:'设置个人密码',logi
      <div class="location"><span>WH1 仓</span><span>SHOP-A</span></div>
    </div>
    <div class="entry">
+     <LanguagePicker/>
      <h1>{{headings[flow]}}</h1>
      <p v-if="setup">输入本次启动窗口中的初始化码。管理员可创建账号、分配岗位和查阅安全记录。</p>
      <p v-else-if="flow==='password'">账号 <b>{{user?.username}}</b> 正在使用临时密码。修改后才能进入工作台。</p>

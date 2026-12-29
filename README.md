@@ -1,48 +1,54 @@
-# ShipPilot · 农特产品电商发货留证与退货风控系统
+# ShipPilot
 
-**当前源码、服务器与 Windows x64 安装包统一为 WH1 1.8.0。** [打开云端工作台](https://api.hazelsight.work/)或按[安装与样本复核指南](docs/第七阶段样本库与客户端.md)在本机演练。主管可在「管理后台 → 业务样本库」载入 12 张模拟图。风控员独立复标，主管处理分歧并逐次确认送检。云端固定请求 6.3 Astra 极高推理。
+[简体中文](README.zh-CN.md) · [Windows installer](https://github.com/ScottyMullins/ShipPilot/releases/tag/v1.9.0) · [Web console](https://api.hazelsight.work/) · [Acceptance checks](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml)
 
-**真实硬件尚未接入，真实仓库尚未验收。** 本版使用模拟设备和隔离订单，未接通正式电商交易、库存或退款。新安装默认关闭云端识别。服务器配置凭据后，调用会消耗供应商额度。识别结果不改变售后责任、运费或退款。
+ShipPilot connects shipping and return workstations to a shared order history. Teams can look up a parcel, review its original footage and weights, resolve after-sales cases, and verify an exported evidence package.
 
-本轮没有真实业务照片。原有 4,770 项与新增 163 项均通过，详见[第七阶段验收记录](docs/验收归档/第七阶段/README.md)及[4,933 项清单](docs/验收归档/第七阶段/checks.csv)。真实模型对合成图的结果不能用于估计仓库识别率。远程访问请用 HTTPS，公网 HTTP 测试收到服务商备案提示。
+**1.9.0 is a software trial.** Use simulated devices, test orders and synthetic images. Physical equipment and real warehouse accuracy remain unverified. Commerce, inventory and live refunds are disconnected. Keep personal information and real shipping labels out of the trial.
 
-## 从哪里开始
+## Start here
 
-| 目标 | 入口 |
+| Goal | First step |
 | --- | --- |
-| 在已有网站的服务器部署 | 按[部署与运维手册](docs/服务器部署与运维.md)完成只读预检、首次初始化、域名验证、证书和岗位验收 |
-| 试用 辅助核对 | 参照[云端识别与人工复核](docs/云端识别与人工复核.md)，用四张内置样例演练选图、核对编号、查验外观、超时处理和人工纠正 |
-| 走完 1.4.0 证据交接 | 按[从订单查原片，按售后单核对证据](docs/订单原片与售后证据.md)完成一张新单，核对下载及撤回结果 |
-| 熟悉订单中心 | 按下方步骤准备源码环境，使用单独的 Windows 测试用户登录，参照[订单中心与模拟经营](docs/订单中心与模拟经营.md)复现五个岗位交接和八种售后场景 |
-| 体验原片查验 | 使用单独交付的 1.8.0 Windows x64 安装包，按[岗位操作手册](docs/全链路试运行与交接.md)完成单机演练 |
-| 接手开发 | 先看[接口、数据库和恢复说明](docs/全链路开发与复验.md)，再按下方步骤配置环境 |
-| 核对历史 | [1.2.0 交付源码](https://github.com/aiden-web3qa/ShipPilot/tree/v1.2.0)保留 3,760 个原始文件。[历次开发说明](HISTORY.md)按版本介绍早期功能 |
-| 查验云端识别 | [第六阶段说明](docs/第六阶段云端识别验收.md)与[原始 4,770 项结果](docs/验收归档/第六阶段/README.md)列出基准图、指标算法与用量口径 |
-| 查验部署基准 | [第五阶段验收记录](docs/验收归档/第五阶段/README.md)和[逐项结果表](docs/验收归档/第五阶段/checks.csv)列明服务器测试、费用控制及待现场确认的项目 |
-| 查验识别基准 | [第四阶段验收记录](docs/验收归档/第四阶段/README.md)及[逐项结果表](docs/验收归档/第四阶段/checks.csv)分别说明软件回归、真实云端小样测试和现场限制 |
-| 查验证据基准 | [第三阶段验收记录](docs/验收归档/第三阶段/README.md)和[逐项结果表](docs/验收归档/第三阶段/checks.csv)列出 4,163 项历史检查 |
-| 查验订单基准 | [第二阶段验收记录](docs/验收归档/第二阶段/README.md)和[逐项结果表](docs/验收归档/第二阶段/checks.csv)分别列出原基准、订单中心和验收工具自测 |
-| 查验基准 | [第一阶段验收记录](docs/验收归档/第一阶段/README.md)和[逐项结果表](docs/验收归档/第一阶段/checks.csv)列出本机测试、首次失败及复测范围 |
-| 复现问题 | [运行回归](docs/开发与回归.md)或在私有 Issues 中填写缺陷模板。只附可复现的合成样本 |
+| Work remotely | Open the [HTTPS console](https://api.hazelsight.work/) and sign in with an assigned account. Only authorized roles appear. |
+| Work on Windows | Download the x64 installer and its checksum from the private release. Close running ShipPilot stations and services before upgrading. Start the wizard from `ShipPilot.exe`. |
+| Use Chinese | Select **中文** in the installer, the desktop sidebar, or the top of the sign-in or workspace screen. Choose **English** to switch back. |
+| Review an order | Open **Orders**. Use an isolated trial database to generate the dataset. Look up `MO-00000001` to compare shipment and return quantities. |
+| Test recognition | In **Management → Sample library**, load the 12 synthetic images. Have two people label independently. A supervisor resolves disagreements and confirms each cloud request. |
 
-## 在 Windows 开发机运行
+English is the default on a fresh profile. Setup and the desktop wizard share a Windows user preference. Each browser stores its own choice. Changing languages preserves the current form. Names, evidence, identifiers, exported records and historical documents can retain their original language.
 
-使用较短的本地目录，准备 64 位 Windows、Python 3.12、Node.js 24 和 Chrome。先安装 Git 并登录有读取权限的 GitHub 账号。在 PowerShell 中执行以下命令。首次安装依赖需要联网。
+Local and hosted workspaces have separate accounts and data. Opening the web console does not upload a local database. Back up data and original files before an upgrade. A program rollback cannot recover deleted business records.
 
-~~~powershell
-git clone https://github.com/aiden-web3qa/ShipPilot.git
+## How review works
+
+1. **Shipping** matches an order, records items, weight and footage, and checks the receipt.
+2. **Returns** records unpacking, weighs individual items and keeps the inspection evidence with the parcel.
+3. **After-sales** links a case to the order and requests missing evidence. **Risk review** checks the originals, flags discrepancies and records a human decision.
+4. **Management** reviews approvals, station health, service costs and the audit log. Account administration is a separate permission.
+
+Cloud recognition uses **6.3 Astra** with **extra-high reasoning**. Credentials stay on the server. Local installations start with cloud requests disabled. Sending approved images can consume provider credit. Model results support human review and cannot initiate refunds or determine liability.
+
+## Run from source on Windows
+
+Use a short local path, Python 3.12 x64, Node.js 24, Git with private repository access, and Chrome. Run these commands in PowerShell and stop if a step fails.
+
+```powershell
+git clone https://github.com/ScottyMullins/ShipPilot.git
 Set-Location ShipPilot
-git switch develop
 .\prepare.cmd
 npm.cmd install --prefix .local --ignore-scripts --no-audit --no-fund --no-save playwright@1.62.1
-.\verify-baseline.cmd --mode fast
-~~~
+npm.cmd run build
+.\start.cmd
+```
 
-每一步成功后再继续。若系统找不到 Python 3.12，可将环境变量 `P1_PYTHON` 指向对应的 python.exe 后重新运行 prepare.cmd。若开发机已设置 P1_PG_BIN，prepare.cmd 可能跳过 Node 依赖安装。这种情况下还需运行 `npm.cmd ci --ignore-scripts --no-audit --no-fund`。
+Keep the launch window open. Use its local URL and setup code to create the first administrator. Assign separate accounts to warehouse staff. If Python is missing, set `P1_PYTHON` to the Python 3.12 executable. If `P1_PG_BIN` is already set, run `npm.cmd ci --ignore-scripts --no-audit --no-fund` before the build.
 
-快速验证会重建界面，执行验收工具自测，随后核对 271 项自动化和两组原片界面检查。结果保存在本地 `artifacts` 下。完整复测时依次运行以下命令，等待每一步通过后再继续。订单专项使用 10 万笔模拟订单，云端专项使用隔离的模拟接口，无需密钥。
+## Verify changes
 
-~~~powershell
+Run `.\verify-baseline.cmd --mode fast` for a quick check. For a full run, use fresh output folders, close other trial sessions and run each command in turn. The cloud checks use an isolated provider fixture.
+
+```powershell
 .\verify-baseline.cmd --mode full
 .\verify-orders.cmd
 .\verify-dossier.cmd
@@ -50,10 +56,20 @@ npm.cmd install --prefix .local --ignore-scripts --no-audit --no-fund --no-save 
 .\verify-hosting.cmd
 .\.venv\Scripts\python.exe -B -u -m tools.verify_recognition
 .\.venv\Scripts\python.exe -B -u -m tools.verify_samples
-~~~
+.\.venv\Scripts\python.exe -B -u -m tools.verify_languages --reports artifacts/languages
+```
 
-需要打开产品时运行 `.\start.cmd`，在启动窗口所示的本地地址初始化管理员和岗位账号。主管首次进入「管理后台 → 订单中心 → 模拟经营」，确认工位空闲后可生成数据。查找 `MO-00000001` 即可核对五斤苹果发出、三斤退回的样例。请勿使用真实个人信息。
+The [previous acceptance inventory](docs/验收归档/第七阶段/checks.csv) lists 4,933 checks. The language suite adds four desktop cases and [42 browser checks](tests/baseline/languages.json). The Windows workflow verifies the selected baseline and all specialist suites. The Linux job tests deployment, HTTPS and restart on an isolated runner. See the [1.9.0 results](docs/acceptance/1.9.0/README.md) and [release notes](CHANGELOG.md) for verification scope and history.
 
-## 协作约定
+## Repository guide
 
-main 保留通过核验的改动，develop 用于日常集成。提交标题使用中文。v1.2.0 固定在最初交付的提交，后续修复另行提交。开发依赖、现场配置、账号凭据和工作台数据留在受控环境中。仓库里的演练图片、录像和日志用于复现历史测试。
+| Path | Contents |
+| --- | --- |
+| [console](console) and [public](public) | Vue source and built web assets |
+| [pilot](pilot) | Application services, authorization, hosted runtime and Windows wizard |
+| [db](db) and [contracts](contracts) | Data migrations and interface contracts |
+| [deploy](deploy) | Windows installer source and Linux deployment tools |
+| [tests](tests) and [tools](tools) | Simulated workflows, browser scenarios, build tools and acceptance gates |
+| [Chinese documentation](README.zh-CN.md) | Detailed deployment, order, evidence and recognition guides |
+
+Use short English commit titles. Include the affected role and verification steps in a pull request. Never commit credentials, production databases, identifiable labels, raw site footage or unfiltered logs.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {ui,language} from "./locale"
 import {computed,ref,watch} from 'vue'
 import {when,type AuditEntry} from './identityAdmin'
 
@@ -16,7 +17,7 @@ function detail(event:AuditEntry){
 const query=ref(''),action=ref(''),page=ref(1),size=20
 const kinds=computed(()=>[...new Set(props.events.map(e=>e.action))])
 const filtered=computed(()=>props.events.filter(e=>(!action.value||e.action===action.value)&&
- [e.actor,e.target,e.reason,detail(e),e.action,actions[e.action],when(e.at)].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())))
+ [e.actor,e.target,e.reason,detail(e),e.action,actions[e.action],ui(actions[e.action]),when(e.at)].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())))
 const pages=computed(()=>Math.max(1,Math.ceil(filtered.value.length/size)))
 watch([query,action],()=>page.value=1)
 </script>
@@ -34,9 +35,9 @@ watch([query,action],()=>page.value=1)
    <time :datetime="event.at">{{when(event.at)}}<code>#{{event.id}}</code></time>
    <div>
      <b :class="{bad:/failed|locked/.test(event.action)}">{{actions[event.action]||event.action}}</b>
-     <span>操作人 {{event.actor}}　对象 {{event.target}}</span>
-     <p v-if="event.reason">原因　{{event.reason}}</p>
-     <p v-if="event.detail">{{detail(event)}}</p>
+     <span> · 操作人 {{event.actor}}　对象 {{event.target}}</span>
+     <p v-if="event.reason" data-verbatim><span>{{ui('原因')}}</span>　{{event.reason}}</p>
+     <p v-if="event.detail">{{['create','update'].includes(event.action)&&language==='en'?detail(event).split('　').map(label=>ui(label)).join(' · '):detail(event)}}</p>
    </div>
  </article>
  <div v-if="pages>1" class="iam-buttons">

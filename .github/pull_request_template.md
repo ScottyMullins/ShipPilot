@@ -1,11 +1,11 @@
-## 影响范围
+## What changed
 
-说明改动影响哪个岗位、哪一步操作，以及原件、数据库和历史版本的兼容情况。
+Identify the affected role and action. Note compatibility with existing evidence, databases and clients.
 
-## 复验依据
+## Verification
 
-- [ ] 给出复现方法、变更前后的差异和测试链接
-- [ ] 列出实际运行的套件及未覆盖范围，区分安装版、源码和模拟接口
-- [ ] 核对未提交真实订单、原片、数据库、凭据或日志
-- [ ] 如变更验收清单，解释新增或移除的每个检查点
-- [ ] 已写明回退路径和需要保全的原始数据
+- [ ] Describe the original problem and the result after the change.
+- [ ] List the test suites and links to their results. Identify simulations and untested equipment.
+- [ ] Check for credentials, raw logs and real customer data.
+- [ ] Explain any change to the acceptance inventory.
+- [ ] Describe rollback steps and any data that must be retained.

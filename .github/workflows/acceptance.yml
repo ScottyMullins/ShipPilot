@@ -66,14 +66,16 @@ jobs:
         run: python -B -u -m tools.verify_trade --reports artifacts/trade
       - name: Verify order evidence, case separation, approval and offline package checks
         run: python -B -u -m tools.verify_dossier --reports artifacts/dossier
-      - name: 验证识别权限、断网降级、迟到结果与人工复核（模拟云端）
+      - name: Check AI permissions, offline use and human review
         run: python -B -u -m tools.verify_advice --reports artifacts/advice
-      - name: 验证 HTTPS 访问、费用监控、运维授权和重启恢复
+      - name: Check HTTPS, costs and service recovery
         run: python -B -u -m tools.verify_hosting --reports artifacts/hosting
-      - name: 验证固定模型、合成图评分、共用额度和验收面板（离线）
+      - name: Verify the fixed model and synthetic evaluation
         run: python -B -u -m tools.verify_recognition --reports artifacts/recognition
-      - name: 验证样本授权、脱敏、双人复核、撤回、恢复和专项识别
+      - name: Test sample consent, review and withdrawal
         run: python -B -u -m tools.verify_samples --reports artifacts/samples
+      - name: Check English and Chinese on Windows and the web
+        run: python -B -u -m tools.verify_languages --reports artifacts/languages
       - name: Run the selected baseline against fresh data
         shell: pwsh
         run: |
@@ -102,6 +104,7 @@ jobs:
             artifacts/hosting/result.json
             artifacts/recognition/result.json
             artifacts/samples/result.json
+            artifacts/languages/result.json
 
   linux:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -114,7 +117,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: 在独立虚拟机上验证服务、反向代理、HTTPS 与重启
+      - name: Test Linux installation, HTTPS and restart
         shell: bash
         run: |
           set -euo pipefail
@@ -127,7 +130,7 @@ jobs:
           sudo bash -n "$root/deploy/hosting/astra-network"
           sudo bash -n "$root/deploy/hosting/astra-check"
           sudo bash "$root/deploy/hosting/ci-linux" "$GITHUB_SHA" "$(command -v python)"
-      - name: 只输出脱敏后的服务失败类型
+      - name: Show sanitized service failures
         if: failure()
         run: |
           sudo journalctl -u shippilot --no-pager -o cat | grep -E '(^[A-Za-z.]+(Error|Exception):|^  File |Failed at step|status=|credential)' | sed -E 's#(password|token|secret|Bearer).*#[redacted]#ig' | tail -32 || true

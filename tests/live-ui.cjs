@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // Continuous station. Exercise supervisor review on the isolated launcher, never a production work area.
 const { chromium } = require('playwright')
 const fs = require('node:fs')
@@ -37,7 +38,7 @@ async function run() {
   const exe = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
   const browser = await chromium.launch({ headless: true, ...(fs.existsSync(exe) ? { executablePath: exe } : {}) })
   try {
-    const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1360, height: 900 } })
+    const page = await chinesePage(browser,{ locale: 'zh-CN', viewport: { width: 1360, height: 900 } })
     page.setDefaultTimeout(30000)
     page.on('pageerror', e => result.errors.push(clean(e.message).slice(0, 150)))
     page.on('response', r => {

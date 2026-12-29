@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // Loopback TLS with only the fresh fixture's public key trusted.
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
@@ -9,7 +10,7 @@ async function run(){
  const team=JSON.parse(process.env.TRADE_USERS)
  const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'
  const browser=await chromium.launch({headless:true,args:['--ignore-certificate-errors-spki-list='+process.env.TEST_PIN],...(fs.existsSync(chrome)?{executablePath:chrome}:{})})
- const page=await browser.newPage({locale:'zh-CN',viewport:{width:1360,height:920}})
+ const page=await chinesePage(browser,{locale:'zh-CN',viewport:{width:1360,height:920}})
  const notes=[],layouts=[],errors=[],http=[]
  const id=n=>page.getByTestId(n)
  const check=(k,b)=>{assert.ok(b,k);assert.ok(!notes.includes(k));notes.push(k);console.log('PASS',k)}

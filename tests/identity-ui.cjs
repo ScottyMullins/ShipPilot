@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 ;(async()=>{
@@ -5,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  fs.mkdirSync(root,{recursive:true})
  const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'
  const browser=await chromium.launch({headless:true,...(fs.existsSync(chrome)?{executablePath:chrome}:{})})
- const page=await browser.newPage({viewport:{width:1360,height:900},locale:'zh-CN',acceptDownloads:true})
+ const page=await chinesePage(browser,{viewport:{width:1360,height:900},locale:'zh-CN',acceptDownloads:true})
  page.setDefaultTimeout(16000)
  const credentials={username:'site_admin',password:'Pilot-Console-Admin-637!'}
  const result={group,passed:false,simulated:true,notes:[],layouts:[],errors:[],http:[]}

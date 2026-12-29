@@ -14,17 +14,20 @@ from pilot.identity_policy import project
 from pilot.persist_service import Repository, locked
 
 
-def team(env):
+def team(env, *, with_admin=False):
     users = {}
+    password = secrets.token_urlsafe(20) + "a1!"
     _, admin = env.accounts.dispatch(
         "setup",
         dict(
             code=env.accounts.bootstrap,
             username="tradeadmin",
-            password=secrets.token_urlsafe(20) + "a1!",
+            password=password,
             display="测试账号管理",
         ),
     )
+    if with_admin:
+        users["admin"] = dict(username="tradeadmin", password=password)
     for desk, role in (
         ("shipping", "PACKER"),
         ("returns", "RECEIVER"),

@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 const { chromium } = require('playwright')
 const { createHash } = require('node:crypto')
 const fs = require('node:fs')
@@ -9,7 +10,7 @@ const assert = require('node:assert/strict')
   fs.mkdirSync(root, { recursive: true })
   const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
   const browser = await chromium.launch({ headless: true, ...(fs.existsSync(chrome) ? { executablePath: chrome } : {}) })
-  const page = await browser.newPage({ viewport: { width: 1360, height: 880 }, acceptDownloads: true, locale: 'zh-CN' })
+  const page = await chinesePage(browser,{ viewport: { width: 1360, height: 880 }, acceptDownloads: true, locale: 'zh-CN' })
   page.setDefaultTimeout(30000)
   const result = { passed: false, simulated: true, notes: [], events: [], layouts: [], errors: [] }
   const id = key => page.getByTestId('appeal-' + key)

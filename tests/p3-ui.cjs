@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // Executed by python -m phase3 --ui-test in a fresh local session.
 const {chromium}=require('playwright')
 const fs=require('node:fs')
@@ -10,7 +11,7 @@ const assert=require('node:assert/strict')
  const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'
  const browser=await chromium.launch({headless:true,...(fs.existsSync(chrome)?{executablePath:chrome}:{})})
  const desktop={width:1360,height:900}, mobile={width:390,height:844}
- const page=await browser.newPage({viewport:desktop,locale:'zh-CN',acceptDownloads:true})
+ const page=await chinesePage(browser,{viewport:desktop,locale:'zh-CN',acceptDownloads:true})
  const checks=[],issues=[],layouts=[],shots=[],downloads=[],start=Date.now()
  const mark=name=>{checks.push(name);console.log('PASS',name)}
  const id=t=>page.getByTestId(t),press=t=>id(t).click()

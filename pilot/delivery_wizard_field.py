@@ -40,7 +40,7 @@ class FieldWindow(Shell):
             "file",
             "交接包",
             browse=lambda: filedialog.askopenfilename(
-                parent=self.tk, title="选择交接包", filetypes=[("ZIP", "*.zip")]
+                parent=self.tk, title=self.tr("选择交接包"), filetypes=[("ZIP", "*.zip")]
             ),
         )
         self.input(box, "expect", "独立保管的 SHA-256")
@@ -94,7 +94,7 @@ class FieldWindow(Shell):
         self.field()
 
     def open_field(self):
-        folder = filedialog.askdirectory(parent=self.tk, title="打开验收记录目录", mustexist=True)
+        folder = filedialog.askdirectory(parent=self.tk, title=self.tr("打开验收记录目录"), mustexist=True)
         if folder:
             self.read_field(Path(folder))
 
@@ -112,14 +112,14 @@ class FieldWindow(Shell):
             self.notice("请输入现场名称。", True)
             return
         if not demo and not messagebox.askyesno(
-            "确认现场实测",
-            "请确认本次使用真实设备与现场证据。模拟数据只能填入模拟演练记录。",
+            self.tr("确认现场实测"),
+            self.tr("请确认本次使用真实设备与现场证据。模拟数据只能填入模拟演练记录。"),
             parent=self.tk,
             default="no",
         ):
             return
         folder = filedialog.askdirectory(
-            parent=self.tk, title="选择上级目录，将在其中新建验收文件夹", mustexist=True
+            parent=self.tk, title=self.tr("选择上级目录，将在其中新建验收文件夹"), mustexist=True
         )
         if not folder:
             return
@@ -182,7 +182,7 @@ class FieldWindow(Shell):
     def export_field(self):
         out = filedialog.asksaveasfilename(
             parent=self.tk,
-            title="保存至新 ZIP 文件",
+            title=self.tr("保存至新 ZIP 文件"),
             filetypes=[("ZIP", "*.zip")],
             defaultextension=".zip",
             initialfile=("演练记录-" if self.report["simulated"] else "现场记录-") + stamp() + ".zip",
@@ -269,7 +269,7 @@ class FieldWindow(Shell):
             box,
             "evidence",
             "证据原件（仅登记摘要，请保留原件）",
-            browse=lambda: filedialog.askopenfilename(parent=self.tk, title="选择本地证据文件"),
+            browse=lambda: filedialog.askopenfilename(parent=self.tk, title=self.tr("选择本地证据文件")),
         )
         self.choice(box, "passed", (("no", "未通过"), ("yes", "通过")), "no")
         self.input(box, "remedy", "异常处理（未通过时必填）")
@@ -284,7 +284,7 @@ class FieldWindow(Shell):
             self.notice("请补全观测与证据。未通过时还需记录异常处理。", True)
             return
         if item["status"] != "PENDING" and not messagebox.askyesno(
-            "重新录入", "本项将重新等待复核，既有结论保留在历史中。确认提交？", parent=self.tk, default="no"
+            self.tr("重新录入"), self.tr("本项将重新等待复核，既有结论保留在历史中。确认提交？"), parent=self.tk, default="no"
         ):
             return
         home = self.field_home

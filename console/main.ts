@@ -1,4 +1,7 @@
 import {createApp} from 'vue'
 import App from './Root.vue'
 import './style.css'
-createApp(App).mount('#app')
+import {ui} from './locale'
+const app=createApp(App)
+app.config.globalProperties.$ui=ui
+app.mount('#app')

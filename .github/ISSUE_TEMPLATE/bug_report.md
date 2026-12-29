@@ -1,24 +1,22 @@
 ---
-name: 记录软件缺陷
-about: 提交最短复现步骤和不含个人信息的测试结果
-title: "[缺陷] "
+name: Report a bug
+about: Describe a reproducible problem using simulated records
+title: "[Bug] "
 ---
 
-## 复现条件
+## Environment
 
-- 版本、提交号、Windows 和浏览器版本
-- 入口及岗位，例如收件员的原片采集
-- 环境，例如模拟工位、本机回环、离线安装版
+Include the version, Windows or browser version, language, role, and local or hosted mode.
 
-## 如何复现
+## Steps to reproduce
 
-1. 从一个新建的模拟编号开始。
-2. 写出点击、扫码、断网或重试的顺序。
+1. Start with a new simulated order.
+2. List the actions, including any disconnection or retry.
 
-## 预期与实际结果
+## Expected and actual results
 
-请说明原件和回执能否找回，有没有重复入库、串单、丢件或岗位越权。填入复现频率、出错时刻及首次出现的版本。
+Describe whether footage and receipts are recoverable. Include the frequency, time and first affected version.
 
-## 核查依据
+## Evidence
 
-附检查名称、脱敏截图或自动验收链接。请勿粘贴顾客信息、真实面单、原片、数据库、密钥、登录码或配对文件。若涉及权限或原件安全，先保留现场并停用受影响的入口。
+Attach only redacted examples. Omit passwords, keys, real customer details, labels, footage, raw databases and full logs.

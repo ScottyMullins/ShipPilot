@@ -346,8 +346,8 @@ function record(id:string) {
         <section data-testid="store-control">
           <SiteHandover v-if="secure" :key="station+'-'+current.revision" :station="station" @done="refresh()"/>
           <div class="spread"><h2>全店停复工</h2><strong>{{ data.gate.write_enabled ? '模拟运行' : '暂停新增' }}</strong></div>
-          <p>店铺 {{ data.shop }} · 版本 {{ data.gate.revision }} · 任务领取{{ data.gate.workers_enabled?'开启':'暂停' }}</p>
-          <p>上次依据为{{ data.gate.reason==='isolated simulation'?'初始模拟配置':data.gate.reason }}。</p>
+          <p>店铺 {{ data.shop }} · 版本 {{ data.gate.revision }} · 任务领取 {{ data.gate.workers_enabled?'开启':'暂停' }}</p>
+          <p>上次依据为 {{ data.gate.reason==='isolated simulation'?'初始模拟配置':data.gate.reason }}。</p>
           <p class="warning">操作影响两个工位。恢复模拟写入后，外发和回收仍关闭。已停用的设备批次须重新复核。</p>
           <label class="reason">操作依据
             <input v-model="reason" :disabled="busy" maxlength="200" @input="confirmed=false" placeholder="填写异常原因或恢复依据">

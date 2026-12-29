@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 const { chromium } = require('playwright')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -8,7 +9,7 @@ const assert = require('node:assert/strict')
   fs.mkdirSync(root, { recursive: true })
   const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
   const browser = await chromium.launch({ headless: true, ...(fs.existsSync(chrome) ? { executablePath: chrome } : {}) })
-  const [lead, work] = await Promise.all([1360, 360].map(width => browser.newPage({
+  const [lead, work] = await Promise.all([1360, 360].map(width => chinesePage(browser,{
     locale: 'zh-CN', viewport: { width, height: 880 }, acceptDownloads: true,
   })))
   const result = { passed: false, simulated: true, notes: [], events: [], layouts: [], errors: [] }

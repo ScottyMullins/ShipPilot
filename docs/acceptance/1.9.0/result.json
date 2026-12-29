@@ -1,0 +1,16 @@
+{
+  "version": "1.9.0",
+  "tests": {
+    "pytest": 4018,
+    "browser": 925,
+    "self-test": 36
+  },
+  "checks": 4979,
+  "original_inventory": 4933,
+  "additional_language_checks": 46,
+  "platform": "Windows x64",
+  "physical_hardware": false,
+  "real_warehouse": false,
+  "external_model": "simulated",
+  "sha256": "7cad846c80d2eed8cf58762cf81dc111e7b9e20687ca33f7b02b3409b45ebf5c"
+}

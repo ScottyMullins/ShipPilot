@@ -15,6 +15,13 @@ using System.Web.Script.Serialization;
 using System.Drawing;
 
 static class Package {
+    const string Settings = @"HKEY_CURRENT_USER\Software\ShipPilot";
+    static bool Chinese;
+    static bool ReadLanguage() {
+        try { return "zh-CN".Equals(Microsoft.Win32.Registry.GetValue(Settings,"Language","en")); }
+        catch (Exception) { return false; }
+    }
+    static string TextFor(string english,string chinese) { return Chinese ? chinese : english; }
     static string root;
     static string code = "START";
     static Label headline = null;
@@ -32,15 +39,15 @@ static class Package {
     static string Clean(string path) {
         Check(Path.IsPathRooted(path) && Regex.IsMatch(path,@"^[a-zA-Z]:\\") && Path.GetFullPath(path)==path &&
             path.Length>3 && path.Length<259 && !path.Substring(3).Contains(":") &&
-            !path.Split('\\').Any(x=>x.EndsWith(" ")||x.EndsWith(".")), "路径无效，请使用较短的本地绝对路径。");
+            !path.Split('\\').Any(x=>x.EndsWith(" ")||x.EndsWith(".")), TextFor("Choose a shorter absolute path on a local drive.","路径无效，请使用较短的本地绝对路径。"));
         for(string p=path; p!=null; p=Path.GetDirectoryName(p)) {
             if(File.Exists(p)||Directory.Exists(p))
-                Check((File.GetAttributes(p)&FileAttributes.ReparsePoint)==0,"不支持目录链接。");
+                Check((File.GetAttributes(p)&FileAttributes.ReparsePoint)==0,TextFor("Linked directories are not supported.","不支持目录链接。"));
         }
         return path;
     }
     static string VersionName(string s) {
-        Check(Regex.IsMatch(s,@"\A(0|[1-9][0-9]{0,3})(\.(0|[1-9][0-9]{0,3})){2}\z"),"版本编号无效。");
+        Check(Regex.IsMatch(s,@"\A(0|[1-9][0-9]{0,3})(\.(0|[1-9][0-9]{0,3})){2}\z"),TextFor("Invalid version number.","版本编号无效。"));
         return s;
     }
     static string Slot(string version) {
@@ -59,34 +66,34 @@ static class Package {
         using(var rsa=new RSACryptoServiceProvider()) {
             rsa.PersistKeyInCsp=false;
             rsa.ImportCspBlob(Bytes("trust"));
-            Check(rsa.VerifyData(listing,"SHA256",signature),"清单签名未通过。");
+            Check(rsa.VerifyData(listing,"SHA256",signature),TextFor("The manifest signature is invalid.","清单签名未通过。"));
         }
     }
     static Dictionary<string,string> Manifest(string version,byte[] listing,byte[] signature) {
         Authenticate(listing,signature);
         var rows=new UTF8Encoding(false,true).GetString(listing).TrimEnd('\n').Split('\n');
-        Check(rows[0]==version+" WH1-queue-1","版本或队列格式不匹配。");
+        Check(rows[0]==version+" WH1-queue-1",TextFor("The version or queue format does not match.","版本或队列格式不匹配。"));
         var items=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         foreach(string row in rows.Skip(1)) {
             string name=row.Substring(65);
             Check(row[64]==' ' && !name.Contains("\\") && !name.Contains(":") &&
-                 name.Split('/').All(x=>x.Length>0 && !x.EndsWith(".") && !x.EndsWith(" ")),"清单路径无效。");
+                 name.Split('/').All(x=>x.Length>0 && !x.EndsWith(".") && !x.EndsWith(" ")),TextFor("Invalid manifest path.","清单路径无效。"));
             items.Add(name.Replace('/','\\'),row.Substring(0,64));
         }
-        Check(items.ContainsKey("runtime\\python.exe") && items.ContainsKey("pilot\\delivery_install.py"),"缺少必需文件。");
+        Check(items.ContainsKey("runtime\\python.exe") && items.ContainsKey("pilot\\delivery_install.py"),TextFor("A required file is missing.","缺少必需文件。"));
         return items;
     }
     static void Inspect(string dir,string prefix,Dictionary<string,string> items) {
         foreach(var file in Directory.EnumerateFileSystemEntries(dir)) {
             var attr=File.GetAttributes(file);
-            Check((attr&FileAttributes.ReparsePoint)==0,"程序目录包含链接。");
+            Check((attr&FileAttributes.ReparsePoint)==0,TextFor("The program folder contains links.","程序目录包含链接。"));
             string relative=prefix+Path.GetFileName(file);
             if((attr&FileAttributes.Directory)!=0) {
                 Inspect(file,relative+"\\",items);
             } else if(relative!="release.lst" && relative!="release.sig") {
                 string hash;
-                Check(items.TryGetValue(relative,out hash),"存在清单外文件。");
-                using(var f=File.OpenRead(file)) Check(Hash(f)==hash,"文件校验失败。");
+                Check(items.TryGetValue(relative,out hash),TextFor("Unexpected files were found.","存在清单外文件。"));
+                using(var f=File.OpenRead(file)) Check(Hash(f)==hash,TextFor("File verification failed.","文件校验失败。"));
                 items.Remove(relative);
             }
         }
@@ -97,7 +104,7 @@ static class Package {
         byte[] sig=File.ReadAllBytes(Clean(Path.Combine(folder,"release.sig")));
         var items=Manifest(version,list,sig);
         Inspect(folder,"",items);
-        Check(items.Count==0,"程序文件不完整。");
+        Check(items.Count==0,TextFor("Application files are incomplete.","程序文件不完整。"));
     }
     static int Run(string folder,string command,bool wizard) {
         var psi=new ProcessStartInfo(Path.Combine(folder,wizard?@"runtime\pythonw.exe":@"runtime\python.exe"),
@@ -115,26 +122,26 @@ static class Package {
         using(var p=Process.Start(psi)) {
             if(wizard) return 0;
             var err=p.StandardError.ReadToEndAsync();
-            if(!p.WaitForExit(900000)) { p.Kill(); throw new InvalidDataException("自检超时。"); }
-            if(p.ExitCode!=0 && err.Result.Trim().EndsWith("。") && err.Result.Length<150)
+            if(!p.WaitForExit(900000)) { p.Kill(); throw new InvalidDataException(TextFor("The self-test timed out.","自检超时。")); }
+            if(Chinese && p.ExitCode!=0 && err.Result.Trim().EndsWith("。") && err.Result.Length<150)
                 throw new InvalidDataException(err.Result.Trim());
             return p.ExitCode;
         }
     }
 #if SETUP
     static int Install() {
-        Note("PLATFORM","正在检查 Windows 和安装位置",6);
-        Check(Environment.Is64BitOperatingSystem && Environment.OSVersion.Platform==PlatformID.Win32NT && Environment.OSVersion.Version.Build>=17763,"需要 Windows x64 版本 1809 或更新版本。");
+        Note("PLATFORM",TextFor("Checking Windows and the installation folder","正在检查 Windows 和安装位置"),6);
+        Check(Environment.Is64BitOperatingSystem && Environment.OSVersion.Platform==PlatformID.Win32NT && Environment.OSVersion.Version.Build>=17763,TextFor("Requires 64-bit Windows 10 version 1809 or later.","需要 Windows x64 版本 1809 或更新版本。"));
         string app=Path.Combine(root,"ShipPilot.exe");
         if(Directory.Exists(root)) {
-            Check(!Directory.EnumerateFileSystemEntries(root).Any() || (File.Exists(Clean(app)) && Directory.Exists(Clean(Path.Combine(root,"releases")))),"目录已有其他文件，请勿覆盖。");
+            Check(!Directory.EnumerateFileSystemEntries(root).Any() || (File.Exists(Clean(app)) && Directory.Exists(Clean(Path.Combine(root,"releases")))),TextFor("The folder contains unrelated files. Choose a different location.","目录已有其他文件，请勿覆盖。"));
         }
         string user=Environment.GetEnvironmentVariable("LOCALAPPDATA");
         foreach(string folder in new[]{"ShipPilot","ShipPilotDeploy"}) {
             string dest=Path.Combine(user,folder)+"\\";
-            Check(!(root+"\\").StartsWith(dest,StringComparison.OrdinalIgnoreCase) && !dest.StartsWith(root+"\\",StringComparison.OrdinalIgnoreCase),"请把程序和数据分开。");
+            Check(!(root+"\\").StartsWith(dest,StringComparison.OrdinalIgnoreCase) && !dest.StartsWith(root+"\\",StringComparison.OrdinalIgnoreCase),TextFor("Keep application files separate from data.","请把程序和数据分开。"));
         }
-        Note("SIGNATURE","正在核验离线发行清单与签名",12);
+        Note("SIGNATURE",TextFor("Verifying the release manifest and signature","正在核验离线发行清单与签名"),12);
         var list=Bytes("listing");
         var sig=Bytes("signature");
         string version=VersionName(Encoding.UTF8.GetString(list).Split(' ')[0]);
@@ -144,8 +151,8 @@ static class Package {
         string temp=Path.Combine(directory,"w"+Guid.NewGuid().ToString("N").Substring(0,8));
         using(var zip=new ZipArchive(Resource("payload"),ZipArchiveMode.Read,false,Encoding.UTF8)) {
             long needed=Directory.Exists(destSlot)?0:zip.Entries.Sum(x=>x.Length);
-            Check(new DriveInfo(Path.GetPathRoot(root)).AvailableFreeSpace>needed+2147483648L,"空间不足，请为运行和数据预留 2 GiB。");
-            Check(items.Count==zip.Entries.Count && items.Keys.All(n=>temp.Length+n.Length+1<259),"文件数量异常或安装路径过长。");
+            Check(new DriveInfo(Path.GetPathRoot(root)).AvailableFreeSpace>needed+2147483648L,TextFor("Insufficient disk space. Leave 2 GiB free for the application and data.","空间不足，请为运行和数据预留 2 GiB。"));
+            Check(items.Count==zip.Entries.Count && items.Keys.All(n=>temp.Length+n.Length+1<259),TextFor("Check the file count and installation path length.","文件数量异常或安装路径过长。"));
             Directory.CreateDirectory(directory);
             using(var gate=File.Open(Clean(Path.Combine(root,"setup.lock")),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {
                 if(!File.Exists(app)) {
@@ -156,34 +163,34 @@ static class Package {
                 }
                 Authenticate(File.ReadAllBytes(Clean(app)),File.ReadAllBytes(Clean(app+".sig")));
                 if(!Directory.Exists(destSlot)) {
-                    Note("UNPACK","正在展开离线运行时、数据库和工作台",18);
+                    Note("UNPACK",TextFor("Extracting the runtime, database and workbench","正在展开离线运行时、数据库和工作台"),18);
                     Directory.CreateDirectory(temp);
                     int n=0;
                     foreach(var entry in zip.Entries) {
                         string key=entry.FullName.Replace('/','\\');
-                        Check(items.Remove(key),"离线包文件不匹配。");
+                        Check(items.Remove(key),TextFor("Unexpected package contents.","离线包文件不匹配。"));
                         string path=Path.Combine(temp,key);
                         Directory.CreateDirectory(Path.GetDirectoryName(path));
                         using(var input=entry.Open()) using(var output=File.Open(path,FileMode.CreateNew))
                             input.CopyTo(output);
-                        if(++n%300==0) Note("UNPACK","正在展开离线组件   "+n+" / "+zip.Entries.Count,18+50*n/zip.Entries.Count);
+                        if(++n%300==0) Note("UNPACK",TextFor("Extracting components   ","正在展开离线组件   ")+n+" / "+zip.Entries.Count,18+50*n/zip.Entries.Count);
                     }
                     File.WriteAllBytes(Path.Combine(temp,"release.lst"),list);
                     File.WriteAllBytes(Path.Combine(temp,"release.sig"),sig);
                     var hashes=Manifest(version,list,sig);
-                    Note("READBACK","正在逐项核对已写入的文件",72);
+                    Note("READBACK",TextFor("Verifying installed files","正在逐项核对已写入的文件"),72);
                     Inspect(temp,"",hashes);
-                    Check(hashes.Count==0,"缺少程序文件。");
+                    Check(hashes.Count==0,TextFor("Application files are missing.","缺少程序文件。"));
                     Directory.Move(temp,destSlot);
                 } else {
                     Verify(version);
-                    Check(File.ReadAllBytes(Path.Combine(destSlot,"release.lst")).SequenceEqual(list),"同一版本的内容发生变更。");
+                    Check(File.ReadAllBytes(Path.Combine(destSlot,"release.lst")).SequenceEqual(list),TextFor("This version already exists with different contents.","同一版本的内容发生变更。"));
                 }
-                Note("ACTIVATE","正在检查队列、创建快照并试启动工作台",84);
-                Check(Run(destSlot,"pilot.delivery_install install",false)==0,"版本未激活，请检查数据和运行环境。");
+                Note("ACTIVATE",TextFor("Checking queues, taking a snapshot and testing startup","正在检查队列、创建快照并试启动工作台"),84);
+                Check(Run(destSlot,"pilot.delivery_install install",false)==0,TextFor("Activation failed. Check the data and runtime.","版本未激活，请检查数据和运行环境。"));
             }
         }
-        Note("OK","安装已完成",100);
+        Note("OK",TextFor("Installation complete","安装已完成"),100);
         return 0;
     }
 #endif
@@ -197,25 +204,26 @@ static class Package {
         Verify(version);
         string slot=Slot(version);
         if(args.Length==0) return Run(slot,"pilot.delivery_wizard",true);
-        Check(args.Length==1,"参数错误。");
+        Check(args.Length==1,TextFor("Invalid arguments.","参数错误。"));
         switch(args[0]) {
           case "--verify": return 0;
           case "--self-test": return Run(slot,"pilot.delivery_wizard --self-test",false);
           case "--smoke": return Run(slot,"pilot --smoke",false);
           case "--rollback": return Run(slot,"pilot.delivery_install rollback",false);
-          default: throw new InvalidDataException("不支持该命令。");
+          default: throw new InvalidDataException(TextFor("Unsupported command.","不支持该命令。"));
         }
 #endif
     }
     static string Error(Exception e) {
-        return code+" · "+(e is InvalidDataException?e.Message:"请检查目录权限、磁盘余量和文件完整性，确认没有其他安装任务。");
+        return code+" · "+(e is InvalidDataException?e.Message:TextFor("Check permissions, free space and file integrity. Close other installers.","请检查目录权限、磁盘余量和文件完整性，确认没有其他安装任务。"));
     }
     [STAThread]
     static int Main(string[] args) {
+        Chinese=ReadLanguage();
         bool quiet=args.Length>0;
         try {
 #if SETUP
-            Check(args.Length==0 || (args[0]=="--silent" && (args.Length==1 || (args.Length==3 && args[1]=="--root"))),"参数无效。");
+            Check(args.Length==0 || (args[0]=="--silent" && (args.Length==1 || (args.Length==3 && args[1]=="--root"))),TextFor("Invalid arguments.","参数无效。"));
             root=Clean(args.Length==3?args[2]:Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA"),"ShipPilotApp"));
             if(!quiet) return Interactive();
 #else
@@ -223,7 +231,7 @@ static class Package {
 #endif
             return Execute(args);
         } catch(Exception e) {
-            if(!quiet) MessageBox.Show(Error(e),"发货留证 · 未完成",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            if(!quiet) MessageBox.Show(Error(e),TextFor("ShipPilot · Action failed","发货留证 · 未完成"),MessageBoxButtons.OK,MessageBoxIcon.Error);
             else Console.Error.WriteLine(Error(e));
             return 2;
         }
@@ -233,35 +241,59 @@ static class Package {
         Application.EnableVisualStyles();
         int rc=1;
         using(var window=new Form()) {
-            window.Text="发货留证   /   安装与升级";
             window.Font=new Font("Microsoft YaHei UI",10);
             window.AutoScaleMode=AutoScaleMode.Dpi;
-            window.ClientSize=new Size(580,316);
+            window.ClientSize=new Size(610,350);
             window.FormBorderStyle=FormBorderStyle.FixedDialog;
             window.BackColor=Color.White;
             window.MaximizeBox=false;
             window.StartPosition=FormStartPosition.CenterScreen;
-            var title=new Label{Left=30,Top=27,Width=500,Height=42,Text="发货留证与退货风控",Font=new Font(window.Font.FontFamily,18,FontStyle.Bold),ForeColor=Color.FromArgb(16,57,75)};
-            var info=new Label{Left=34,Top=82,Width=512,Height=90,Text="WH1    /    云端入口与本机工作台    ·    仅当前用户\r\n请先正常关闭工作台、工位与中央服务。版本切换保留业务数据。\r\n"+root};
-            headline=new Label{Left=34,Top=175,Width=510,Height=50,Text="内含运行环境，无需另装 Python 或 Node.js。"};
-            meter=new ProgressBar{Left=34,Top=225,Width=512,Height=7};
-            var openFolder=new Button{Left=34,Top=252,Width=153,Height=40,Text="打开程序目录",Visible=false,FlatStyle=FlatStyle.Flat,ForeColor=Color.FromArgb(16,57,75)};
+            var title=new Label{Left=30,Top=24,Width=380,Height=42,Font=new Font(window.Font.FontFamily,18,FontStyle.Bold),ForeColor=Color.FromArgb(16,57,75)};
+            var language=new ComboBox{Left=441,Top=28,Width=134,DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName="Language / 语言"};
+            language.Items.AddRange(new object[]{"English","中文"});
+            language.SelectedIndex=Chinese?1:0;
+            var info=new Label{Left=34,Top=78,Width=541,Height=108,AutoEllipsis=true};
+            headline=new Label{Left=34,Top=192,Width=541,Height=56};
+            meter=new ProgressBar{Left=34,Top=255,Width=541,Height=7};
+            var openFolder=new Button{Left=34,Top=282,Width=174,Height=40,Visible=false,FlatStyle=FlatStyle.Flat,ForeColor=Color.FromArgb(16,57,75)};
             openFolder.Click+=(sender,e)=>Process.Start(new ProcessStartInfo(root){UseShellExecute=true});
-            var go=new Button{Left=369,Top=252,Width=176,Height=40,Text=File.Exists(Path.Combine(root,"channel.json"))?"核验并更新":"开始安装",FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(0,112,104),ForeColor=Color.White};
-            window.Controls.AddRange(new Control[]{title,info,headline,meter,go,openFolder});
+            var go=new Button{Left=370,Top=282,Width=205,Height=40,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(0,112,104),ForeColor=Color.White};
+            window.Controls.AddRange(new Control[]{title,language,info,headline,meter,go,openFolder});
             bool busy=false;
+            bool updating=File.Exists(Path.Combine(root,"channel.json"));
+            Action paint=delegate{
+                window.Text=TextFor("ShipPilot  /  Install and update","发货留证   /   安装与升级");
+                title.Text=TextFor("ShipPilot","发货留证与退货风控");
+                info.Text=TextFor("Cloud and local workspaces    /    Current Windows user\r\nClose all workstations and the central service before continuing. Updates preserve business data.\r\n",
+                    "WH1    /    云端入口与本机工作台    ·    仅当前用户\r\n请先正常关闭工作台、工位与中央服务。版本切换保留业务数据。\r\n")+root;
+                openFolder.Text=TextFor("Open folder","打开程序目录");
+                if(rc==0) {
+                    go.Text=TextFor("Open setup wizard","打开部署向导");
+                    headline.Text=TextFor("Installed. Open ShipPilot.exe from the program folder next time.","安装成功。下次请从程序目录打开 ShipPilot.exe，可将它固定到开始菜单。");
+                } else if(rc==1) {
+                    go.Text=updating?TextFor("Verify and update","核验并更新"):TextFor("Install","开始安装");
+                    headline.Text=TextFor("No separate Python or Node.js installation is needed.","内含运行环境，无需另装 Python 或 Node.js。");
+                }
+            };
+            paint();
+            language.SelectedIndexChanged+=(sender,e)=>{
+                Chinese=language.SelectedIndex==1;
+                paint();
+                try { Microsoft.Win32.Registry.SetValue(Settings,"Language",Chinese?"zh-CN":"en"); }
+                catch(Exception){headline.Text=TextFor("Language changed for this window only.","语言仅在本窗口生效。");}
+            };
             window.FormClosing+=(sender,e)=>{e.Cancel=busy;};
             var task=new BackgroundWorker();
             task.DoWork+=(sender,e)=>{e.Result=Install();};
             task.RunWorkerCompleted+=(sender,e)=>{
                 busy=false;go.Enabled=true;
-                if(e.Error!=null) {rc=2;headline.Text=Error(e.Error);go.Text="关闭";return;}
-                rc=0;openFolder.Visible=true;go.Text="打开部署向导"; headline.Text="安装成功。下次请从程序目录打开 ShipPilot.exe，可将它固定到开始菜单。";
+                if(e.Error!=null) {rc=2;headline.Text=Error(e.Error);go.Text=TextFor("Close","关闭");return;}
+                rc=0;openFolder.Visible=true;language.Enabled=true;paint();
             };
             go.Click+=(sender,e)=>{
                 if(rc==0) { Process.Start(Path.Combine(root,"ShipPilot.exe"));window.Close(); }
                 else if(rc==2) window.Close();
-                else {busy=true;go.Enabled=false;go.Text="处理中…";task.RunWorkerAsync();}
+                else {busy=true;go.Enabled=false;language.Enabled=false;go.Text=TextFor("Working…","处理中…");task.RunWorkerAsync();}
             };
             Application.Run(window);
         }

@@ -1,3 +1,4 @@
 import {defineConfig} from 'vite'
 import vue from '@vitejs/plugin-vue'
-export default defineConfig({plugins:[vue()], build:{sourcemap:false}})
+import {localizeTemplates} from './localeTemplates'
+export default defineConfig({plugins:[localizeTemplates(),vue()], build:{sourcemap:false}})

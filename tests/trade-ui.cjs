@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // WH1 order center: fresh authenticated server, no intercepted business responses.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
@@ -10,7 +11,7 @@ async function run(){
   const team = JSON.parse(process.env.TRADE_USERS)
   const chrome = process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'
   const browser = await chromium.launch({headless:true,...(fs.existsSync(chrome)?{executablePath:chrome}:{})})
-  const page=await browser.newPage({locale:'zh-CN',viewport:{width:1360,height:920}})
+  const page=await chinesePage(browser,{locale:'zh-CN',viewport:{width:1360,height:920}})
   const notes=[],layouts=[],errors=[],http=[]
   const id=n=>page.getByTestId('trade-'+n)
   const root=page.getByTestId('orders')

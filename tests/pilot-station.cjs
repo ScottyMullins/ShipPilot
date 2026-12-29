@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 ;(async()=>{
@@ -5,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  fs.mkdirSync(dest,{recursive:true})
  const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'
  const browser=await chromium.launch({headless:true,...(fs.existsSync(chrome)?{executablePath:chrome}:{})})
- const pages=await Promise.all([1360,360].map(width=>browser.newPage({viewport:{width,height:850},locale:'zh-CN',acceptDownloads:true})))
+ const pages=await Promise.all([1360,360].map(width=>chinesePage(browser,{viewport:{width,height:850},locale:'zh-CN',acceptDownloads:true})))
  const [lead,work]=pages,events=[],errors=[],layouts=[],notes=[]
  const button=(p,t)=>p.getByRole('button',{name:t,exact:true})
  const press=(p,t)=>button(p,t).click()

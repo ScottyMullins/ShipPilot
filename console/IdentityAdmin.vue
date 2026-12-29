@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {ui, language} from './locale'
 import {computed,ref,watch} from 'vue'
 import {iam,type Principal} from './identity'
 import {labels,when,state,type Account,type Catalog,type Command,type Job,type AuditEntry} from './identityAdmin'
@@ -13,7 +14,7 @@ const users=computed(()=>props.panel==='users')
 const accounts=ref<Account[]>([]),catalog=ref<Catalog>({items:[],permissions:{}}),events=ref<AuditEntry[]>([])
 const query=ref(''),filter=ref(''),role=ref(''),selection=ref(''),creating=ref(false),copy=ref<Job>()
 const loading=ref(false),saving=ref(false),failed=ref(''),error=ref(''),success=ref(''),version=ref(0)
-const jobNames=computed(()=>new Map(catalog.value.items.map(j=>[j.id,j.display])))
+const jobNames=computed(()=>new Map(catalog.value.items.map(j=>[j.id,j.builtin?String(ui(j.display)):j.display])))
 const list=computed(()=>{
  const q=query.value.trim().toLowerCase()
  if(users.value)return accounts.value
@@ -22,8 +23,8 @@ const list=computed(()=>{
    .filter(item=>[item.id,item.name,item.info].join(' ').toLowerCase().includes(q))
  return catalog.value.items
    .filter(j=>(!filter.value||filter.value===(j.builtin?'内置':'自定义'))&&
-      [j.id,j.display,...j.permissions.map(k=>catalog.value.permissions[k]||k)].join(' ').toLowerCase().includes(q))
-   .map(j=>({id:j.id,name:j.display,badge:j.builtin?'内置':'自定义',info:j.permissions.length+' 项权限 · '+j.assigned+' 个账号'}))
+      [j.id,j.display,jobNames.value.get(j.id),...j.permissions.flatMap(k=>[catalog.value.permissions[k]||k,ui(catalog.value.permissions[k]||k)])].join(' ').toLowerCase().includes(q))
+   .map(j=>({id:j.id,name:jobNames.value.get(j.id),badge:j.builtin?'内置':'自定义',info:language.value==='en'?'Permissions '+j.permissions.length+' · Accounts '+j.assigned:j.permissions.length+' 项权限 · '+j.assigned+' 个账号'}))
 })
 const key=computed(()=>creating.value?'':(list.value.find(i=>i.id===selection.value)||list.value[0])?.id)
 const person=computed(()=>accounts.value.find(p=>p.username===key.value))
@@ -93,7 +94,7 @@ watch(key,()=>{error.value=''})
      <p>{{users?'为每位使用人创建独立账号，分配岗位并管理登录状态。':panel==='roles'?'内置岗位只读，可复制业务岗位后调整权限。':'最近 500 条登录和权限操作。'}}时间均为北京时间。</p>
      <div class="iam-buttons">
        <button type="button" data-testid="iam-refresh" :disabled="saving||loading" @click="refresh()">刷新</button>
-       <button v-if="panel!=='events'" type="button" data-testid="iam-add" class="solid" :disabled="saving||loading||!!failed" @click="select('',true)">＋ 新建{{users?'账号':'岗位'}}</button>
+       <button v-if="panel!=='events'" type="button" data-testid="iam-add" class="solid" :disabled="saving||loading||!!failed" @click="select('',true)">{{language==='en'?(users?'New account':'New role'):(users?'＋ 新建账号':'＋ 新建岗位')}}</button>
      </div>
    </div>
    <p v-if="success" class="notice" role="status" data-testid="iam-result">{{success}}</p>
@@ -110,10 +111,11 @@ watch(key,()=>{error.value=''})
          </select>
          <select v-if="users" v-model="role" data-testid="iam-job-filter" aria-label="岗位">
            <option value="">全部岗位</option>
-           <option v-for="j in catalog.items" :key="j.id" :value="j.id">{{j.display}}</option>
+           <option v-for="j in catalog.items" :key="j.id" :value="j.id">{{jobNames.get(j.id)}}</option>
          </select>
        </div>
-       <p>共 {{list.length}} 个{{users?'账号':'岗位'}}</p>
+       <p v-if="language==='en'">{{users?'Accounts':'Roles'}} · {{list.length}}</p>
+       <p v-else>共 {{list.length}} 个{{users?'账号':'岗位'}}</p>
        <div class="items">
          <button v-for="item in list" :key="item.id" type="button" :data-item="item.id" :aria-current="item.id===key?'true':undefined" @click="select(item.id)">
            <span><b>{{item.name}}</b><span class="iam-tag" :class="{muted:['已到期','已停用','内置'].includes(item.badge),attention:['待改密','已锁定'].includes(item.badge)}">{{item.badge}}</span></span>

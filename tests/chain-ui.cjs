@@ -1,3 +1,4 @@
+const chinesePage = require('./chinese-ui.cjs')
 // Run against a fresh isolated deployment with P1_URL and CHAIN_USERS (JSON array).
 // Roles in order: shipping, returns, manage. The last two can share an account.
 // CHAIN_MOCK_VIDEO enables a separate browser-only contract test with synthetic faults.
@@ -80,7 +81,7 @@ async function installFixture(page,clip,users){
  fs.mkdirSync(root,{recursive:true})
  const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'
  const browser=await chromium.launch({headless:true,...(fs.existsSync(chrome)?{executablePath:chrome}:{})})
- const page=await browser.newPage({viewport:{width:1360,height:900},locale:'zh-CN',acceptDownloads:true})
+ const page=await chinesePage(browser,{viewport:{width:1360,height:900},locale:'zh-CN',acceptDownloads:true})
  page.setDefaultTimeout(45000)
  const result={group,passed:false,simulated:true,backend:fixture?'browser-fixture':'local-server',notes:[],layouts:[],errors:[],http:[]}
  const requests=[],files=new Map()

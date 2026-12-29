@@ -56,7 +56,7 @@ class Wizard(FieldWindow):
     def start(self):
         try:
             self.build = self.api.version()
-            self.version_text.configure(text="版本  " + self.build["current"])
+            self.caption(self.version_text, "版本  " + self.build["current"])
             self.saved = self.api.profile() or {}
             self.pending: dict = {} if self.saved else getattr(self.api, "pending_setup", dict)()
             if self.pending:
@@ -80,10 +80,10 @@ class Wizard(FieldWindow):
             return
         if self.saved:
             self.role = self.saved["role"]
-            self.nav["start"].configure(text="运行中心")
+            self.caption(self.nav["start"], "运行中心")
             self.ready()
         else:
-            self.nav["start"].configure(text="首次部署")
+            self.caption(self.nav["start"], "首次部署")
             self.pick_role(self.role)
 
     def pick_role(self, role):
@@ -137,7 +137,7 @@ class Wizard(FieldWindow):
                 "bundle",
                 "一次性配对文件",
                 self.settings["bundle"],
-                lambda: filedialog.askopenfilename(parent=self.tk, title="选择由中央机签发的配对文件"),
+                lambda: filedialog.askopenfilename(parent=self.tk, title=self.tr("选择由中央机签发的配对文件")),
             )
             self.note(box, "请核对文件来自可信中央机，勿通过公共群聊转发。", AMBER)
         row = self.row(top=18)
@@ -256,7 +256,7 @@ class Wizard(FieldWindow):
     def deployed(self, result):
         self.saved = result
         self.settings["bundle"] = ""
-        self.nav["start"].configure(text="运行中心")
+        self.caption(self.nav["start"], "运行中心")
         self.ready()
         self.notice("部署已完成。现在可以按下方说明启动。")
 
@@ -316,7 +316,7 @@ class Wizard(FieldWindow):
         station = self.vars["station"].get()
         dest = filedialog.asksaveasfilename(
             parent=self.tk,
-            title="保存到受控介质",
+            title=self.tr("保存到受控介质"),
             filetypes=[("JSON", "*.json")],
             defaultextension=".json",
             initialfile=station + "-" + stamp() + ".json",
@@ -361,7 +361,7 @@ class Wizard(FieldWindow):
     def export_diagnostics(self):
         out = filedialog.asksaveasfilename(
             parent=self.tk,
-            title="另存新诊断包",
+            title=self.tr("另存新诊断包"),
             filetypes=[("ZIP", "*.zip")],
             defaultextension=".zip",
             initialfile="WH1-诊断-" + stamp() + ".zip",
@@ -421,8 +421,8 @@ class Wizard(FieldWindow):
             self.notice("版本信息发生变化，请重新核对。", True)
             return
         if not messagebox.askyesno(
-            "确认回退",
-            "确认已停止相关程序并完成备份？将切换到 " + self.build["previous"] + "。",
+            self.tr("确认回退"),
+            self.tr("确认已停止相关程序并完成备份？将切换到 " + self.build["previous"] + "。"),
             parent=self.tk,
             default="no",
         ):
@@ -478,8 +478,11 @@ def main():
         root.mainloop()
     except Exception:
         if not args.self_test:
+            from pilot.desktop_locale import language, translate
+
             messagebox.showerror(
-                "无法打开部署向导", "请检查安装位置和组件完整性，使用可信的完整安装包修复。", parent=root
+                translate("无法打开部署向导", language()),
+                translate("请检查安装位置和组件完整性，使用可信的完整安装包修复。", language()), parent=root
             )
         raise
 
