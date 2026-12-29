@@ -49,19 +49,19 @@ class FieldWindow(Shell):
         self.button(self.row(top=20), "开始核验", self.verify_package, "verify_run", type_="primary", big=True)
         self.outcome = self.row(top=20)
 
+    def stamped(self, text, good, words):
+        """The answer as a stamp, with one sentence next to it."""
+        for old in self.outcome.winfo_children():
+            old.destroy()
+        Seal(self, self.outcome, text, good).pack(side="left", padx=(0, self.px(26)))
+        self.note(self.row(self.outcome, top=26), words, INK, size=17)
+
     def verify_package(self):
         path = self.vars["file"].get().strip()
         expected = self.vars["expect"].get().strip()
         if not path or not expected:
             self.notice("请提供交接包及独立摘要。", True)
             return
-
-        def stamped(text, good, words):
-            for old in self.outcome.winfo_children():
-                old.destroy()
-            Seal(self, self.outcome, text, good).pack(side="left", padx=(0, self.px(26)))
-            box = self.row(self.outcome, top=26)
-            self.note(box, words, INK, size=17)
 
         def check():
             try:
@@ -72,7 +72,7 @@ class FieldWindow(Shell):
         def show(found):
             result, reason = found
             if not result:
-                stamped("对不上", False, "**不要使用这份文件。**请向对方重新要一份，并再核对一次 SHA-256。")
+                self.stamped("对不上", False, "**不要使用这份文件。**请向对方重新要一份，并再核对一次 SHA-256。")
                 self.notice(reason, True)
                 return
             if result["kind"] == "field":
@@ -87,7 +87,7 @@ class FieldWindow(Shell):
                 label = "诊断包"
                 alert = not result["ok"]
                 outcome = "诊断有故障，请处理后复查" if alert else "未检出失败项，仍需逐项核对警告"
-            stamped("一致", True, f"{label}**没有被改过**。{outcome}。")
+            self.stamped("一致", True, f"{label}**没有被改过**。{outcome}。")
             self.notice(f"{label}内容与摘要一致。{outcome}。未授权投产。", alert)
 
         self.run("正在核验交接包…", check, show)

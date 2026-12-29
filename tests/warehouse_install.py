@@ -199,11 +199,14 @@ def test_package_digest_is_independent_from_outcome(tmp_path, subject):
         },
         run=lambda _, operation, show: show(operation()),
         notice=Mock(),
+        stamped=Mock(),
         ops=probe,
     )
     FieldWindow.verify_package(view)
     text, alert = view.notice.call_args.args
     assert alert and "内容与摘要一致" in text and message in text and "未授权投产" in text
+    seal, good, words = view.stamped.call_args.args
+    assert seal == "一致" and good and message in words
 
 
 @pytest.mark.parametrize("case", ["valid", "wrong-install", "wrong-station", "foreign-accounts"])
