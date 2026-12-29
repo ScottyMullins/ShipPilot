@@ -1,65 +1,47 @@
-/* Station rail and waybill-style header. Keep the lab's global styles out of navigation. */
-.work-shell{min-height:100vh;display:grid;grid-template-columns:194px minmax(0,1fr);background:#f2f5f6;color:var(--ink);font-family:var(--sans)}
-.rail{position:sticky;top:0;height:100vh;height:100dvh;background:var(--rail);color:white;display:flex;flex-direction:column;padding:0 14px;overflow:auto}
-.mark{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;letter-spacing:.04em;padding:14px 8px 22px}
-.rail-title{color:var(--rail-sub);font-size:12px;padding:5px 14px 10px;letter-spacing:.08em}
-.roles,.rail-end{display:flex;gap:5px;flex-direction:column;border:0}
-.rail button,.strip button{display:flex;align-items:center;gap:13px;background:transparent;color:var(--rail-ink);border:0;font-weight:500;padding:11px 14px;border-radius:6px;letter-spacing:.02em}
-.rail button:hover{background:#234654}
-.roles button[aria-current]{background:var(--teal);color:white;font-weight:650;box-shadow:inset 3px 0 #77e0c4}
-.roles button[aria-current] svg{color:#8cf0d7}
-.rail svg:not(.mark svg),.strip svg{stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;height:20px;width:20px;flex:none}
-.rail-end{margin-top:auto;padding:17px 0 23px;border-top:1px solid var(--rail-edge)}
-.rail-end button{font-size:14px;padding-block:10px;color:var(--rail-ink)}
-.strip{display:flex;align-items:center;gap:18px;padding:0 clamp(18px,2.6vw,44px);height:52px;background:white;border-bottom:1px solid var(--edge);font-size:14px}
-.place,.person{display:flex;align-items:center;gap:9px}
-.place svg{color:var(--calm)}
-.store{color:var(--sub);padding-left:13px;border-left:1px solid var(--edge);margin-left:4px;font-family:var(--mono)}
-.badge{color:var(--calm);border:1px solid var(--calm-edge);background:var(--calm-bg);padding:2px 8px;font-weight:600;border-radius:4px;font-size:12px;margin-right:auto;white-space:nowrap}
-.time{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
-.strip button{font-size:14px;gap:7px;padding:7px 9px;color:var(--ink);font-weight:600}
+/* The shell: a quiet bar, the line that leads everywhere, then the page. Keep the lab's global styles out of navigation. */
+.work-shell{min-height:100vh;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+.strip{display:flex;align-items:center;gap:16px;padding:0 clamp(18px,2.6vw,44px);min-height:54px;background:white;border-bottom:1px solid var(--edge);color:var(--ink);font-size:14px}
+.strip button{display:flex;align-items:center;gap:7px;padding:7px 9px;white-space:nowrap;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:14px;font-weight:600}
 .strip button:hover{background:var(--teal-bg);color:var(--teal)}
+.strip svg{flex:none}
+.strip button:not(.mark) svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.strip .mark{display:flex;align-items:center;gap:10px;margin-left:-9px;font-size:17px;font-weight:700;letter-spacing:.02em;color:var(--ink)}
+.strip .mark[aria-current]{pointer-events:none}
+.place{display:flex;align-items:center;gap:9px}
+.place b{font-weight:600}
+.store{color:var(--sub);padding-left:10px;border-left:1px solid var(--edge)}
+.badge{color:var(--calm);border:1px solid var(--calm-edge);background:var(--calm-bg);padding:1px 8px;font-weight:500;border-radius:4px;font-size:12px;margin-right:auto;white-space:nowrap}
+.time{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
 .strip .inbox:has(b){background:var(--wait-bg);color:var(--wait)}
-.inbox b{font-size:12px;color:white;background:var(--wait);min-width:20px;border-radius:10px}
-.work-main{max-width:1460px;padding:16px clamp(18px,2.6vw,44px) 24px}
-.mast{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
-h1{font-size:24px;margin:0;font-weight:700;letter-spacing:.015em}
-.person{font-size:13px;color:var(--sub);border-left:1px solid var(--control);padding-left:14px}
-.person i{height:7px;width:7px;background:#8ea2ab;border-radius:50%}
-.person code{font-weight:600}
-.panels{margin:2px 0 14px;display:flex;gap:4px 24px;align-items:center;border-color:var(--edge)}
-.panels button{padding:9px 1px 7px;letter-spacing:0;font-size:14px}
-.panels button[aria-current]{color:var(--teal);border-color:var(--teal)}
-.panels button:hover{background:transparent;color:var(--teal)}
-.work-body,.stage,.work-main{min-width:0}
+.inbox b{font:600 13px/20px var(--num);color:white;background:var(--late);min-width:20px;border-radius:10px;text-align:center}
+.work-main{max-width:1460px;margin:auto;padding:22px clamp(18px,2.6vw,44px) 28px}
+.mast{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:26px;line-height:1.3;margin:0;font-weight:700;letter-spacing:0}
+.person{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+.person i{height:4px;width:4px;background:currentColor;border-radius:50%}
+.person code{font-family:var(--num);font-weight:600}
+.work-body,.work-main{min-width:0}
 .work-body{overflow-wrap:anywhere}
 .work-body :deep(section){min-width:0}
 .work-shell :deep(button:focus-visible),.work-shell :deep(select:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 .bind{display:grid;gap:14px}
 footer{color:var(--sub);font-size:12px;padding-top:24px}
 .drawer{position:fixed;inset:0 0 0 auto;max-width:100%;width:450px;height:100%;max-height:100%;border:0;background:white;color:var(--ink);margin:0;padding:0 23px 26px;overflow-wrap:anywhere}
-.drawer::backdrop{background:#0a23396b}
+.drawer::backdrop{background:#17263c80}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:white;z-index:1;padding:17px 0 13px;border-bottom:1px solid var(--edge);margin-bottom:15px}
 .drawer-head button{border:0;font-size:24px;padding:0 13px}
 .guide{padding-left:20px}
 .guide li{margin-bottom:14px;padding-left:5px;font-size:14px;line-height:1.85}
 .guide button{display:block;padding:0;color:var(--teal);background:none;border:0;font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .narrow,.strip button.narrow{display:none}
-@media(max-width:1100px){
-.work-shell{grid-template-columns:157px minmax(0,1fr)}
-.rail{padding:0 8px}.mark{font-size:18px;gap:8px}.rail button{font-size:14px;gap:10px;padding-inline:10px}
-}
 @media(max-width:940px){
-.work-shell{display:block}.rail{position:static;height:auto;padding:0 10px}.mark,.rail-title,.rail-end,.wide,.time{display:none}
-.roles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:6px 0}
-.rail button{flex-direction:column;align-items:center;padding:7px 0 5px;gap:3px;font-size:13px}
-.roles button[aria-current]{box-shadow:inset 0 -2px #77e0c4}
-.narrow,.strip button.narrow{display:flex}.strip{height:48px;gap:10px}.work-main{padding-top:12px}
+.wide,.strip button.wide,.time{display:none}.narrow,.strip button.narrow{display:flex}
+.strip{min-height:48px;gap:8px}.work-main{padding-top:14px}
 }
 @media(max-width:560px){
-.strip{padding-inline:12px;gap:6px;font-size:13px}.store{display:none}.place{gap:5px}.strip button{padding:6px 3px;font-size:13px;gap:4px}
-.work-main{padding-inline:12px}.mast{gap:10px}.person{gap:6px;padding-left:9px;font-size:12px}
-.person code{font-size:12px}.panels{gap:0 14px;margin:5px 0 14px}.panels button{font-size:14px;padding-block:8px}
-h1{font-size:18px}.drawer{padding-inline:16px}
+.strip{flex-wrap:wrap;padding:6px 12px;gap:4px;font-size:13px}.strip .place,.strip .badge{display:none}.strip button{padding:6px 5px;font-size:13px;gap:4px}
+.strip .mark{font-size:0;gap:0;margin:0 auto 0 -5px}.inbox svg{display:none}
+.work-main{padding-inline:12px}.mast{gap:4px 10px;margin-bottom:12px}.person{gap:6px;font-size:13px}
+h1{font-size:20px}.drawer{padding-inline:16px}
 }
 @media(prefers-reduced-motion: reduce){.work-shell :deep(*){transition:none!important;animation:none!important}}

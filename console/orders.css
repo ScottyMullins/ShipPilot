@@ -38,7 +38,10 @@
 .trade button.entry{display:grid;width:100%;text-align:left;padding:14px 15px 12px;gap:5px;border:none;border-bottom:1px solid var(--edge);border-radius:0}
 .trade button.entry[aria-pressed=true]{background:var(--teal-bg);box-shadow:inset 4px 0 var(--teal)}
 .trade button.entry:focus-visible{outline-offset:-3px}
-.trade .entry span,.trade .ticket>div{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+.trade .entry>span,.trade .ticket>div{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 8px}
+.trade .number{font-family:var(--num);font-weight:600;font-size:15px}
+.trade .tilt{display:inline-flex;align-items:center;gap:7px;font:600 14px/1 var(--num)}
+.trade .journey{margin:18px 0 14px}
 .trade .entry strong{font-size:13px;color:var(--calm)}
 .trade .warn,.trade .entry strong.warn{color:var(--wait)}
 .trade .document{padding:16px 0 0 20px;min-width:0}
@@ -54,12 +57,7 @@
 .trade .ticket small{width:100%}
 .trade .claim,.trade .route-log,.trade .new-claim,.trade .previous{padding:14px 0;border-bottom:1px solid var(--edge)}
 .trade .claim:last-child{border:0}
-.trade .trail{border-left:2px solid var(--calm-edge);padding-left:12px;color:var(--calm);display:grid;gap:5px;margin-block:9px}
-.trade .weigh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0;background:var(--calm-bg);padding:14px 10px;font-size:13px;font-variant-numeric:tabular-nums;border-radius:6px}
-.trade .weigh div{text-align:center;border-right:1px solid var(--calm-edge)}
-.trade .weigh div:last-child{border:none}
-.trade .weigh strong{display:block;font-size:clamp(14px,2cqw,18px)}
-.trade .advice{color:var(--calm)}
+.trade .advice{padding:8px 12px;border-left:3px solid var(--late);background:var(--wait-bg);border-radius:0 6px 6px 0}
 .trade p{margin:7px 0}
 .trade summary{color:var(--teal);font-weight:600;cursor:pointer;min-height:32px;line-height:32px}
 .trade .previous button{display:block;width:100%;margin-top:5px;text-align:left}
@@ -76,7 +74,6 @@
  .trade .trade-search select{flex:1 1 115px}
  .trade .trade-search input[type=search]{flex-basis:100%}
  .trade .trade-meta{gap:4px 10px}
- .trade .weigh{padding:8px 2px}
  .trade .document{padding:12px 0 0}
  .trade .trade-head{gap:6px}
  .trade .product-row label:first-child{width:100%}

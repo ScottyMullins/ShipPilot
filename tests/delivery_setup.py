@@ -4,6 +4,7 @@ import json
 import socket
 import sys
 from contextlib import ExitStack
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -108,10 +109,11 @@ def test_desktop(appdata, monkeypatch):
     with pytest.raises(ValueError):
         app.launch("hub")
     spawn = Mock()
+    spawn.return_value.stdout = BytesIO()
     monkeypatch.setattr(app.subprocess, "Popen", spawn)
     monkeypatch.setenv("SHIP_HUB_HOME", "bad")
     app.launch()
-    assert spawn.call_args.args[0][-2:] == ["pilot", "--open"]
+    assert spawn.call_args.args[0][-2:] == ["pilot", "--panel"]
     assert "SHIP_HUB_HOME" not in spawn.call_args.kwargs["env"]
 
 

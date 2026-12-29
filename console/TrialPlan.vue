@@ -77,13 +77,13 @@ function review(){
  </fieldset>
  <fieldset :disabled="locked">
   <legend>人工处理能力</legend>
-  <p>选择 1 至 10 名售后或风控人员。申请人、复核主管、主班、备用和人工处理人员须分别安排。</p>
+  <p>选择 **1 至 10 名**售后或风控人员。申请人、复核主管、主班、备用和人工处理人员须**分别安排**。</p>
   <div class="choices" v-if="reviewTeam.length">
    <label v-for="p in reviewTeam" :key="p.username" class="check">
     <input type="checkbox" v-model="reviewers" :value="p.username" :disabled="reviewers.length>=10&&!reviewers.includes(p.username)" :data-trial-worker="p.username">{{p.display}} · {{p.username}}
    </label>
   </div>
-  <p v-else class="warn">尚无可用的售后或风控人员，请核对授权和人员安排。</p>
+  <p v-else class="warn">尚无可用的售后或风控人员，请**核对授权和人员安排**。</p>
   <div class="grid three">
    <label>每件用时（分钟）<input data-testid="trial-minutes" type="number" v-model.number="minutes" min="1" max="120" required></label>
    <label>预留机动时间（%）<input data-testid="trial-reserve" type="number" v-model.number="reserve" min="0" max="80" required></label>
@@ -93,7 +93,7 @@ function review(){
    </div>
   </div>
   <p v-if="valid&&capacity<limit" class="warn" data-testid="trial-insufficient">整班处理能力低于开录限额。可提交复核，但当前安排无法放行。</p>
-  <p v-else>按整班时长、人数和预留时间估算。实际放行时还要扣除已用时间，并计入白名单内的待办。</p>
+  <p v-else>按整班时长、人数和预留时间估算。实际放行时还要**扣除已用时间**，并计入白名单内的待办。</p>
  </fieldset>
  <div class="buttons">
   <button class="solid" data-testid="trial-review" :disabled="locked||!valid">核对申请</button>

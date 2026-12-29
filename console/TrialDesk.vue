@@ -155,7 +155,7 @@ onUnmounted(()=>{live=false})
       </div>
       <p class="period">{{stamp(batch.start).slice(0,16)}} 至 {{stamp(batch.end).slice(0,16)}}（北京）</p>
       <p class="ref">批次编号 <code>{{batch.id}}</code></p>
-      <p v-if="batch.unavailable" class="warn">业务库已更换，本批次失效。原开录名额与负载只能在原库核实。</p>
+      <p v-if="batch.unavailable" class="warn">业务库已更换，**本批次失效**。原开录名额与负载只能在原库核实。</p>
       <div v-else class="progress">
        <div class="rowline"><b data-testid="trial-used">已开录 {{batch.used}} / {{batch.limit}} 单</b><span>剩余名额 {{batch.remaining}} 单</span></div>
        <progress :value="batch.used" :max="batch.limit" aria-label="开录名额使用情况"></progress>
@@ -188,12 +188,12 @@ onUnmounted(()=>{live=false})
        </div>
       </div>
       <template v-if="!closed(batch)">
-       <p v-if="batch.busy" class="warn">工位仍有在途作业。请先处理录像和候单，再办理交接或结束批次。过期候单由主管核对实物后在「停复工与交接」中处理。</p>
-       <p v-if="batch.expired" class="warn">班次已到期，请主管核对剩余事项并结束或撤销本批。</p>
+       <p v-if="batch.busy" class="warn">工位仍有在途作业。请**先处理录像和候单**，再办理交接或结束批次。过期候单由主管核对实物后在「停复工与交接」中处理。</p>
+       <p v-if="batch.expired" class="warn">**班次已到期**，请主管核对剩余事项并结束或撤销本批。</p>
        <p v-else-if="batch.early">尚未到班，请到时刷新并签到。</p>
        <p v-if="batch.status==='PENDING'&&batch.actor===user">申请人不能自行批准，请交另一位主管复核。</p>
        <p v-if="batch.status==='HANDOVER'">交班期间暂停接单，等待 {{batch.backup}} 用本人账号确认。</p>
-       <p v-if="batch.status==='PAUSED'">接单已暂停。请由未执行暂停且不在本批作业名单内的另一位主管复核恢复。</p>
+       <p v-if="batch.status==='PAUSED'">接单已暂停。请由**未执行暂停且不在本批作业名单内的另一位主管**复核恢复。</p>
        <p v-for="code in batch.blockers" :key="code" class="warn" data-testid="trial-blocker">{{trialNotice(code)}}</p>
       </template>
       <div class="buttons commands">
@@ -206,8 +206,8 @@ onUnmounted(()=>{live=false})
    </div>
    <section v-else class="blank">
     <h3>{{manager?'尚未安排试点班次':'当前账号没有该工位的排班'}}</h3>
-    <p v-if="manager">先导入模拟订单，安排主班、备用和人工处理人员，再申请限定时段与数量的试点。首批获批后，该工位以后都需要有效排班才能接新单。</p>
-    <p v-else>请核对岗位和登录账号。如刚完成排班，请刷新查看。</p>
+    <p v-if="manager">先导入模拟订单，安排**主班、备用和人工处理人员**，再申请限定时段与数量的试点。首批获批后，该工位以后**都需要有效排班**才能接新单。</p>
+    <p v-else>请**核对岗位和登录账号**。如刚完成排班，请刷新查看。</p>
    </section>
   </template>
   <form class="reviewbox" v-if="op&&details" @submit.prevent="run(op)" data-testid="trial-confirmation">
@@ -231,7 +231,7 @@ onUnmounted(()=>{live=false})
     <time>{{stamp(event.at)}}</time><b>{{event.action==='restart'?'重启复验':event.action==='invalidate'?'排班失效':actions[event.action as Action]||event.action}}</b><span>{{event.actor}}</span><span>{{event.reason}}</span>
    </div>
   </section>
-  <p class="footnote">仅限本机模拟。按北京时间排班，批次获批不代表正式业务放行。</p>
+  <p class="footnote">仅限本机模拟。按北京时间排班，批次获批**不代表正式业务放行**。</p>
  </template>
 </div>
 </template>

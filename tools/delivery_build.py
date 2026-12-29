@@ -41,6 +41,7 @@ def compiler(out, src, resources=None, setup=False):
     args.extend("/r:" + ref + ".dll" for ref in REFERENCES)
     if resources:
         args.extend(["/target:winexe", "/win32manifest:" + str(SRC / "app.manifest")])
+        args.append("/win32icon:" + str(SRC / "app.ico"))
         args.extend("/resource:" + name + "," + name for name in resources)
     if setup:
         args.append("/define:SETUP")

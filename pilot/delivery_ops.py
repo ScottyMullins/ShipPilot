@@ -6,8 +6,19 @@ import sys
 
 from pilot.delivery_ops_field import Invalid, export, field_init, field_status, record, review
 from pilot.delivery_ops_probe import diagnose, verify
+from pilot.delivery_ops_view import changes, space
 
-__all__ = ["diagnose", "export", "field_init", "field_status", "record", "review", "verify"]
+__all__ = [
+    "changes",
+    "diagnose",
+    "export",
+    "field_init",
+    "field_status",
+    "record",
+    "review",
+    "space",
+    "verify",
+]
 
 
 def _choice(parser, field, yes, no, *, required=True):

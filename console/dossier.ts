@@ -1,5 +1,6 @@
 import {client,invalidate,pollingAllowed,principal} from './identity'
 import type {RecordFile} from './chain'
+import type {Leg} from './line'
 export type Step={
    version:number,action:string,cid:string,at:string,actor?:string,parcel?:string,station?:string,net_g?:number,
    files?:RecordFile[],condition?:string,note?:string,decision?:string,receipt?:string,attempt?:string,
@@ -10,6 +11,11 @@ export type RecordState={source:string,oid:string,revision:number,version:number
 export const operation:Record<string,string>={prepare:'分配采集编号',release:'结束未签收采集',seal:'原片归档',submit:'提交售后证据',
     judge:'风险复核',request:'申请制包',approve:'主管批准',reject:'退回重核',withdraw:'撤回授权',export:'生成申诉包'}
 export const phase:Record<string,string>={INCOMPLETE:'待补齐',READY:'待复核',MORE:'待补证',JUDGED:'已完成复核',REQUESTED:'待主管审批',APPROVED:'已批准',REWORK:'待重核'}
+// Evidence goes through the same five stops on every case. A case sent back stands at its stop in amber.
+export function progress(stage:string):Leg[]{
+ const at={INCOMPLETE:0,READY:1,MORE:0,REWORK:1,JUDGED:2,REQUESTED:3,APPROVED:4,DONE:5}[stage]??0
+ return ['备齐证据','风控复核','申请制包','主管审批','生成申诉包'].map((title,i)=>({title,tone:'back',state:i<at?'done':i>at?'next':stage==='MORE'||stage==='REWORK'?'late':'now'}))
+}
 export const decisions:Record<string,string>={AGREE:'建议支持申请',DISPUTE:'建议申诉',MORE:'要求补证'}
 export const problems:Record<string,string>={
  DOSSIER_HOLD:'恢复核对或停服期间暂不可处理，请联系主管。',DOSSIER_INTEGRITY:'证据校验未通过，已停止读取。请保留现场文件并通知主管。',

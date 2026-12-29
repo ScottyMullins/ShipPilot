@@ -204,7 +204,7 @@ onUnmounted(() => {
           </label>
           <button class="solid" data-testid="rig-arm" :disabled="!ready" @click="act('ARM')">启动联调并停单</button>
         </div>
-        <p>启动后，本工位暂停新单，原限量试点批次会停止。请在 15 分钟内完成两项正常校验和双人复核。过期需重测。</p>
+        <p>启动后，本工位暂停新单，原限量试点批次会停止。请在 **15 分钟内**完成两项正常校验和双人复核。过期需重测。</p>
       </template>
       <div v-else class="between space">
         <span class="sub">联调批次 <code>{{ state.batch }}</code></span>
@@ -245,16 +245,16 @@ onUnmounted(() => {
         <span class="sub" data-testid="rig-people">申请人 {{ who(state.requester) }}　复核人 {{ who(state.approver) }}</span>
       </div>
       <template v-if="checks">
-        <p v-if="dirty || !state.eligible">两项都要在正常场景下通过。非正常场景只用于验证故障处理，不能用于申请。</p>
-        <p v-else>两项正常校验均通过。请提交申请，再由另一位主管核对以上结果。</p>
+        <p v-if="dirty || !state.eligible">**两项都要在正常场景下通过**。非正常场景只用于验证故障处理，不能用于申请。</p>
+        <p v-else>两项正常校验均通过。请提交申请，再由**另一位主管核对**以上结果。</p>
         <button data-testid="rig-request" class="solid space" :disabled="!ready || dirty || !state.eligible" @click="act('REQUEST')">提交复核</button>
       </template>
       <template v-else-if="state.mode === 'PENDING' && !expired">
         <p>{{ independent ? '请核对工位、试录路数和两项结果，再确认模拟批次。' : '不能批准自己提交的申请，请切换至另一位主管。' }}</p>
         <button data-testid="rig-approve" class="solid space" :disabled="!ready || !independent" @click="act('APPROVE')">批准模拟批次</button>
       </template>
-      <p v-else-if="state.mode === 'APPROVED' && !expired">本工位已通过模拟设备校验。开录仍需有效班次许可和试点准入，原限量批次需重新申请。</p>
-      <p v-else>旧结果仅供查看。请新建批次，重新校验并提交复核。</p>
+      <p v-else-if="state.mode === 'APPROVED' && !expired">本工位已通过模拟设备校验。开录仍需**有效班次许可和试点准入**，原限量批次需重新申请。</p>
+      <p v-else>**旧结果仅供查看**。请**新建批次**，重新校验并提交复核。</p>
     </section>
     <section class="rig">
       <div class="between"><h2>最近操作</h2><small>版本 {{ state.revision }}</small></div>
@@ -270,7 +270,7 @@ onUnmounted(() => {
           <span>{{ who(row.actor) }}</span><small>#{{ row.revision }}</small>
         </div>
       </div>
-      <p>本机联调不会开放生产。退出前请分别导出两台工位的记录，并单独保存指纹。</p>
+      <p>本机联调**不会开放生产**。退出前请**分别导出两台工位的记录**，并单独保存指纹。</p>
     </section>
   </template>
 </template>
@@ -281,16 +281,16 @@ onUnmounted(() => {
 .between{justify-content:space-between}
 .rig button,.rig select{padding:8px 13px;max-width:100%;min-width:0;min-height:42px}
 .rig label{min-width:0;max-width:100%;flex-wrap:wrap}
-.rig select{border:1px solid #b4c4cd;background:#fff;color:#223e4e;font:inherit;border-radius:7px}
-.rig select:focus-visible{outline:3px solid #dd963b;outline-offset:2px}
+.rig select{border:1px solid var(--control);background:#fff;color:var(--ink);font:inherit;border-radius:7px}
+.rig select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .rig button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
 .sub,dt,.entry span{font-size:14px;color:var(--sub)}
-.overview{margin-top:17px;padding:16px 20px;border-radius:9px;background:#f0f6f6}
+.overview{margin-top:17px;padding:16px 20px;border-radius:9px;background:var(--calm-bg)}
 .rig strong{color:var(--teal)}
-.overview.held{background:#fff3e6}
-.held strong{color:#913c12}
-.stop{border-color:#ca8058;color:#953912}
-.stop:hover{background:#fff4e9}
+.overview.held{background:var(--wait-bg)}
+.held strong{color:var(--wait)}
+.stop{border-color:var(--late);color:var(--wait)}
+.stop:hover{background:var(--wait-bg)}
 dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 0}
 dd{margin:2px 0 0;font-size:17px;font-weight:600}
 .entry{border-top:1px solid var(--edge);padding:10px 0;font-size:14px}

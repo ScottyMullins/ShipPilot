@@ -23,7 +23,7 @@ const stamp=computed(()=>q.value.started&&new Date(q.value.started).toLocaleStri
    <h3>识别质量验收</h3>
    <b data-testid="qa-status" :class="{ok:q.status==='PASS'}">{{states[q.status]||states.INVALID}}</b>
   </div>
-  <p>6.3 Astra · 极高推理 · 固定合成图。未接真实硬件，结果只供人工复核，无法据此判断真实仓库的识别率或售后责任。</p>
+  <p>6.3 Astra · 极高推理 · 固定合成图。未接真实硬件，**结果只供人工复核**，无法据此判断真实仓库的识别率或售后责任。</p>
   <template v-if="q.stats">
    <p data-testid="qa-meta">{{stamp}} · {{q.run}} · 返回 {{q.frames}} / {{q.cases}} 图 · 请求 {{q.calls}} 次 · 已知用量 {{q.tokens}} tokens</p>
    <div class="qa-metrics">
@@ -42,7 +42,7 @@ const stamp=computed(()=>q.value.started&&new Date(q.value.started).toLocaleStri
    </details>
    <details data-testid="qa-version"><summary>核对验收版本</summary><p>样本摘要　{{q.dataset}}</p><p>提示词摘要　{{q.prompt}}</p></details>
   </template>
-  <p v-else>请由运维在服务器上执行固定样本验收。刷新本页只会读取报告。</p>
+  <p v-else>请由运维**在服务器上执行固定样本验收**。刷新本页只会读取报告。</p>
  </section>
 </template>
 <style scoped>

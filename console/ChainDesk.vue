@@ -194,7 +194,7 @@ onUnmounted(()=>{
    <button class="refresh" data-testid="chain-refresh" :disabled="writing||reading" @click="refresh(true)">刷新记录</button>
   </div>
   <div v-if="inventory&&!ticket" class="tip" role="status" data-testid="chain-inventory-summary">
-   <p v-if="inventory.scanning">正在清点本机串口和视频设备，不打开串口，不录制。</p>
+   <p v-if="inventory.scanning">正在清点本机串口和视频设备，**不打开串口，不录制**。</p>
    <template v-else>
     <b>串口候选 {{inventory.serial??'未知'}} · 视频候选 {{inventory.cameras??'未知'}} · {{inventory.matched?'标识匹配':'尚未匹配'}}</b>
     <p v-for="issue in inventory.issues" :key="issue">{{describe(issue)}}</p>
@@ -206,7 +206,7 @@ onUnmounted(()=>{
    <button :disabled="writing||stale" @click="send(unknown)" data-testid="chain-replay">按原请求重试</button>
   </div>
   <p v-if="error" role="alert" class="notice" data-testid="chain-error">{{error}}</p>
-  <p v-if="stale" role="alert" class="notice">没有获取到最新记录，请检查工位连接和授权后刷新。核对前请勿重新采集。</p>
+  <p v-if="stale" role="alert" class="notice">没有获取到最新记录，请**检查工位连接和授权后刷新**。核对前**请勿重新采集**。</p>
   <p v-else-if="!snapshot" role="status">正在读取原件记录…</p>
   <p v-if="message" class="success" role="status" data-testid="chain-message">{{message}}</p>
   <template v-if="snapshot">
@@ -251,10 +251,10 @@ onUnmounted(()=>{
     <section ref="near" class="record" aria-label="原件详情">
      <div v-if="!selected&&!ticket" class="empty">
       <h3>{{historyParcel?'没有查到对应编号':central?'等待工位提交原件':'开始前请核对实物和隔离编号'}}</h3>
-      <p v-if="historyParcel">请核对隔离编号和工位，或返回最近记录继续操作。</p>
-      <p v-else-if="central">按编号、工位或回执搜索记录，逐单检查两路原片和验货结果。</p>
-      <p v-else-if="returns">先录下外包装与收件重量，再按提示拆包，分别称量商品、包装、冰袋和辅材。</p>
-      <p v-else>将包裹放在秤上，保持编号和称重过程在镜头内。采集完成后先核对原片，再提交签收。</p>
+      <p v-if="historyParcel">请**核对隔离编号和工位**，或返回最近记录继续操作。</p>
+      <p v-else-if="central">按编号、工位或回执搜索记录，**逐单检查两路原片和验货结果**。</p>
+      <p v-else-if="returns">**先录下外包装与收件重量**，再按提示拆包，**分别称量**商品、包装、冰袋和辅材。</p>
+      <p v-else>将包裹放在秤上，保持编号和称重过程**在镜头内**。采集完成后**先核对原片，再提交签收**。</p>
      </div>
      <template v-else-if="selected">
       <div class="heading">
@@ -281,7 +281,7 @@ onUnmounted(()=>{
         <legend>本次拆包包含</legend>
         <label><input v-model="ice" data-testid="chain-ice" type="checkbox">冰袋</label>
         <label><input v-model="other" data-testid="chain-other" type="checkbox">额外辅材</label>
-        <small>没有放入的物品须在镜头前确认。商品和包装必须分别称重。</small>
+        <small>没有放入的物品须**在镜头前确认**。商品和包装**必须分别称重**。</small>
        </fieldset>
        <label>验货{{selected.state==='CAPTURED'?'初判':'结果'}}
         <select v-model="condition" data-testid="chain-condition" required :disabled="locked">

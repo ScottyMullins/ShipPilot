@@ -149,9 +149,9 @@ async function submit(){
     </div>
     <label>{{accepted?'已受理数量':'本次申请'}}<input v-model.number="counts[l.package_line_id]" required type="number" :min="0" :max="accepted?undefined:l.available" step="1" :disabled="locked||accepted||(!l.available&&counts[l.package_line_id]===0)" :aria-label="l.package_line_id+' 申请数量'"></label>
    </div>
-   <p>同一订单可同时选多行。不涉及的商品填 0，已占用或已履约的数量不能重复申请。</p>
+   <p>同一订单可同时选多行。**不涉及的商品填 0**，已占用或已履约的数量**不能重复申请**。</p>
   </template>
-  <div v-else class="vacant"><b>还没有可受理的订单</b><p>可先在发货工作台登记包裹，或在此导入模拟订单 O-2601，随后补齐发货凭证。</p></div>
+  <div v-else class="vacant"><b>还没有可受理的订单</b><p>可**先在发货工作台登记包裹**，或在此导入模拟订单 O-2601，随后**补齐发货凭证**。</p></div>
   <button class="seed" :class="{solid:!choices.length}" data-testid="case-seed" :disabled="locked" @click="seed">{{choices.includes('O-2601')?'另建模拟订单':'导入模拟首单'}}</button>
  </section>
  <section>
@@ -164,11 +164,11 @@ async function submit(){
   <label class="field">申请原因<select v-model="reason" :disabled="locked"><option v-for="r in ['QUANTITY','WEIGHT','QUALITY','DAMAGE','OTHER']" :value="r" :key="r">{{name(r)}}</option></select></label>
   <label class="field" v-if="kind==='RETURN_REFUND'">退件号<input aria-label="退件号" v-model.trim="tracking" :disabled="locked" placeholder="多个号码用逗号分隔"></label>
   <p v-else data-testid="case-refund">仅退款不登记退件号，无需拆箱或复称。</p>
-  <p v-if="kind==='RETURN_REFUND'">可用逗号分隔多个号码。请检查是否有空号或重复号码。</p>
+  <p v-if="kind==='RETURN_REFUND'">可**用逗号分隔**多个号码。请检查是否有空号或重复号码。</p>
   <label class="field">模拟处理期限<select v-model="hours" :disabled="locked"><option :value="1">1 小时内</option><option :value="24">24 小时内</option><option :value="48">48 小时内</option><option :value="0">未知，创建核实待办</option></select></label>
   <p v-if="!locked&&issue" class="warning" role="status" data-testid="case-intake-issue">{{issue}}</p>
   <button data-testid="case-open" class="solid commit" :disabled="locked||!!issue" @click="submit">受理申请</button>
-  <p>由模拟订单来源提交，受理后占用可退数量。刷新页面或退出登录不会释放占用。</p>
+  <p>由模拟订单来源提交，受理后**占用可退数量**。刷新页面或退出登录**不会释放占用**。</p>
   </template>
  </section>
 </div>

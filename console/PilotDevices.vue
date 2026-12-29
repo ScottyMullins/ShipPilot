@@ -46,7 +46,7 @@ function number(value:number|null|undefined,unit:string){
       <span>{{number(r.lock_ms,'ms')}} · {{r.zero_before&&r.zero_after?'已回零':'回零异常'}}</span>
       <span class="bad reason" v-if="r.issues.length">{{r.issues.join('、')}}</span>
     </div>
-    <p>软件演练不替代实物校准、连续满载测试或开班授权。</p>
+    <p>软件演练**不替代实物校准、连续满载测试或开班授权**。</p>
   </template>
 </div>
 </template>
@@ -55,7 +55,7 @@ function number(value:number|null|undefined,unit:string){
 .devices{font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .checks,.bindings,.weigh{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .checks{grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0}
-.checks div{padding:14px;background:#f0f6f5;border-radius:8px}
+.checks div{padding:14px;background:var(--calm-bg);border-radius:8px}
 .checks span,.bindings span{color:var(--sub)}
 .checks b{display:block;color:var(--teal);font-size:19px}
 .bindings div,.weigh{padding:10px 0;border-bottom:1px solid var(--edge)}
@@ -63,6 +63,6 @@ function number(value:number|null|undefined,unit:string){
 summary{cursor:pointer}
 .result{float:right;color:var(--teal);font-weight:600}
 .reason{grid-column:1/-1}
-.devices .bad{color:#95320e}
+.devices .bad{color:var(--wait)}
 @media(max-width:720px){.checks{grid-template-columns:1fr;gap:6px}.checks div{display:flex;align-items:center;justify-content:space-between;padding:10px}.checks b{font-size:15px}.bindings,.weigh{grid-template-columns:repeat(2,minmax(0,1fr))}.weigh{gap:4px}}
 </style>

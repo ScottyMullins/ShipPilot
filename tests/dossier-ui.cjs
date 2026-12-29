@@ -126,7 +126,7 @@ async function run(){
     await chain('approve').click();await stage('SYNCED')
     await save('seal','seal-inbound')
     await test('order-info').click()
-    check('return-weight',(await id('weight').innerText()).includes('1800'))
+    check('return-weight',(await id('weight').innerText()).includes('1,800'))
     await logout()
     await login('service','supplement')
     await search(code);await open()

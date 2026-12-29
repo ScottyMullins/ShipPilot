@@ -21,7 +21,7 @@ async function withdraw(){
 <template>
 <section data-testid="comparison">
  <div class="line"><h2>03　商品外观对照</h2><small v-if="task">{{`第 ${task.input_version} 版`}} · {{label}}</small></div>
- <p>原单与留样均为模拟参考图，拍摄时间按北京时间显示。分值按余弦换算到 0 至 1，只反映外观接近程度，无法证明是同一件商品。</p>
+ <p>原单与留样均为模拟参考图，拍摄时间按北京时间显示。分值按余弦换算到 0 至 1，**只反映外观接近程度**，**无法证明是同一件商品**。</p>
  <div v-if="task" class="actions"><button v-if="can('originals')&&can('risk')" @click="emit('original')">查看商品原图</button>
  <button v-if="task.attempts&&task.status!=='READY'" @click="emit('history')">查看分析记录</button>
  <span>{{task.elapsed_ms??'—'}} ms</span></div>
@@ -50,7 +50,7 @@ async function withdraw(){
  </details>
  <details v-if="can('approve')&&!result.withdrawn&&result.batch.samples.length">
  <summary>撤回模拟留样</summary>
- <p>撤回会隐藏本店同批次所有引用该样本的比图结果。再次比较时仅使用仍有效的样本。</p>
+ <p>撤回会**隐藏本店同批次所有引用该样本的比图结果**。再次比较时仅使用仍有效的样本。</p>
  <form @submit.prevent="withdraw"><select required aria-label="留样编号" v-model="sample"><option value="">选择留样</option><option v-for="s in result.batch.samples" :key="s.sample_id">{{s.sample_id}}</option></select>
  <input maxlength="160" required aria-label="撤回原因" v-model.trim="reason" placeholder="撤回原因"><button :disabled="busy">确认撤回</button></form>
  <p v-if="err" class="warning">{{err}}</p>

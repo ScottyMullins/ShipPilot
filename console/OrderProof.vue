@@ -9,8 +9,12 @@ import ChainDesk from './ChainDesk.vue'
 import AdvicePanel from './AdvicePanel.vue'
 import ChainFiles from './ChainFiles.vue'
 import EvidenceView from './EvidenceView.vue'
+import LegCard from './LegCard.vue'
+import Ruler from './Ruler.vue'
+import Scale from './Scale.vue'
+import StepLine from './StepLine.vue'
 import {cover} from './evidence'
-import {operation,phase,decisions,problems,download,type Step,type RecordState} from './dossier'
+import {operation,phase,decisions,progress,problems,download,type Step,type RecordState} from './dossier'
 
 const props=defineProps<{source:'SIM'|'DESK',order:Order,desk:Desk,lab:Lab}>()
 const emit=defineEmits<{changed:[]}>()
@@ -148,41 +152,37 @@ onUnmounted(()=>{alive=false})
    </select></label>
    <div v-if="active">{{scenarios[active.scenario]||active.kind}}　{{price(active.cents)}}</div>
   </div>
-  <p v-else>尚未登记售后。发货原片将供本单后续售后共同核对。</p>
+  <p v-else>**尚未登记售后**。发货原片将供本单后续售后共同核对。</p>
   <section v-if="chosen?.existing" class="case-trail">
    <h3>工位案件 · 第 {{chosen.round_no}} 轮</h3>
    <p>原工位结论　{{chosen.decision||'暂无'}}。下方模拟复核不会改写工位判定。</p>
    <p v-for="(entry,i) in chosen.existing" :key="i">{{entry.station}}　{{entry.net?entry.net+' g':'未称重'}}　{{entry.held?'已冻结或待改绑':entry.integrity==='VERIFIED'&&entry.completeness==='COMPLETE'?'原件已核验':'材料待核实'}}</p>
   </section>
-  <div v-if="legs.length||chosen" class="legs" :class="{plain:!framed}" aria-label="原片与称重">
-   <figure v-for="{ref:refId,title,seal,detail,state} in legs" :key="refId">
-    <EvidenceView v-if="seal?.files" :key="seal.version" :title="title" :files="seal.files" :query="fileParams(seal)" :data-testid="'proof-view-'+seal.station"/>
-    <b v-else-if="framed" class="unseen due">{{state}}</b>
-    <figcaption>
-     <span>{{title}}<small>{{detail}}</small></span>
-     <span v-if="seal" class="net"><strong>{{grams(seal.net_g!)}}</strong><small>签收净重</small></span>
-     <b v-else-if="!framed" class="due">{{state}}</b>
-    </figcaption>
-   </figure>
+  <StepLine v-if="chosen" class="journey" :steps="progress(stage==='APPROVED'&&archive?.action==='export'?'DONE':stage)"/>
+  <Scale v-if="legs.length===2" :key="cid" class="legs" :class="{plain:!framed}" :hang="framed" :out="legs[0].seal?.net_g" :back="legs[1].seal?.net_g" aria-label="原片与称重">
+   <template v-for="(leg,i) in legs" #[i?'back':'out'] :key="leg.ref"><LegCard :title="leg.title" :detail="leg.detail" :state="leg.state" :seal="leg.seal" :framed="framed" :query="leg.seal&&fileParams(leg.seal)"/></template>
+  </Scale>
+  <div v-else-if="legs.length||chosen" class="legs row-of" :class="{plain:!framed}" aria-label="原片与称重">
+   <LegCard v-for="leg in legs" :key="leg.ref" :title="leg.title" :detail="leg.detail" :state="leg.state" :seal="leg.seal" :framed="framed" :query="leg.seal&&fileParams(leg.seal)"/>
    <figure v-if="chosen&&!chosen.physical">
     <b v-if="framed" class="unseen">无需收件</b>
     <figcaption><span>退回原片<small>仅退款申请</small></span><b v-if="!framed">无需收件</b></figcaption>
    </figure>
   </div>
-  <p v-if="signed.some(row=>!row.files)" class="origin">当前账号可以核对回执和称重。查看原片需具备原件读取权限。</p>
+  <p v-if="signed.some(row=>!row.files)" class="origin">当前账号可以核对回执和称重。查看原片**需具备原件读取权限**。</p>
   <div v-for="gap in gaps" :key="gap.text" class="difference" data-testid="proof-difference">
-   <div><span>{{gap.title}}</span><strong>{{grams(Math.abs(gap.book-gap.net))}}</strong></div>
-   <dl><div><dt>账面</dt><dd>{{grams(gap.book)}}</dd></div><div><dt>实采</dt><dd>{{grams(gap.net)}}</dd></div></dl>
+   <p><span>{{gap.title}}</span> <strong>{{grams(Math.abs(gap.book-gap.net))}}</strong></p>
+   <Ruler :from="gap.book" :to="gap.net" from-name="账面" to-name="实采"/>
   </div>
   <p v-if="chosen?.missing?.length" class="gaps">待补齐　{{chosen.missing.join('、')}}</p>
   <p class="gaps" v-for="msg in cautions" :key="msg">{{msg}}</p>
-  <div v-if="office&&chosen&&supplements.length" class="legs extra" aria-label="售后附图">
+  <div v-if="office&&chosen&&supplements.length" class="legs row-of extra" aria-label="售后附图">
    <figure v-for="row in supplements" :key="row.version">
     <EvidenceView title="售后附图" :files="row.files!" :query="fileParams(row)"/>
     <figcaption><span>售后附图<small>{{formatTime(row.at)}}</small></span></figcaption>
    </figure>
   </div>
-  <p class="origin">当前使用模拟设备。采集读数与订单账面值分别保留，补录画面仅证明本次演练过程。</p>
+  <p class="origin">当前使用**模拟设备**。采集读数与订单账面值分别保留，补录画面**仅证明本次演练过程**。</p>
   <section class="capture-task" v-if="capture&&(lane==='shipping'||chosen?.physical)&&job?.action!=='seal'">
    <template v-if="!job||job.action==='release'">
     <p>系统将为{{ticket?name(ticket):'本单发货'}}分配独立采集编号。</p>
@@ -205,8 +205,8 @@ onUnmounted(()=>{alive=false})
     <p v-if="verdict.note">{{verdict.note}}</p>
     <small>{{formatTime(verdict.at)}}　{{verdict.actor}}</small>
    </div>
-   <p v-if="stage==='MORE'">风控要求补证。请按上方意见补充材料后再复核。</p>
-   <p v-if="stage==='APPROVED'">申诉材料已获批准。追加证据会使原批准失效，已下载的文件不能远程收回。</p>
+   <p v-if="stage==='MORE'">风控要求补证。请**按上方意见补充材料**后再复核。</p>
+   <p v-if="stage==='APPROVED'">申诉材料已获批准。**追加证据会使原批准失效**，已下载的文件**不能远程收回**。</p>
    <label>处理说明
     <input v-model="note" :disabled="locked" data-testid="proof-note" maxlength="240" placeholder="写明查验依据，至少 4 个字，勿填个人信息">
    </label>
@@ -236,7 +236,7 @@ onUnmounted(()=>{alive=false})
     <button v-else class="primary" data-testid="proof-export" :disabled="locked" @click="send('export')">生成内部申诉包</button>
     <button class="danger" data-testid="proof-withdraw" :disabled="!valid" @click="send('withdraw',{note})">撤回下载授权</button>
    </div>
-   <p class="origin">制包只用于内部核对，未向平台发送材料或执行退款。</p>
+   <p class="origin">制包**只用于内部核对**，未向平台发送材料或执行退款。</p>
    <button v-if="!sim&&(can('appeal')||can('approve'))" @click="go('service','appeal',cid)">打开原工位申诉交付</button>
    <button v-if="!sim&&can('risk')" @click="go('risk','triage',cid)">打开工位案件</button>
   </section>
@@ -247,7 +247,7 @@ onUnmounted(()=>{alive=false})
    <p v-if="row.weights">毛重 {{row.gross_g}} g，商品实称 {{row.weights.goods_g}} g，包装 {{row.weights.packaging_g}} g，冰袋 {{row.weights.ice_g}} g，其他 {{row.weights.other_g}} g</p>
    <p v-if="row.condition">验货　{{conditions[row.condition as keyof typeof conditions]}}　{{row.note}}</p>
    <ChainFiles v-if="row.files" :dossier="fileParams(row)" :auth="{}" :station="row.station!" :row="{files:row.files,parcel:row.parcel!,attempt:row.attempt!}"/>
-   <p v-else>当前账号可以核对回执和称重。查看原片需具备原件读取权限。</p>
+   <p v-else>当前账号可以核对回执和称重。查看原片**需具备原件读取权限**。</p>
   </details>
   <template v-if="office&&chosen">
    <details v-for="row in supplements" :key="row.version">

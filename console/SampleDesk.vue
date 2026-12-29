@@ -87,7 +87,7 @@ onMounted(()=>refresh())
         <p>漏报 {{s.miss}}　误报 {{s.false_alarm}}　放弃判断 {{s.abstained}}</p>
       </div>
     </div>
-    <small>按当前类型和环节统计，仅含当前识别版本的已完成结果。未授权、失败和已撤回的图片不计入。</small>
+    <small>按当前类型和环节统计，仅含当前识别版本的已完成结果。**未授权、失败和已撤回的图片不计入**。</small>
     <SampleIntake v-if="adding" :kind="tab" :busy="busy" @save="act('add',$event)" @cancel="adding=false;refresh(info.page,item?.sid)"/>
     <template v-else>
       <div class="bar filters">
@@ -117,7 +117,7 @@ onMounted(()=>refresh())
           <template v-if="['OPEN','SECOND'].includes(item.state)">
             <p v-if="item.mine">已提交，等待另一人独立标注。</p>
             <form v-else @submit.prevent="normalize();act('label',{truth})">
-              <p>按图独立标注。画面不清时只选画面质量，无法判断的数量留空。</p>
+              <p>按图**独立标注**。画面不清时只选画面质量，**无法判断的数量留空**。</p>
               <div class="grid"><label v-for="(v,k) in fields" :key="k">{{v}}
                 <input v-if="k==='count'" v-model.number="truth.count" type="number" min="1" max="999" :disabled="disabled(k)" placeholder="不确定留空">
                 <select v-else v-model="truth[k]" :disabled="disabled(k)" @change="normalize"><option v-for="s in info.options[k]" :key="s" :value="s" :disabled="k==='quality'&&s==='UNKNOWN'">{{human(s)}}</option></select>
@@ -126,7 +126,7 @@ onMounted(()=>refresh())
             </form>
           </template>
           <template v-if="item.state==='CONFLICT'">
-            <p>两次标注不一致，请主管对照图片裁定。都不准确时请撤回。</p>
+            <p>两次标注不一致，**请主管对照图片裁定**。都不准确时请撤回。</p>
             <div v-for="(v,i) in item.votes" :key="v.by"><p>{{v.by}} · {{describe(v.value)}}</p>
               <button v-if="info.manager" :disabled="busy" @click="act('resolve',{choice:i})">采用第 {{Number(i)+1}} 份</button>
             </div>

@@ -18,7 +18,8 @@ export async function request(path:string, auth?:Headers, body?:unknown,idempote
   const owner=principal.value
   // Ignore stale identity snapshots before they can trigger a follow-up request.
   // Leave submitted writes alone: their result must still be reconciled.
-  const signal=secure.value&&body===undefined&&path==='/lab/state'?snapshotSignal():path.startsWith('/workbench/handoffs')?AbortSignal.timeout(20000):undefined
+  // A read that never comes back must not leave the page waiting for good.
+  const signal=secure.value&&body===undefined&&path==='/lab/state'?snapshotSignal():path.startsWith('/workbench/handoffs')||body===undefined&&path.startsWith('/workbench/')?AbortSignal.timeout(20000):undefined
   if(secure.value&&body===undefined&&!pollingAllowed())throw Error('LOGIN_REQUIRED')
   const headers:Headers = secure.value?{...auth,...client()}:auth ? {...auth} : {'X-Lab-Key':key}
   if (body !== undefined){

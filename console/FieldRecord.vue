@@ -202,7 +202,7 @@ const status = (value:Group|null) => value === null ? '未执行' : value.passed
       <span>ST-03 · 只读核对</span>
     </div>
     <p data-testid="field-banner" class="boundary">
-      业务演练始终使用模拟数据和合成录像。未现场签认，不开放生产接单。
+      业务演练始终使用模拟数据和合成录像。未现场签认，**不开放生产接单**。
     </p>
     <div class="controls">
       <label>选择本机报告
@@ -219,7 +219,7 @@ const status = (value:Group|null) => value === null ? '未执行' : value.passed
         <button type="button" data-testid="field-clear" @click="clear">清除</button>
       </div>
     </div>
-    <p class="hint">只在本页读取 report.json 并核对文件摘要和签名，不上传或保存文件。录像原件请用本机复验命令另行核对。</p>
+    <p class="hint">只在本页读取 report.json 并核对文件摘要和签名，**不上传或保存文件**。录像原件请用本机复验命令另行核对。</p>
     <p v-if="problem" data-testid="field-error" role="alert" class="warning">{{ problem }}</p>
     <div v-if="result" data-testid="field-result" aria-live="polite" class="result">
       <div class="heading">

@@ -147,8 +147,8 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
     <div><span>分析转人工</span><strong>{{board.metrics.manual}}</strong></div>
     <div><span>待签时</span><strong>{{board.metrics.stamps}}</strong></div>
    </div>
-   <p v-else class="hint">当前积压无法核实。请保留任务记录，检查业务库和运行日志。</p>
-   <p v-if="isolated.length">售后和风控人员按截止时间核对原始材料。提交前先查处理记录，避免重复办理。</p>
+   <p v-else class="hint">当前积压无法核实。请**保留任务记录**，检查业务库和运行日志。</p>
+   <p v-if="isolated.length">售后和风控人员**按截止时间核对原始材料**。提交前**先查处理记录**，避免重复办理。</p>
   </section>
   <section v-if="pending" class="pending" data-testid="fault-pending">
    <div class="barline">
@@ -161,7 +161,7 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
    <p class="meta">申请编号 <code>{{pending.id}}</code></p>
    <div class="barline review">
     <p v-if="expired" class="warn">申请已过期，请刷新并重新探测。</p>
-    <p v-else-if="self" data-testid="fault-self">申请人不能自行复核。请另一位管理员登录核对。</p>
+    <p v-else-if="self" data-testid="fault-self">申请人**不能自行复核**。请另一位管理员登录核对。</p>
     <p v-else>请先核对探测结果、积压和当前限制。</p>
     <div class="buttons">
      <button data-testid="fault-cancel" :disabled="locked||!available('cancel')" @click="edit('cancel')">撤销申请</button>
@@ -177,9 +177,9 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
      <button data-testid="fault-mode-probe" :disabled="locked||!isolated.length||!!pending" :aria-pressed="mode==='probe'" @click="choose('probe')">恢复</button>
     </div>
    </div>
-   <p v-if="pending">复核通过前仍保持隔离。此时追加隔离会使原恢复申请失效。</p>
-   <p v-else-if="mode==='isolate'">选择需要隔离的组件。隔离仅影响对应的辅助功能，其他停用限制仍然生效。</p>
-   <p v-else>选择需要恢复的组件。探测通过后仍保持隔离，待另一位管理员复核。</p>
+   <p v-if="pending">复核通过前**仍保持隔离**。此时追加隔离会使原恢复申请失效。</p>
+   <p v-else-if="mode==='isolate'">选择需要隔离的组件。隔离**仅影响对应的辅助功能**，其他停用限制仍然生效。</p>
+   <p v-else>选择需要恢复的组件。探测通过后仍保持隔离，**待另一位管理员复核**。</p>
    <div class="component header" aria-hidden="true">
     <span>组件</span><span>当前状态</span><span>隔离期间的处理方式</span><span>最近一次探测</span>
    </div>
@@ -205,7 +205,7 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
     </div>
     <button :data-testid="'fault-'+mode" :disabled="locked||!available(mode)" :class="mode==='isolate'?'caution':'solid'" @click="edit(mode)">{{action[mode]}}</button>
    </div>
-   <p class="hint" v-if="last&&!last.ok" data-testid="fault-probe-failed">最近探测未通过。请核对失败组件及积压情况，排除原因后重新探测。</p>
+   <p class="hint" v-if="last&&!last.ok" data-testid="fault-probe-failed">**最近探测未通过**。请核对失败组件及积压情况，排除原因后**重新探测**。</p>
   </section>
   <form v-if="editing" class="confirm" data-testid="fault-form" @submit.prevent="run(editing)">
    <h2>{{action[editing]}}</h2>
@@ -224,7 +224,7 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
   </form>
   <section data-testid="fault-history">
    <div class="barline"><h2>操作记录</h2><span>北京时间 · 最近在前</span></div>
-   <p v-if="!board.events.length">暂无操作记录。运行告警、隔离和恢复操作将在此留档。</p>
+   <p v-if="!board.events.length">暂无操作记录。运行告警、隔离和恢复操作**将在此留档**。</p>
    <div v-for="event in board.events" :key="event.revision" class="record">
     <time>{{stamp(event.at)}}</time>
     <div><b>{{eventNames[event.action]||event.action}}</b><p>{{group(event.components)}}</p></div>
@@ -232,7 +232,7 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
    </div>
    <details><summary>签名公钥指纹</summary><code data-testid="fault-pin">{{board.fingerprint}}</code><p>请独立留存指纹，用于核验下载的签名报告。</p></details>
   </section>
-  <p class="meta">仅限本机模拟。恢复辅助组件不会解除「升级与回滚」中的停用限制。</p>
+  <p class="meta">**仅限本机模拟**。恢复辅助组件不会解除「升级与回滚」中的停用限制。</p>
  </template>
 </div>
 </template>

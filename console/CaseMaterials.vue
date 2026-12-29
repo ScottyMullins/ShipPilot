@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import {can,client,secure} from './identity'
-import {ref,onUnmounted} from 'vue'
+import {computed,ref,onUnmounted} from 'vue'
 import {type Lab,request} from './session'
 import {language} from './locale'
 import {type Detail,type Asset,type Material,gram,explain,name,path} from './caseDesk'
+import Scale from './Scale.vue'
+import WeightParts from './WeightParts.vue'
 const props=defineProps<{lab:Lab,item:Detail,risk:boolean,locked:boolean}>()
+// Draw the balance only when one shipped and one returned record stand against each other.
+const pair=computed(()=>{
+ const [out,back]=['SHIPMENT','RETURN'].map(p=>props.item.materials.items.filter(m=>m.purpose===p&&m.net_g!==null))
+ return out.length===1&&back.length===1?{out:out[0].net_g,back:back[0].net_g}:undefined
+})
 const emit=defineEmits<{busy:[value:boolean]}>()
 type Export={export_id:string,version:number,status:string,blocking_reasons:string[]}
 const busy=ref(false),error=ref(''),notice=ref(''),job=ref<Export>()
@@ -54,10 +61,11 @@ async function act(action:string){
 <section data-testid="case-materials">
  <h2>原件与称量记录 · {{item.materials.items.length}}</h2>
  <p v-if="!item.materials.items.length">尚无关联原件，请核对封存签收和包裹归属。</p>
+ <Scale v-if="pair" :out="pair.out" :back="pair.back" out-title="发货净重" back-title="退回净重"/>
  <div v-for="m in item.materials.items" :key="m.evidence_id" class="row">
    <b>{{m.purpose==='SHIPMENT'?'发货':'退货'}}</b><code>{{m.evidence_id}}</code>
-   <div class="weights"><span>毛重 <strong>{{gram(m.gross_g)}}</strong></span><span>净重 <strong>{{gram(m.net_g)}}</strong></span></div>
-   <p>包装 {{gram(m.packaging_g)}}　冰袋 {{gram(m.ice_g)}}　其他皮重 {{gram(m.other_tare_g)}}</p>
+   <div v-if="m.net_g===null||m.gross_g===null" class="weights"><span>毛重 <strong>{{gram(m.gross_g)}}</strong></span><span>净重 <strong>{{gram(m.net_g)}}</strong></span></div>
+   <WeightParts v-else title="毛重" :goods="m.net_g" :parts="[{title:'包装',g:m.packaging_g||0},{title:'冰袋',g:m.ice_g||0},{title:'其他皮重',g:m.other_tare_g||0}]"/>
    <p v-if="m.missing.length" class="warning">待核对　{{m.missing.map(name).join('、')}}</p>
    <p v-if="!can('originals')">查看原件需另行授权。</p>
    <div v-else class="files">
@@ -66,7 +74,7 @@ async function act(action:string){
  </div>
  <details v-if="can('approve')&&(secure||!risk)&&item.materials.items.length" data-testid="case-export">
    <summary>内部核对材料 · 主管</summary>
-   <p>仅供内部复核。撤回后不能再次领用，已保存的副本仍须单独处置。</p>
+   <p>**仅供内部复核**。撤回后**不能再次领用**，已保存的副本仍须单独处置。</p>
    <label>争议事项<input v-model="topic" maxlength="180"></label>
    <button :disabled="locked||busy||!topic.trim()||!!job&&!['FAILED','BLOCKED','EXPIRED','REVOKED'].includes(job.status)" @click="run(build)">生成内部材料</button>
    <template v-if="job">

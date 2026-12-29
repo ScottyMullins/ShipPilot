@@ -37,11 +37,11 @@ async function submit(){
 <template>
 <form class="credentials" :aria-busy="busy" @submit.prevent="submit" data-testid="iam-form">
  <label v-if="setup">初始化码
-   <input v-model="code" type="password" required autocomplete="off" :disabled="busy" data-testid="iam-bootstrap" placeholder="从启动窗口复制">
+   <input v-model="code" type="password" required autocomplete="off" :disabled="busy" data-testid="iam-bootstrap" placeholder="粘贴初始化码">
  </label>
  <label v-if="!change">登录账号
    <input v-model="username" name="username" required :pattern="setup?'[a-z][a-z0-9._\\-]{2,39}':undefined" autocomplete="username" autocapitalize="none" :spellcheck="false" :disabled="busy" data-testid="iam-username" maxlength="40" :placeholder="setup?'如 site_admin':'输入个人账号'">
-   <span v-if="setup">3 至 40 位，以小写字母开头，可含数字、点、下划线和连字符。</span>
+   <span v-if="setup">**3 至 40 位**，以**小写字母开头**，可含数字、点、下划线和连字符。</span>
  </label>
  <input v-else type="hidden" name="username" autocomplete="username" :value="user?.username">
  <label v-if="setup">显示名称
@@ -55,7 +55,7 @@ async function submit(){
  </label>
  <label v-if="flow!=='login'">确认密码
    <input v-model="confirm" type="password" required autocomplete="new-password" maxlength="128" :disabled="busy" data-testid="iam-confirm" placeholder="再次输入新密码">
-   <span>使用 12 至 128 个字符，避免重复单个字符或使用账号名。</span>
+   <span>使用 **12 至 128 个字符**，避免重复单个字符或使用账号名。</span>
  </label>
  <p v-if="error" role="alert" class="warning" data-testid="iam-error">{{error}}</p>
  <p v-if="success&&change&&!user?.must_change" role="status" class="notice">密码已修改，其他会话已失效。</p>

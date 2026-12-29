@@ -81,7 +81,7 @@ watch(key,()=>{error.value=''})
      </div>
      <p>账号到期　{{when(user.account_expires_at)||'长期有效'}}</p>
      <p>会话到期　{{when(user.expires_at)}}（北京时间）</p>
-     <p>连续 30 分钟未操作需要重新登录。离开共用工位前请退出账号。</p>
+     <p>**连续 30 分钟未操作**需要重新登录。离开共用工位前请**退出账号**。</p>
    </section>
    <section>
      <h2>修改个人密码</h2>

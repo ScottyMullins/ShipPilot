@@ -4,6 +4,8 @@ import { errors } from './shift'
 
 export const sites: Record<Site, string> = { 'ST-03': '发货', 'RC-02': '退货' }
 export const deviceNames = { top:'主摄像头', side:'侧摄像头', scale:'电子秤', scanner:'扫码枪' }
+const parts:Record<string,string[]> = {top:['MISSING_MAIN','CAMERA_ID','FIRST_FRAME_TIMEOUT','DISK_OR_CAMERA'],side:['MISSING_SIDE','SIDE_LOST'],scale:['SCALE_CALIBRATION'],scanner:['SCANNER']}
+export const faulty = (issues:string[]) => Object.keys(parts).filter(k => parts[k].some(code => issues.includes(code)))
 export const roles: Record<string, string> = {
   PACKER:'发货员', RECEIVER:'退货员', SUPERVISOR:'主管', ORDER_SOURCE:'订单接入',
   APPEAL:'申诉专员', REVIEWER:'审核员', EVALUATOR:'评估员',

@@ -86,7 +86,7 @@ onUnmounted(()=>{live=false})
 <template>
 <div class="continuity" data-testid="continuity" :aria-busy="busy">
  <div class="barline">
-  <p>在隔离库重建备份，逐件核对原件和签收凭证。核查与复核均不会切换业务库或批准上线。</p>
+  <p>在**隔离库**重建备份，逐件核对原件和签收凭证。核查与复核均**不会切换业务库或批准上线**。</p>
   <button :disabled="locked" data-testid="continuity-refresh" @click="run()">刷新</button>
  </div>
  <p v-if="error" role="alert" class="flag" data-testid="continuity-error">{{error}} 请刷新后再操作。</p>
@@ -97,7 +97,7 @@ onUnmounted(()=>{live=false})
  <div v-if="state.protection" class="flag" data-testid="continuity-protection">
   <strong>当前库有 {{state.protection.count}} 项完整性异常，已暂停下载与导出。</strong>
   <p v-if="state.protection.stations.length">{{state.protection.stations.join('、')}} 已暂停接新单。进行中的录像仍可封存。</p>
-  <p>请保留原件，排查并修复后选择当前恢复点重新核查。另一名管理员复核通过后可单独解除拦截。</p>
+  <p>请**保留原件**，排查并修复后选择当前恢复点重新核查。**另一名管理员复核通过后**可单独解除拦截。</p>
  </div>
  <section class="sheet">
   <div class="picker">
@@ -118,8 +118,8 @@ onUnmounted(()=>{live=false})
     <span>{{state.external_witness?'清单另设目录':'清单保存在本机'}}</span>
     <span>{{state.external?'已指定其他备份目录':'备份保存在本机'}}</span>
    </div>
-   <p v-if="!chosen.available" class="flag">请核对备份和清单目录。旧版本缺少清单时，可在「备份与恢复」中新建备份。</p>
-   <p v-else-if="!report" class="empty" data-testid="continuity-empty">此恢复点还没有核查结果。请在工位停止录制后开始核查。</p>
+   <p v-if="!chosen.available" class="flag">请核对备份和清单目录。旧版本缺少清单时，可在「备份与恢复」中**新建备份**。</p>
+   <p v-else-if="!report" class="empty" data-testid="continuity-empty">此恢复点还没有核查结果。请在**工位停止录制后**开始核查。</p>
   </template>
   <p v-else class="empty">请在「备份与恢复」创建备份后刷新此页。</p>
 
@@ -132,7 +132,7 @@ onUnmounted(()=>{live=false})
     <button data-testid="continuity-report" :disabled="locked||!!error||!report.review" @click="run('report')">下载签名报告</button>
    </div>
    <p v-if="report.stale" class="flag" data-testid="continuity-stale">下方为历史结果，请重新核查后再复核。</p>
-   <p v-if="!report.current" class="flag" data-testid="continuity-history">核查时业务已更新。请核对新增记录与限制，不能用此恢复点覆盖当前库。</p>
+   <p v-if="!report.current" class="flag" data-testid="continuity-history">核查时业务已更新。请核对新增记录与限制，**不能用此恢复点覆盖当前库**。</p>
    <div class="checks" data-testid="continuity-checks">
     <div>
      <h3>独立清单核对</h3>
@@ -182,7 +182,7 @@ onUnmounted(()=>{live=false})
    </div>
    <section data-testid="continuity-reproduction">
     <h3>案件导出重放</h3>
-    <p>每类最多核验一份内部材料。限制重放或没有可用样本时，仍需另行复验。</p>
+    <p>**每类最多核验一份**内部材料。限制重放或没有可用样本时，仍需另行复验。</p>
     <dl class="samples" v-for="s in report.scenarios" :key="s.kind">
      <dt>{{scenarios[s.kind]}} · {{s.candidates}} 笔</dt>
      <dd :class="{amber:s.status!=='READY'}">{{outcomes[s.status]}}</dd>
@@ -193,7 +193,7 @@ onUnmounted(()=>{live=false})
     <p v-if="report.review" data-testid="continuity-reviewed"><b>{{report.review.actor}}</b> {{`于 ${stamp(report.review.at)} 复核`}}<br>{{report.review.reason}}</p>
     <p v-else-if="report.stale">核查已失效，不能复核。</p>
     <p v-else-if="!chosen?.available">核验材料不完整，不能复核。</p>
-    <p v-else-if="!authorized" data-testid="continuity-self">请另一名管理员核对本次结果并记录意见，复核后可下载签名报告。</p>
+    <p v-else-if="!authorized" data-testid="continuity-self">请**另一名管理员**核对本次结果并记录意见，复核后可下载签名报告。</p>
     <form v-else-if="reviewing" @submit.prevent="run('review')">
      <label>复核意见
       <textarea data-testid="continuity-reason" v-model="reason" ref="reasonInput" rows="2" required :disabled="busy" maxlength="200" placeholder="填写 4 至 200 字核对依据或差异处理意见，勿录入个人资料"/>
@@ -213,7 +213,7 @@ onUnmounted(()=>{live=false})
     <label class="agreement"><input type="checkbox" v-model="confirmed"/>确认受影响原件已修复，已核对工位和当前恢复点。</label>
     <button type="submit" :disabled="locked||!!error||!confirmed||!valid" class="primary">解除本次异常拦截</button>
    </form>
-   <p v-if="report.review" class="note">重新核查会更新本页结果。需要留存本次记录时，请先下载签名报告。</p>
+   <p v-if="report.review" class="note">重新核查会更新本页结果。需要留存本次记录时，请**先下载签名报告**。</p>
    <details class="signature">
     <summary>核查编号与报告公钥指纹</summary>
     <code>{{report.run_id}}</code><code>{{state.fingerprint}}</code>

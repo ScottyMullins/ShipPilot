@@ -167,7 +167,7 @@ def switch_shop(env, version, enable, reason, actor="lab-operator"):
 
 def install(env):
     from lab import floor
-    from pilot import appeal_api, case_desk, endurance_api, handoff, management, rig_api, shift_api
+    from pilot import appeal_api, case_desk, endurance_api, handoff, line, management, rig_api, shift_api
 
     gate.install(env)
     env.pilot_switch_lock = threading.Lock()
@@ -182,6 +182,7 @@ def install(env):
     floor.install(env)
     case_desk.install(env)
     handoff.install(env)
+    line.install(env)
     management.install(env)
     if getattr(env, "persistent", False):
         from pilot.persist_edge import activate

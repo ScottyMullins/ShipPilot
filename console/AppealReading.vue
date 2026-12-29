@@ -141,7 +141,7 @@ onUnmounted(() => {
 <template>
   <article class="read">
     <h2>五秒读图</h2>
-    <p>让未看过此页的读者观察五秒。图片隐藏后，再请读者独立复述。切换到其他标签或取消练习时不计分。</p>
+    <p>让未看过此页的读者**观察五秒**。图片隐藏后，再请读者**独立复述**。切换到其他标签或取消练习时不计分。</p>
     <div class="stats" data-testid="appeal-scores">
       <div>已答卷<strong>{{ record.reading.answered }} / 10</strong></div>
       <div>答对<strong>{{ record.reading.correct }}</strong></div>
@@ -161,7 +161,7 @@ onUnmounted(() => {
       {{ trial === 'loading' ? '正在载入图片…' : feedback }}
     </p>
     <p role="alert" v-if="error" class="warning">{{ error }}</p>
-    <p>建议至少 9 人答对。编号只用于本版练习去重，练习结果不能作为现场验收签认。</p>
+    <p>建议**至少 9 人答对**。编号只用于本版练习去重，练习结果**不能作为现场验收签认**。</p>
     <Teleport to="body">
       <dialog ref="modal" aria-label="独立读图" class="appeal-veil" @cancel.prevent="cancel('已取消，本次不计分。')">
         <div v-if="trial === 'view'" class="slide">

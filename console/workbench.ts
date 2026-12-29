@@ -21,6 +21,17 @@ export function unsettled(lab:object){
 }
 export type Desk = keyof typeof desks
 type Route = {desk:Desk,panel:string,focusId?:string}
+export const MAP = 'map'
+// The whole business is one line: parcels leave, come back, and supervision keeps both running.
+// Every page is a stop with a fixed code. A person sees only the stops they may open.
+export type Tone = 'out'|'back'|'depot'|'base'
+export const network:{tone:Tone,stops:[Desk,string,string][]}[] = [
+  {tone:'out',stops:[['shipping','orders','A1'],['shipping','trial','A2'],['shipping','capture','A3'],['shipping','archive','A4'],['shipping','chain','A5']]},
+  {tone:'back',stops:[['service','intake','B1'],['returns','trial','B2'],['returns','capture','B3'],['returns','archive','B4'],['returns','chain','B5'],['returns','inspect','B6'],
+    ['risk','triage','B7'],['risk','assist','B8'],['risk','binding','B9'],['service','docket','B10'],['service','appeal','B11']]},
+  {tone:'depot',stops:[['manage','overview','C1'],['manage','stations','C2'],['manage','control','C3'],['manage','trial','C4'],['manage','stamp','C5'],['manage','access','C6'],
+    ['manage','audit','C7'],['manage','chain','C8'],['manage','samples','C9'],['manage','hosting','C10']]},
+]
 export const roles = Object.keys(desks) as Desk[]
 export const route = ref<Route>()
 export const trialEnabled=ref(false)
@@ -59,10 +70,19 @@ function target(d:Desk,p?:string,focusId?:string):Route{
 }
 export function restore(){
   const q=new URLSearchParams(location.search),d=q.get('desk') as Desk
+  if(q.get('desk')===MAP&&allowed().length){route.value={desk:allowed()[0],panel:MAP};return}
   const focus=!location.hash && typeof history.state?.focusId==='string'?history.state.focusId:undefined
   route.value=allowed().includes(d)?target(d,q.get('panel')||undefined,focus):undefined
 }
 restore()
+// The full map is the start page for anyone who works at more than one desk.
+export function openMap(){
+  if(!allowed().length)return
+  const uri=location.pathname+'?desk='+MAP
+  if(uri!==location.pathname+location.search)history.pushState(null,'',uri)
+  route.value={desk:route.value?.desk||allowed()[0],panel:MAP}
+  window.scrollTo(0,0)
+}
 export function go(d?:Desk,p?:string,focusId?:string){
   if(d&&!allowed().includes(d))return
   const next=d?target(d,p,focusId):undefined

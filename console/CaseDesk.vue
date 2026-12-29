@@ -2,7 +2,9 @@
 import {secure,can} from './identity'
 import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {request,type Lab} from './session'
-import {closed,explain,local,name,reviewState,type Detail,type Index} from './caseDesk'
+import {closed,due,explain,journey,local,name,reviewState,type Detail,type Index} from './caseDesk'
+import StepLine from './StepLine.vue'
+import Rich from './Rich.vue'
 import CaseIntake from './CaseIntake.vue'
 import CaseReview from './CaseReview.vue'
 import Appeal from './Appeal.vue'
@@ -64,6 +66,14 @@ async function refresh(id?:string,quiet=false){
   error.value=msg
  }finally{if(ticket===epoch)loading.value=false}
 }
+// Reached straight from the map, the support page opens on the open case with the nearest deadline.
+async function nearest(){
+ if(!risk.value||selected.value||props.panel!==alternate.value)return
+ try{
+  const fresh:Index=await request('/workbench/cases',auth.value)
+  if(!stopped&&!selected.value)selected.value=fresh.rows.find(r=>!closed(r.status))?.return_id||''
+ }catch(e){error.value=explain(e)}
+}
 function choose(id:string){
  if(busy.value)return
  selected.value=id;detail.value=undefined;changed.value=false;void refresh()
@@ -92,9 +102,11 @@ watch([selected,()=>props.panel],()=>{
 watch(()=>props.panel,()=>{
  epoch++;loading.value=false;writing.value=false;error.value='';changed.value=false
  if(active.value)void refresh()
+ else void nearest()
 })
 onMounted(()=>{
  void refresh()
+ void nearest()
  timer=window.setInterval(()=>{
   if(props.panel===queue.value&&!busy.value&&!document.hidden)void refresh(undefined,true)
  },7500)
@@ -109,7 +121,7 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
  <template v-else-if="panel===alternate">
   <div class="back">
    <b v-if="selected">当前案件　{{selected}}</b>
-   <span v-else>{{risk?'请先在风险复核中选案。':'未指定案件，可选择演示样例或本机案件。'}}</span>
+   <span v-else>{{risk?'还没有可以核对的案件。':'未指定案件，可选择演示样例或本机案件。'}}</span>
   </div>
   <div class="support" v-if="risk&&selected"><p><span v-if="!secure">图像与关系查询使用模拟主管权限。</span>请核对原图和依据，共享地址本身不能作为认定结论。</p><Assist :lab="lab" :focus-id="selected" :key="selected"/></div>
   <div class="support" v-else-if="!risk"><Appeal :focus-id="selected" :key="selected"/></div>
@@ -125,12 +137,11 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
    </select>
    <div class="list">
     <button v-for="r in rows" :key="r.return_id" :disabled="busy" :aria-pressed="selected===r.return_id" @click="choose(r.return_id)" data-testid="case-row">
-     <span><b>{{r.order_id}}</b><strong :class="{settled:closed(r.status)}">{{name(r.status)}}</strong></span>
-     <code>{{r.return_id}}</code>
-     <span>{{name(r.kind)}} · {{name(r.reason_code)}}</span>
-     <span v-if="risk">{{r.score===null?'暂无评估':r.score+' 分 · '+name(r.decision||'')}}</span>
-     <em v-if="!closed(r.status)">{{r.next_action}}</em>
-     <span>{{local(r.deadline_at)}} <b v-if="r.pending">待办 {{r.pending}}</b></span>
+     <span><b class="number">{{r.order_id}}</b><strong :class="{settled:closed(r.status)}">{{name(r.status)}}</strong></span>
+     <span><StepLine small :steps="journey(r.status,r.kind,!closed(r.status)&&due(r.deadline_at,index.as_of).late)"/><span v-if="!closed(r.status)" class="left" :class="{late:due(r.deadline_at,index.as_of).late}">{{due(r.deadline_at,index.as_of).text}}</span></span>
+     <span>{{name(r.reason_code)}} · {{name(r.kind)}} <b v-if="r.pending">待办 {{r.pending}}</b></span>
+     <span class="quiet-row"><code>{{r.return_id}}</code><em v-if="!closed(r.status)">{{r.next_action}}</em></span>
+     <i v-if="!closed(r.status)" class="fuse" aria-hidden="true" :class="{late:due(r.deadline_at,index.as_of).late}" :style="{width:due(r.deadline_at,index.as_of).share*100+'%'}"></i>
     </button>
    </div>
    <p v-if="!rows.length&&!loading">{{index.rows.length?'没有匹配的案件。':'尚无可见案件。'}}</p>
@@ -142,7 +153,7 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
   </div>
   <section v-else class="blank">
    <h2>{{loading?'正在核对案件…':rows.length?'请在列表中选择案件':index.rows.length?'未找到匹配项':'还没有售后申请'}}</h2>
-   <p v-if="!index.rows.length"><b>先在「售后受理」登记一笔申请。</b>退货退款会交给退货岗扫码收件，仅退款直接进入人工复核。</p>
+   <p v-if="!index.rows.length"><Rich text="**先在「售后受理」登记一笔申请。**退货退款会交给**退货岗**扫码收件，仅退款直接进入**人工复核**。"/></p>
    <button v-if="index.rows.length&&(search||filter!=='all')" @click="clearFilters">清除筛选</button>
   </section>
  </div>
@@ -161,15 +172,17 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
 .finder input,.finder select{display:block;width:100%;margin-top:12px;font-size:14px}
 .finder .line button{padding:6px 12px}
 .list{margin:12px -6px 0;max-height:55vh;overflow:auto}
-.list button{display:grid;width:100%;gap:2px;padding:14px 12px;border:0;border-radius:0;border-bottom:1px solid var(--edge);border-left:3px solid transparent;text-align:left;line-height:1.6}
+.list button{position:relative;display:grid;width:100%;gap:5px;padding:14px 12px;border:0;border-radius:0;border-bottom:1px solid var(--edge);border-left:3px solid transparent;text-align:left;line-height:1.6}
 .list button[aria-pressed=true]{border-left-color:var(--teal);background:var(--teal-bg)}
-.list span{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;color:var(--sub);font-size:13px}
-.list b{color:var(--ink)}
-.list span:first-child{font-size:14px}
+.list button>span{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;color:var(--sub);font-size:13px}
+.list b{color:var(--ink)}.list .number{font:600 16px/1.3 var(--num)}
+.list .left{font:600 14px/1 var(--num);color:var(--ink)}.list .left.late{color:var(--late-ink)}
+.list .quiet-row{justify-content:flex-start;gap:0 10px}
+.fuse{position:absolute;left:0;bottom:-1px;height:2px;background:var(--off)}.fuse.late{background:var(--late)}
 .list strong{font-size:13px;color:var(--wait)}
 .list strong.settled{color:var(--calm)}
 .list em{font-style:normal;color:var(--calm);font-size:13px}
-.list code{font-size:13px}
+.list code{font:500 13px/1.5 var(--num);color:var(--sub)}
 .list button:focus-visible{outline-offset:-3px}
 .sync{font-size:12px}
 .blank{padding:var(--pad)}

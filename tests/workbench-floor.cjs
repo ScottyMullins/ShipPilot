@@ -3,6 +3,7 @@ const press=(p,k)=>id(p,k).click()
 async function capture(page,back=false,check=()=>{},shot=async()=>{}){
  const key=back?'return':'ship'
  await page.locator('[data-desk="'+(back?'returns':'shipping')+'"]').click()
+ await page.locator('[data-panel="capture"]').click()
  await id(page,'state').filter({hasText:/待领班次许可|可以扫码/}).waitFor()
  if(await id(page,'issue').isVisible())await press(page,'issue')
  if(!back)await press(page,'seed')

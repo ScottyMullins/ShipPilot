@@ -13,6 +13,7 @@ using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 
 static class Package {
     const string Settings = @"HKEY_CURRENT_USER\Software\ShipPilot";
@@ -24,14 +25,18 @@ static class Package {
     static string TextFor(string english,string chinese) { return Chinese ? chinese : english; }
     static string root;
     static string code = "START";
+#if SETUP
     static Label headline = null;
-    static ProgressBar meter = null;
+    static Track track = null;
+#endif
     static void Note(string id,string message,int percent) {
         code = id;
+#if SETUP
         if(headline!=null) headline.Invoke((Action)delegate{
             headline.Text=message;
-            meter.Value=percent;
+            track.Percent=percent;
         });
+#endif
     }
     static void Check(bool ok,string why) {
         if(!ok) throw new InvalidDataException(why);
@@ -237,63 +242,204 @@ static class Package {
         }
     }
 #if SETUP
+    // The same colours as the program and the workbench: ink, the green line, amber for "mind this".
+    static readonly Color Ink=Color.FromArgb(23,38,60), Quiet=Color.FromArgb(84,99,122), Paper=Color.FromArgb(251,252,253),
+        Green=Color.FromArgb(15,122,108), Deep=Color.FromArgb(10,95,84), Mint=Color.FromArgb(231,243,240),
+        Pale=Color.FromArgb(195,204,216), Amber=Color.FromArgb(224,138,30), Red=Color.FromArgb(172,53,42);
+
+    static GraphicsPath Round(RectangleF box,float radius) {
+        float d=Math.Max(1,Math.Min(radius*2,Math.Min(box.Width,box.Height)));
+        var path=new GraphicsPath();
+        path.AddArc(box.Left,box.Top,d,d,180,90);
+        path.AddArc(box.Right-d,box.Top,d,d,270,90);
+        path.AddArc(box.Right-d,box.Bottom-d,d,d,0,90);
+        path.AddArc(box.Left,box.Bottom-d,d,d,90,90);
+        path.CloseFigure();
+        return path;
+    }
+    sealed class Pill : Button {
+        readonly bool main;
+        bool over;
+        public bool Chosen;
+        public Pill(bool main) {
+            this.main=main;
+            SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
+            FlatStyle=FlatStyle.Flat;
+            Cursor=Cursors.Hand;
+        }
+        protected override void OnMouseEnter(EventArgs e) { over=true;Invalidate();base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { over=false;Invalidate();base.OnMouseLeave(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate();base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate();base.OnLostFocus(e); }
+        protected override void OnPaint(PaintEventArgs e) {
+            var g=e.Graphics;
+            float unit=g.DpiX/96f;
+            g.Clear(Parent.BackColor);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            var box=new RectangleF(2*unit,2*unit,Width-4*unit-1,Height-4*unit-1);
+            Color fill=!Enabled?Color.FromArgb(230,235,241):main?(over?Deep:Green):Chosen||over?Mint:Color.White;
+            using(var path=Round(box,Height)) using(var brush=new SolidBrush(fill)) {
+                g.FillPath(brush,path);
+                if(!main&&Enabled) using(var pen=new Pen(Chosen||over?Green:Pale,(Chosen?2:1)*unit)) g.DrawPath(pen,path);
+                if(Focused&&Enabled) using(var ring=new Pen(Amber,2*unit)) g.DrawPath(ring,path);
+            }
+            TextRenderer.DrawText(g,Text,Font,ClientRectangle,!Enabled?Quiet:main?Color.White:Ink,
+                TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+        }
+    }
+    // The steps of an installation as stops on a line. The line fills up as the work goes on.
+    sealed class Track : Control {
+        static readonly int[] Marks={6,12,18,72,84,100};
+        int percent;
+        bool failed;
+        public string[] Names=new string[0];
+        public int Percent { get { return percent; } set { percent=value;Invalidate(); } }
+        public bool Failed { set { failed=value;Invalidate(); } }
+        public Track() {
+            SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+            SetStyle(ControlStyles.Selectable,false);
+        }
+        protected override void OnPaint(PaintEventArgs e) {
+            var g=e.Graphics;
+            float unit=g.DpiX/96f,y=22*unit,side=46*unit;
+            g.Clear(Parent.BackColor);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            int n=Names.Length;
+            float gap=(Width-side*2)/(n-1);
+            int now=Marks.Count(m=>m<=percent)-1;
+            using(var rest=new Pen(Pale,7*unit)) using(var done=new Pen(Green,7*unit)) {
+                g.DrawLine(rest,side,y,side+gap*(n-1),y);
+                if(now>=0) {
+                    float part=now+1<Marks.Length?(percent-Marks[now])/(float)(Marks[now+1]-Marks[now]):0;
+                    g.DrawLine(done,side,y,Math.Min(side+gap*(n-1),side+gap*(now+part)),y);
+                }
+            }
+            for(int i=0;i<n;i++) {
+                float x=side+gap*i;
+                bool past=i<now||percent>=100,here=i==now&&!past,bad=here&&failed;
+                float r=(here?11:past?11:9)*unit;
+                if(here) using(var halo=new SolidBrush(bad?Color.FromArgb(253,240,237):Color.FromArgb(207,230,225))) g.FillEllipse(halo,x-17*unit,y-17*unit,34*unit,34*unit);
+                using(var fill=new SolidBrush(past?Green:bad?Red:Color.White)) g.FillEllipse(fill,x-r,y-r,r*2,r*2);
+                if(past) using(var tick=new Pen(Color.White,2.2f*unit)) {
+                    tick.StartCap=tick.EndCap=LineCap.Round;
+                    g.DrawLines(tick,new[]{new PointF(x-4.5f*unit,y+.5f*unit),new PointF(x-1.2f*unit,y+3.8f*unit),new PointF(x+4.8f*unit,y-3.6f*unit)});
+                } else if(!bad) using(var ring=new Pen(here?Green:Pale,(here?5:4)*unit)) {
+                    float q=r-ring.Width/2;
+                    g.DrawEllipse(ring,x-q,y-q,q*2,q*2);
+                }
+                var area=new Rectangle((int)(x-gap/2),(int)(y+22*unit),(int)gap,(int)(24*unit));
+                using(var font=new Font(Font,here?FontStyle.Bold:FontStyle.Regular))
+                    TextRenderer.DrawText(g,Names[i],font,area,here||past?Ink:Quiet,TextFormatFlags.HorizontalCenter|TextFormatFlags.Top|TextFormatFlags.NoPadding);
+            }
+        }
+    }
+    sealed class Mark : Control {
+        public Mark() { SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true); }
+        protected override void OnPaint(PaintEventArgs e) {
+            var g=e.Graphics;
+            float u=Width/26f;
+            g.Clear(Parent.BackColor);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            using(var line=new Pen(Green,4.4f*u)) using(var path=new GraphicsPath()) {
+                line.StartCap=line.EndCap=LineCap.Round;
+                path.AddLine(4*u,7*u,17*u,7*u);
+                path.AddArc(11.2f*u,7*u,11.6f*u,11.6f*u,-90,180);
+                path.AddLine(17*u,18.6f*u,11*u,18.6f*u);
+                g.DrawPath(line,path);
+            }
+            using(var ring=new Pen(Color.FromArgb(44,74,134),3.4f*u)) {
+                g.FillEllipse(Brushes.White,2.8f*u,15*u,7.2f*u,7.2f*u);
+                g.DrawEllipse(ring,2.8f*u,15*u,7.2f*u,7.2f*u);
+            }
+        }
+    }
     static int Interactive() {
         Application.EnableVisualStyles();
         int rc=1;
         using(var window=new Form()) {
             window.Font=new Font("Microsoft YaHei UI",10);
+            window.AutoScaleDimensions=new SizeF(96,96);
             window.AutoScaleMode=AutoScaleMode.Dpi;
-            window.ClientSize=new Size(610,350);
+            window.ClientSize=new Size(720,440);
             window.FormBorderStyle=FormBorderStyle.FixedDialog;
-            window.BackColor=Color.White;
+            window.BackColor=Paper;
+            window.ForeColor=Ink;
             window.MaximizeBox=false;
             window.StartPosition=FormStartPosition.CenterScreen;
-            var title=new Label{Left=30,Top=24,Width=380,Height=42,Font=new Font(window.Font.FontFamily,18,FontStyle.Bold),ForeColor=Color.FromArgb(16,57,75)};
-            var language=new ComboBox{Left=441,Top=28,Width=134,DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName="Language / 语言"};
-            language.Items.AddRange(new object[]{"English","中文"});
-            language.SelectedIndex=Chinese?1:0;
-            var info=new Label{Left=34,Top=78,Width=541,Height=108,AutoEllipsis=true};
-            headline=new Label{Left=34,Top=192,Width=541,Height=56};
-            meter=new ProgressBar{Left=34,Top=255,Width=541,Height=7};
-            var openFolder=new Button{Left=34,Top=282,Width=174,Height=40,Visible=false,FlatStyle=FlatStyle.Flat,ForeColor=Color.FromArgb(16,57,75)};
+            window.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            var family=window.Font.FontFamily;
+            var mark=new Mark{Left=38,Top=28,Width=30,Height=30};
+            var name=new Label{Left=78,Top=30,Width=300,Height=28,Font=new Font(family,12,FontStyle.Bold)};
+            var english=new Pill(false){Left=524,Top=26,Width=84,Height=34,Text="English"};
+            var chinese=new Pill(false){Left=612,Top=26,Width=70,Height=34,Text="中文"};
+            var title=new Label{Left=36,Top=86,Width=646,Height=46,Font=new Font(family,21,FontStyle.Bold)};
+            var first=new Label{Left=38,Top=136,Width=644,Height=25,Font=new Font(family,10.5f,FontStyle.Bold)};
+            var info=new Label{Left=38,Top=161,Width=644,Height=46,ForeColor=Quiet};
+            track=new Track{Left=16,Top=218,Width=688,Height=72};
+            headline=new Label{Left=38,Top=302,Width=644,Height=50,ForeColor=Quiet,AutoEllipsis=true};
+            var go=new Pill(true){Left=36,Top=366,Width=196,Height=46,Font=new Font(family,11,FontStyle.Bold)};
+            var openFolder=new Pill(false){Left=242,Top=366,Width=176,Height=46,Font=new Font(family,11),Visible=false};
             openFolder.Click+=(sender,e)=>Process.Start(new ProcessStartInfo(root){UseShellExecute=true});
-            var go=new Button{Left=370,Top=282,Width=205,Height=40,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(0,112,104),ForeColor=Color.White};
-            window.Controls.AddRange(new Control[]{title,language,info,headline,meter,go,openFolder});
+            window.Controls.AddRange(new Control[]{go,openFolder,english,chinese,mark,name,title,first,info,track,headline});
+            window.AcceptButton=go;
             bool busy=false;
             bool updating=File.Exists(Path.Combine(root,"channel.json"));
             Action paint=delegate{
-                window.Text=TextFor("ShipPilot  /  Install and update","发货留证   /   安装与升级");
-                title.Text=TextFor("ShipPilot","发货留证与退货风控");
-                info.Text=TextFor("Cloud and local workspaces    /    Current Windows user\r\nClose all workstations and the central service before continuing. Updates preserve business data.\r\n",
-                    "WH1    /    云端入口与本机工作台    ·    仅当前用户\r\n请先正常关闭工作台、工位与中央服务。版本切换保留业务数据。\r\n")+root;
+                window.Text=TextFor("ShipPilot setup","发货留证 安装程序");
+                name.Text=TextFor("ShipPilot","发货留证");
+                english.Chosen=!Chinese;chinese.Chosen=Chinese;
+                english.Invalidate();chinese.Invalidate();
+                track.Names=Chinese?new[]{"检查电脑","核验签名","解压","逐项核对","试启动"}:new[]{"Check PC","Signature","Unpack","Verify","Test start"};
+                track.Invalidate();
                 openFolder.Text=TextFor("Open folder","打开程序目录");
                 if(rc==0) {
-                    go.Text=TextFor("Open setup wizard","打开部署向导");
-                    headline.Text=TextFor("Installed. Open ShipPilot.exe from the program folder next time.","安装成功。下次请从程序目录打开 ShipPilot.exe，可将它固定到开始菜单。");
+                    title.Text=TextFor("ShipPilot is ready","装好了");
+                    first.Text=TextFor("Next, choose what this PC will be used for.","下一步：选好这台电脑的用途。");
+                    info.Text=TextFor("Next time, open ShipPilot.exe in the program folder. You can pin it to the Start menu.","下次打开程序目录里的 ShipPilot.exe 就行，也可以把它固定到开始菜单。");
+                    headline.Text=root;
+                    go.Text=TextFor("Open ShipPilot","打开发货留证");
                 } else if(rc==1) {
+                    title.Text=updating?TextFor("Update ShipPilot","更新发货留证"):TextFor("Install ShipPilot","安装发货留证");
+                    first.Text=TextFor("Close the workbench, stations and central service first.","请先关闭工作台、工位和中央服务。");
+                    info.Text=TextFor("Business data is kept apart and is not touched. Everything needed is included, so no Python or Node.js is required.","业务数据单独存放，不会被改动。需要的东西都在里面，不用另装 Python 或 Node.js。");
+                    headline.Text=TextFor("Installs to ","安装到 ")+root;
                     go.Text=updating?TextFor("Verify and update","核验并更新"):TextFor("Install","开始安装");
-                    headline.Text=TextFor("No separate Python or Node.js installation is needed.","内含运行环境，无需另装 Python 或 Node.js。");
                 }
             };
             paint();
-            language.SelectedIndexChanged+=(sender,e)=>{
-                Chinese=language.SelectedIndex==1;
+            Action<bool> speak=delegate(bool zh){
+                if(Chinese==zh) return;
+                Chinese=zh;
                 paint();
                 try { Microsoft.Win32.Registry.SetValue(Settings,"Language",Chinese?"zh-CN":"en"); }
                 catch(Exception){headline.Text=TextFor("Language changed for this window only.","语言仅在本窗口生效。");}
             };
+            english.Click+=(sender,e)=>speak(false);
+            chinese.Click+=(sender,e)=>speak(true);
             window.FormClosing+=(sender,e)=>{e.Cancel=busy;};
             var task=new BackgroundWorker();
             task.DoWork+=(sender,e)=>{e.Result=Install();};
             task.RunWorkerCompleted+=(sender,e)=>{
                 busy=false;go.Enabled=true;
-                if(e.Error!=null) {rc=2;headline.Text=Error(e.Error);go.Text=TextFor("Close","关闭");return;}
-                rc=0;openFolder.Visible=true;language.Enabled=true;paint();
+                if(e.Error!=null) {
+                    rc=2;track.Failed=true;
+                    title.Text=TextFor("It was not installed","没有装上");
+                    first.Text=TextFor("Your data and the earlier version are unchanged.","你的数据和原来的版本都没有变化。");
+                    info.Text="";
+                    headline.ForeColor=Red;headline.Text=Error(e.Error);
+                    go.Text=TextFor("Close","关闭");
+                    return;
+                }
+                rc=0;openFolder.Visible=true;english.Enabled=chinese.Enabled=true;paint();
             };
             go.Click+=(sender,e)=>{
                 if(rc==0) { Process.Start(Path.Combine(root,"ShipPilot.exe"));window.Close(); }
                 else if(rc==2) window.Close();
-                else {busy=true;go.Enabled=false;language.Enabled=false;go.Text=TextFor("Working…","处理中…");task.RunWorkerAsync();}
+                else {
+                    busy=true;go.Enabled=english.Enabled=chinese.Enabled=false;
+                    title.Text=updating?TextFor("Updating…","正在更新…"):TextFor("Installing…","正在安装…");
+                    go.Text=TextFor("Working…","处理中…");task.RunWorkerAsync();
+                }
             };
             Application.Run(window);
         }

@@ -205,7 +205,7 @@ function submit() {
     <template v-if="board && current">
       <div class="fl-row fl-time" data-testid="fleet-source">
         <span>{{ board.warehouse }} · {{ board.version }}　{{ localTime(board.at) }} 更新 · 每 4 秒刷新</span>
-        <span>模拟调度，未现场签认。调度不会创建业务单、实际录制或签收。</span>
+        <span>模拟调度，未现场签认。调度**不会创建业务单、实际录制或签收**。</span>
       </div>
       <p v-if="!board.writable" data-testid="fleet-protected" class="warning">当前只读，请联系管理员核对保护状态。</p>
       <dl class="fl-snapshot" data-testid="fleet-summary">
@@ -219,13 +219,13 @@ function submit() {
           <strong>原片服务 ST-03 · {{ serviceStates[feed.state] }}</strong>
           <span>最后报告 {{ feed.at ? localTime(feed.at) : '无可用记录' }}</span>
         </div>
-        <p v-if="feed.state==='UNAVAILABLE'" class="fl-warn">无法确认设备来源和作业状态，请检查本机原片服务。</p>
+        <p v-if="feed.state==='UNAVAILABLE'" class="fl-warn">无法确认设备来源和作业状态，请**检查本机原片服务**。</p>
         <p v-else>
           上次报告为扫码称重{{ feed.serial_simulated ? '模拟' : '真机' }} · 双路相机{{ feed.camera_simulated ? '模拟' : '真机' }}
           · {{ feed.busy ? '作业中' : '未作业' }} · {{ feed.hold ? '中断待核对' : '无待核对中断' }}
           · 连接代次 {{ feed.epoch }} · 可用 {{ feed.free_mb }} MB
         </p>
-        <p v-if="['STALE','OFFLINE','STOPPED'].includes(feed.state)" class="fl-warn">当前不能确认设备可用，请到原片服务窗口核对。</p>
+        <p v-if="['STALE','OFFLINE','STOPPED'].includes(feed.state)" class="fl-warn">当前不能确认设备可用，请**到原片服务窗口核对**。</p>
       </div>
       <div class="fl-grid" data-testid="fleet-sites">
         <button v-for="s in stations" :key="s.station" :data-testid="'fleet-site-'+s.station" class="fl-tile"
@@ -261,7 +261,7 @@ function submit() {
             <button :disabled="locked || !!review || scenario===current.scenario" data-testid="fleet-apply"
               @click="run('scenario',{station:selected,scenario})">应用模拟</button>
           </div>
-          <p>停机类故障会中断本台演练。恢复信号后仍需复核告警。</p>
+          <p>停机类故障会中断本台演练。恢复信号后**仍需复核告警**。</p>
         </div>
       </div>
       <div class="fl-tabs" aria-label="值班内容">
@@ -300,7 +300,7 @@ function submit() {
           <div>
             <strong>{{ j.parcel }}</strong> · {{ j.station }} · {{ kinds[j.kind] }}
             <p :class="{'fl-warn':j.stage==='HOLD'}">{{ stages[j.stage] }}　{{ j.actor }}　{{ localTime(j.at) }}</p>
-            <p v-if="j.stage==='HOLD'" class="fl-warn">请先核对实物和中断记录，恢复后再开录或转派。</p>
+            <p v-if="j.stage==='HOLD'" class="fl-warn">请**先核对实物和中断记录**，恢复后再开录或转派。</p>
           </div>
           <div class="fl-buttons">
             <template v-if="j.stage==='ASSIGNED'">

@@ -264,11 +264,11 @@ onUnmounted(()=>{
  <div v-if="syncErr" role="alert" class="warning spread">{{syncErr}}<button :disabled="busy" @click="refresh">刷新工位</button></div>
  <p v-if="awaitingSeal" data-testid="floor-confirming" class="warning" role="status">正在查回 {{awaitingSeal.ticket}} 的封存状态。请保留实物，不要重复封存或开录下一件。</p>
  <p v-else-if="err" class="warning" role="alert">{{err}}</p>
- <p v-if="back&&device?.supervisor_ready===false" class="warning" role="status">暂时没有可接收异常待办的主管。请联系管理员确认主管账号已启用并完成首次改密。已封存的退件请保留在本机，待主管就绪后再上传。</p>
- <p v-if="device?.busy" class="warning">工位正在使用。请原操作员完成作业，或联系主管登记异常交接。</p>
+ <p v-if="back&&device?.supervisor_ready===false" class="warning" role="status">暂时**没有可接收异常待办的主管**。请联系管理员确认主管账号已启用并完成首次改密。已封存的退件请**保留在本机**，待主管就绪后再上传。</p>
+ <p v-if="device?.busy" class="warning">工位正在使用。请**原操作员完成作业**，或联系主管登记**异常交接**。</p>
  <p v-if="faults.length" class="warning">请保留实物，{{faults.map(meaning).join('、')}}。备用台 {{device?.diagnostics.fallback}}。</p>
  <p v-if="device&&!device.admission.allowed" class="warning">{{stopText}}。{{active?'请完成在途包裹。':'请联系主管核实后再开录。'}}</p>
- <p v-if="device?.offline" class="warning">离线期间按本班许可录制，归属与签收需联网复查。</p>
+ <p v-if="device?.offline" class="warning">离线期间按本班许可录制，归属与签收**需联网复查**。</p>
  <p v-if="caseHint" class="note-box">交接目标 {{caseHint.order_id}} · 退件号尾号 {{caseHint.tails.join(' / ')||'未知'}}。请扫描实物单号，核对关联候选。</p>
  <p v-else-if="hintError" class="warning">{{hintError}}</p>
  <div v-if="lastTicket||advice&&(!active||!advice.includes('等待主路首帧'))" class="notice spread" role="status">
@@ -290,12 +290,12 @@ onUnmounted(()=>{
       </span>
      </label>
      <label v-if="back&&!lane?.controlled"><input type="checkbox" v-model="unreadable" :disabled="busy">面单破损，无号收件，交风控认领</label>
-     <p v-if="scan.trim()&&!scanValid" class="warning" role="alert">条码包含无效字符。请切换至英文输入法并重扫。</p>
+     <p v-if="scan.trim()&&!scanValid" class="warning" role="alert">条码包含无效字符。请**切换至英文输入法并重扫**。</p>
      <button data-testid="floor-start" :disabled="busy||!ready||!ticket.trim()||!scanValid" class="solid start">{{unreadable?'无号件开录':'扫码开录'}}</button>
     </form>
-    <p v-if="lane?.controlled">仅接收本班白名单内能唯一匹配的面单。无号或错绑包裹请保留实物并通知主管。</p>
+    <p v-if="lane?.controlled">仅接收本班白名单内能**唯一匹配**的面单。无号或错绑包裹请**保留实物并通知主管**。</p>
     <p v-else-if="!valid">请先领取本班许可。{{back?'新退件先由售后受理，已到货的无号件可以登记保管。':'首次演练请载入模拟订单，再扫对应面单。'}}</p>
-    <p v-else>扫码枪模拟支持 F9、条码、回车。看到收码提示后，请等待主路出现画面再操作。</p>
+    <p v-else>扫码枪模拟支持 F9、条码、回车。看到收码提示后，请**等待主路出现画面再操作**。</p>
    </section>
    <section v-else class="flow">
     <div class="spread"><h2>尾号 {{device.tail||'不可读'}} · {{device.active_ticket}}</h2>
@@ -305,7 +305,7 @@ onUnmounted(()=>{
      关联候选　{{single.order_id}} / {{single.package_id}}<p v-if="single.return_id">{{single.return_id}}</p>
      <p v-if="caseHint&&single.return_id!==caseHint.return_id" class="warning">与选择的退件不一致，请立即核对面单和实物。</p>
     </div>
-    <p v-else-if="rec" class="warning">未找到唯一候选，材料需交风控认领。请保留交接号和实物。</p>
+    <p v-else-if="rec" class="warning">未找到唯一候选，材料**需交风控认领**。请**保留交接号和实物**。</p>
     <div class="scales">
      <div><span>{{lock?'锁定毛重':'秤当前示值'}}</span><strong data-testid="floor-gross">{{grams(active.locked_g??active.reading_g)}}</strong></div>
      <div><span>商品净重</span><strong data-testid="floor-net">{{entered&&active.net_g==null?'未知':grams(active.net_g)}}</strong></div>
@@ -315,7 +315,7 @@ onUnmounted(()=>{
     <template v-if="rec">
      <form v-if="back&&!device.outside" class="flow" @submit.prevent="run(()=>control('outside',{slot:slot.trim(),hand_off_id:batch.trim()}))">
       <h3>拆前外箱留证</h3>
-      <p>箱体保持未拆状态，向镜头展示面单、封签及四周。</p>
+      <p>箱体保持**未拆状态**，向镜头展示**面单、封签及四周**。</p>
       <div class="pair">
        <label class="field">保管库位<input v-model="slot" :disabled="busy" required></label>
        <label class="field">交接批次<input v-model="batch" :disabled="busy" required></label>
@@ -340,7 +340,7 @@ onUnmounted(()=>{
        <template v-else>
         <p v-if="sum>active.locked_g!" class="warning">分项合计大于毛重，请核实后重称。</p>
         <label v-if="empty"><input type="checkbox" v-model="emptyOK">净重为零，已核对实物为空箱</label>
-        <p v-if="unknown" class="warning">有分项未知，无法计算商品净重。确认未放时请填 0。</p>
+        <p v-if="unknown" class="warning">有分项未知，无法计算商品净重。确认**未放时请填 0**。</p>
         <button data-testid="floor-tare" class="solid" :disabled="busy||invalid||sum>active.locked_g!||empty&&!emptyOK" @click="run(tare)">确认分项与净重</button>
        </template>
       </template>

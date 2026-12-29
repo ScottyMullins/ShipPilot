@@ -62,7 +62,7 @@ onMounted(()=>run(load))
 </section>
 <section class="desk">
 <div class="line"><h2>证据归属</h2><label><input type="checkbox" v-model="unbound" :disabled="busy" @change="run(load)">仅待认领</label></div>
-<p v-if="!rows.length">当前没有符合条件的材料。无号件在收货台完成上传后可见。</p>
+<p v-if="!rows.length">当前没有符合条件的材料。无号件在**收货台完成上传后可见**。</p>
 <div v-for="r in rows" :key="r.evidence_id" class="row">
 <div class="line"><b>{{r.local_ticket_id}} · {{r.station_id}}</b><button :disabled="busy" @click="run(()=>select(r))">核对归属</button></div>
 <p>{{r.scan_tail?'尾号 '+r.scan_tail:'面单不可读'}} · {{r.recorded_at}} · {{r.binding==='BOUND'?'已绑定':'待确认'}} · 版本 {{r.version}}</p>
@@ -78,7 +78,7 @@ onMounted(()=>run(load))
 </template></div>
 </section>
 <section class="desk"><h2>待审批 · {{tasks.length}}</h2>
-<p>审批后，受影响的交接和评估会失效，旧授权将撤销，已外发的副本进入更正待办。</p>
+<p>审批后，受影响的交接和评估会失效，**旧授权将撤销**，已外发的副本进入**更正待办**。</p>
 <label v-if="tasks.length">审批理由<input v-model="decision"></label>
 <div v-for="t in tasks" class="row" :key="t.binding_request_id">
 <b>{{changes.find(c=>c.id===t.binding_request_id)?.old.package_id||'未分配'}} → {{t.proposed.to_order_id}} / {{t.proposed.to_package_id}}</b>

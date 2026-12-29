@@ -31,7 +31,7 @@ def main():
     import xml.etree.ElementTree as ET
 
     cases = list(ET.parse(out / "desktop.xml").iter("testcase"))
-    require(len(cases) == 4 and all(not list(x) for x in cases), "Desktop checks missing or skipped")
+    require(len(cases) == 8 and all(not list(x) for x in cases), "Desktop checks missing or skipped")
     result = dict(desktop=len(cases), browser=len(checks), simulated=True)
     (out / "result.json").write_text(json.dumps(result) + "\n", encoding="utf8")
     print(json.dumps(result), flush=True)

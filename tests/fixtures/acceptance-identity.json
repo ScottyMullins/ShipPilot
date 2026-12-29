@@ -24,7 +24,7 @@
   "test_invalid_account_inputs_are_atomic[override20-FIELDS]",
   "test_temp_credentials_and_role_access",
   "test_account_disabled_revoked_and_reset",
-  "test_lockout_keeps_sessions_and_admin_unlock",
+  "test_lockout_revokes_sessions_and_admin_unlock",
   "test_automatic_unlock_and_failed_password_change",
   "test_absolute_and_idle_timeouts",
   "test_account_expiry_caps_session_and_denies_login",

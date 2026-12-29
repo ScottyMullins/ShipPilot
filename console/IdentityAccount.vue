@@ -60,7 +60,7 @@ function submit(){
  <div>
    <h2>{{person?.display||ui('新建账号')}}</h2>
    <p v-if="person" data-testid="person-summary"><code>{{person.username}}</code> · {{state(person)}} · 有效会话 {{person.active_sessions}} 个</p>
-   <p v-else>按实际职责分配岗位。新账号首次登录时需修改临时密码。</p>
+   <p v-else>按实际职责分配岗位。新账号首次登录时需**修改临时密码**。</p>
  </div>
  <span v-if="own" class="iam-tag">当前账号</span>
 </div>
@@ -72,7 +72,7 @@ function submit(){
 <template v-if="own">
  <p>所属岗位　{{catalog.items.filter(job=>roles.includes(job.id)).map(job=>job.builtin?ui(job.display):job.display).join(language==='en'?', ':'、')}}</p>
  <p>当前权限　{{person?.permissions.map(p=>ui(catalog.permissions[p]||p)).join(language==='en'?', ':'、')}}</p>
- <p class="notice" data-testid="iam-self">请在个人账户修改自己的密码。其他账号变更需由另一位管理员操作。</p>
+ <p class="notice" data-testid="iam-self">请在个人账户修改自己的密码。其他账号变更需由**另一位管理员操作**。</p>
 </template>
 <template v-else>
  <div v-if="person" class="iam-buttons iam-modes">
@@ -82,7 +82,7 @@ function submit(){
    <div v-if="mode==='update'" class="iam-fields">
      <label v-if="!person">登录账号
        <input v-model="username" data-testid="person-id" required pattern="[a-z][a-z0-9._\-]{2,39}" maxlength="40" autocomplete="off" placeholder="如 lin_03" autocapitalize="none" :spellcheck="false">
-       <span>3 至 40 位，小写字母开头，可含数字、点、下划线和连字符。</span>
+       <span>**3 至 40 位**，**小写字母开头**，可含数字、点、下划线和连字符。</span>
      </label>
      <label>显示名称
        <input v-model="display" data-testid="person-display" required maxlength="64" autocomplete="off" placeholder="如 林师傅">
@@ -94,8 +94,8 @@ function submit(){
      <label v-if="person" class="iam-toggle"><input v-model="enabled" data-testid="person-enabled" type="checkbox">启用此账号</label>
    </div>
    <p v-if="mode==='revoke'" class="warning">结束 {{username}} 的全部有效会话。若要阻止该账号再次登录，请在账号授权中取消启用。</p>
-   <p v-if="mode==='unlock'" class="warning">确认已核实使用人身份。解除锁定后将清除本轮登录失败记录。</p>
-   <p v-if="mode==='reset'" class="warning">重置后原密码和现有会话将失效。请通过安全渠道单独交付临时密码，使用人登录后须立即改密。</p>
+   <p v-if="mode==='unlock'" class="warning">确认**已核实使用人身份**。解除锁定后将清除本轮登录失败记录。</p>
+   <p v-if="mode==='reset'" class="warning">重置后**原密码和现有会话将失效**。请通过安全渠道单独交付临时密码，使用人登录后**须立即改密**。</p>
    <div v-if="needsPassword" class="iam-fields">
      <label>临时密码
        <input v-model="password" data-testid="person-temp" type="password" required maxlength="128" autocomplete="new-password" placeholder="至少 12 个字符">
@@ -117,7 +117,7 @@ function submit(){
        <p>{{admin?'账号管理员不能兼任业务岗位。':'管理员须单独任职。切换前，请先取消已选岗位。'}}</p>
      </div>
    </template>
-   <p v-if="disabling" class="warning">停用后会立即结束该账号的会话，并阻止再次登录。</p>
+   <p v-if="disabling" class="warning">停用后会**立即结束该账号的会话**，并阻止再次登录。</p>
    <p v-else-if="person&&mode==='update'">保存变更后，该账号须重新登录。</p>
    <label>操作原因
      <input v-model="reason" required data-testid="person-reason" maxlength="200" autocomplete="off" placeholder="将写入安全记录，请勿填写密码">

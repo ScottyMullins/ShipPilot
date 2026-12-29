@@ -19,7 +19,7 @@ const yes = (v?: boolean) => v == null ? '未核对' : v ? '通过' : '异常'
         <div><dt>首次清空</dt><dd>{{ duration(metrics.first_empty_s) }}</dd></div>
         <div><dt>结束时待传</dt><dd>{{ metrics.pending_bytes?.toLocaleString() ?? '—' }} 字节</dd></div>
       </dl>
-      <p>该组为独立补传模拟，本机实际待核验量见页首。</p>
+      <p>该组为**独立补传模拟**，本机实际待核验量见页首。</p>
     </template>
     <template v-else>
       <dl>
@@ -48,7 +48,7 @@ const yes = (v?: boolean) => v == null ? '未核对' : v ? '通过' : '异常'
 <style scoped>
 .proof{margin:16px 0;padding-top:14px;border-top:1px solid var(--edge);font-size:14px;overflow-wrap:anywhere}
 h3,strong{color:var(--teal)}
-.fail{color:#9f3917}
+.fail{color:var(--wait)}
 dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 dt{color:var(--sub);font-size:13px}
 dd{font-weight:600;margin:2px 0 0}

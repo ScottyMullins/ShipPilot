@@ -41,9 +41,9 @@ const duration=(seconds:number|null)=>seconds==null?'未清空':Math.floor(secon
 <style scoped>
 .outage{min-width:0;overflow-wrap:anywhere}
 .numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin:14px 0}
-.numbers div{background:#f2f7f6;padding:12px;border-radius:8px;color:#455d68;font-size:14px}
-b{display:block;color:#173e44;font-size:19px;font-variant-numeric:tabular-nums;margin:3px 0}
+.numbers div{background:var(--calm-bg);padding:12px;border-radius:8px;color:var(--sub);font-size:14px}
+b{display:block;color:var(--ink);font-size:19px;font-variant-numeric:tabular-nums;margin:3px 0}
 h3{margin:18px 0 6px}p{margin:7px 0}
 summary{cursor:pointer;color:var(--teal)}
-.warn{color:#9e3f16}
+.warn{color:var(--wait)}
 </style>

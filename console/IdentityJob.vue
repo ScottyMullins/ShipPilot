@@ -29,7 +29,7 @@ function submit(){
  <div>
    <h2>{{initial?(initial.builtin?ui(initial.display):initial.display):ui('新建岗位')}}</h2>
    <p v-if="initial">{{initial.builtin?'系统内置 · 只读':'自定义岗位'}} · {{initial.id}} · {{language==='en'?'Accounts '+initial.assigned:'已分配 '+initial.assigned+' 个账号'}}</p>
-   <p v-else>自定义岗位可分配多项业务权限。账号管理权限仅限内置管理员。</p>
+   <p v-else>自定义岗位可分配多项业务权限。账号管理权限**仅限内置管理员**。</p>
  </div>
  <button v-if="initial&&!initial.permissions.includes('accounts')" type="button" data-testid="job-copy" @click="emit('copy',initial)">复制为新岗位</button>
 </div>
@@ -37,7 +37,7 @@ function submit(){
  <div v-if="!initial?.builtin&&!removing" class="iam-fields">
    <label>岗位代码
      <input v-model="id" data-testid="job-id" placeholder="如 RETURN_LEAD" pattern="[A-Z][A-Z0-9_]{2,31}" title="3 至 32 位，以大写字母开头，可含大写字母、数字、下划线" maxlength="32" required :disabled="!!initial" autocomplete="off">
-     <span v-if="!initial">3 至 32 位，大写字母开头，可含数字、下划线。保存后不能修改。</span>
+     <span v-if="!initial">3 至 32 位，**大写字母开头**，可含数字、下划线。**保存后不能修改**。</span>
    </label>
    <label>岗位名称
      <input v-model="display" data-testid="job-display" placeholder="如 退货组长" maxlength="64" required autocomplete="off">
@@ -51,7 +51,7 @@ function submit(){
        <span>{{name}}<code>{{key}}</code></span>
      </label>
    </fieldset>
-   <p v-if="selected.includes('originals')" class="warning">读取原件还需要售后或风控权限。可在此勾选，也可通过同一账号的其他岗位授予。</p>
+   <p v-if="selected.includes('originals')" class="warning">读取原件还需要**售后或风控权限**。可在此勾选，也可通过同一账号的其他岗位授予。</p>
  </template>
  <template v-if="!initial?.builtin">
    <p v-if="removing" class="warning">确认删除岗位 {{initial?.display}}（{{id}}）？删除后无法恢复。</p>

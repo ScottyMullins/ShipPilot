@@ -48,7 +48,7 @@ onUnmounted(()=>{ended=true;clearTimeout(timer)})
 <template>
 <section data-testid="timeproof" class="proof">
  <div class="line"><h2>签收与模拟签时</h2><small>RFC 3161 · 本机演练</small></div>
- <p>先核验服务端签收，再单独提交清单摘要。演练机构与证书只在本次会话有效，不具备外部授时效力。</p>
+ <p>先核验服务端签收，再单独提交清单摘要。演练机构与证书**只在本次会话有效**，不具备外部授时效力。</p>
  <div class="actions">
  <select v-if="now" aria-label="签时材料" :disabled="busy" :value="id" @change="change">
  <option v-for="entry in now.sources" :key="entry" :value="entry">{{entry==='legacy-10'?'旧工位补传样例 · 1.0':'一期已签收材料 · '+entry}}</option></select>
@@ -76,8 +76,8 @@ onUnmounted(()=>{ended=true;clearTimeout(timer)})
  <button data-testid="tp-export" class="solid" :disabled="busy" @click="run('download')">下载模拟验证包</button>
  </template>
  </div>
- <p data-testid="tp-rejected" v-if="now.history[0]?.result==='TSA_DIGEST'" class="warning">对照摘要不符，已拒绝本次核验。原清单与原凭证仍保留。</p>
- <p v-if="now.state==='TSA_PENDING'">原签收照常有效。恢复后按原请求号重试，签发时间取实际签发时刻。</p>
+ <p data-testid="tp-rejected" v-if="now.history[0]?.result==='TSA_DIGEST'" class="warning">对照摘要不符，**已拒绝本次核验**。原清单与原凭证仍保留。</p>
+ <p v-if="now.state==='TSA_PENDING'">**原签收照常有效**。恢复后按**原请求号重试**，签发时间取实际签发时刻。</p>
  <p v-if="now.rotation">旧版密钥复验 · 历史公钥 {{now.rotation.original}}，换用新密钥 {{now.rotation.wrong}}，未知编号 {{now.rotation.unknown}}，信任区间不明 {{now.rotation.uncertain}}。</p>
  <details><summary>凭证与操作明细</summary>
  <p>签收号 {{now.source.receipt_id}}　请求号 {{now.request_id||'未提交'}}</p>
@@ -95,7 +95,7 @@ onUnmounted(()=>{ended=true;clearTimeout(timer)})
 .actions,.line{flex-wrap:wrap}
 .actions,.times,details{margin-top:16px}
 .times{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
-.times article{min-width:0;padding:16px;background:#f3f7f8;border-radius:8px}.times b{display:block;margin-top:7px}
-select{max-width:100%;font:inherit;border:1px solid #c6d2d9;border-radius:7px;padding:8px;background:white;color:inherit}
+.times article{min-width:0;padding:16px;background:var(--calm-bg);border-radius:8px}.times b{display:block;margin-top:7px}
+select{max-width:100%;font:inherit;border:1px solid var(--control);border-radius:7px;padding:8px;background:white;color:inherit}
 summary{color:var(--teal)}
 </style>

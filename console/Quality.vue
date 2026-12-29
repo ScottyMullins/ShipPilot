@@ -26,13 +26,13 @@ onMounted(load)
       <div>每百张复核 {{report.variants[key].reviews_per_100.toFixed(1)}} 张</div>
     </article>
   </div>
-  <p>模拟人工抽查只检查预设子集，并假设抽中后判断正确。该数值不能用来评估真实质检员的表现。</p>
+  <p>模拟人工抽查只检查预设子集，并假设抽中后判断正确。该数值**不能用来评估真实质检员的表现**。</p>
   <h3>微调后各类召回</h3>
   <div class="result" v-for="(c,key) in report.variants.tuned.classes" :key="key">
     <span>{{key}}</span><meter min="0" max="1" :value="c.recall" :aria-label="String(key)"></meter>
     <span>{{percent(c.recall)}} · {{c.positives}} 例</span>
   </div>
-  <p>各类样本量有限。自然纹理也参与定位，检出并不表示商品存在质量问题。无法判断的图片交由人工复核。</p>
+  <p>各类样本量有限。自然纹理也参与定位，**检出并不表示商品存在质量问题**。无法判断的图片交由人工复核。</p>
   <details><summary>查看复现条件和误差</summary>
     <p>分类器在 CPU 上导出为 ONNX 后，结果差异 {{report.parity.cpu.mismatch}} 张，最大数值误差 {{report.parity.cpu.max_error.toExponential(2)}}。未验证 GPU。</p>
     <p>需回看样本 {{report.errors.join('、') || '无'}}</p>
@@ -43,7 +43,7 @@ onMounted(load)
 </template>
 <style scoped>
 .comparisons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:14px;margin:18px 0}
-article{background:#f4f8f7;border:1px solid #d5e7df;border-radius:9px;padding:16px}
+article{background:var(--calm-bg);border:1px solid var(--teal-bg);border-radius:9px;padding:16px}
 article b{font-size:25px;color:var(--teal);font-variant-numeric:tabular-nums}
 .result{display:grid;grid-template-columns:5em minmax(0,1fr) 8em;align-items:center;gap:10px;margin:8px 0}
 meter{width:100%}details{overflow-wrap:anywhere;margin-top:15px}summary{cursor:pointer;color:var(--teal)}

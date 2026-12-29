@@ -180,7 +180,7 @@ onMounted(()=>run(()=>refresh()))
    <option value="reviewer">审核员甲</option><option value="inspector">审核员乙</option><option value="lead">品控主管</option>
   </select>
  </div>
- <p>模拟柑橘图集。先看原图，再选择是否显示候选。标注只记录可见现象，无法据此推断发生时间、食用安全或责任。</p>
+ <p>模拟柑橘图集。**先看原图**，再选择是否显示候选。标注**只记录可见现象**，无法据此推断发生时间、食用安全或责任。</p>
  <div v-if="info&&!info.images.length" class="actions"><button data-testid="label-init" class="solid" :disabled="busy" @click="run(load)">载入模拟图集</button></div>
  <div v-if="info?.images.length" class="actions">
   <select v-model="asset" :disabled="busy" aria-label="选择标注图片" data-testid="label-asset" @change="run(()=>refresh())">
@@ -234,12 +234,12 @@ onMounted(()=>run(()=>refresh()))
   </div>
   <div class="inspector">
    <template v-if="editable">
-    <p v-if="frame.state==='SECOND'">独立核对全图，前一份意见和模型候选均已隐藏。出现分歧时由品控主管裁定。</p>
+    <p v-if="frame.state==='SECOND'">**独立核对全图**，前一份意见和模型候选均已隐藏。出现分歧时由**品控主管裁定**。</p>
     <div v-if="lead" class="actions">
      <button data-testid="label-use-first" @click="adopt(latest[0])">采用初审记录</button>
      <button @click="adopt(latest[1])">采用复核记录</button>
     </div>
-    <p>在图上拖动补画框，拖动框体移动，拖动右下角缩放。也可添加后输入像素坐标。</p>
+    <p>在图上**拖动补画框**，拖动框体移动，**拖动右下角缩放**。也可添加后输入像素坐标。</p>
     <div class="actions">
      <select v-model="kind" aria-label="外观类别" data-testid="label-kind" @change="()=>{if(active)active.class_id=kind}">
       <option v-for="(name,i) in info.classes" :key="i" :value="i">{{name}}</option>
@@ -257,20 +257,20 @@ onMounted(()=>run(()=>refresh()))
     <button v-if="active" :disabled="busy" data-testid="label-delete" @click="remove">删除选中框</button>
     <label class="check"><input type="checkbox" data-testid="label-whole" v-model="whole" @change="()=>{if(!whole)negative=false}"/>已核对全图</label>
     <label class="check" v-if="!boxes.length"><input type="checkbox" data-testid="label-negative" :disabled="!whole" v-model="negative"/>确认整图无目标</label>
-    <p v-if="!boxes.length&&!negative">删除误框后仍需核对全图。未明确确认无目标时，图片将留在待标注队列。</p>
+    <p v-if="!boxes.length&&!negative">删除误框后仍需**核对全图**。未**明确确认无目标**时，图片将留在待标注队列。</p>
    </template>
-   <p v-else-if="!lead&&frame.state==='OPEN'&&!frame.can_first">另一名审核员已查看候选或开始初审。请在初审提交后独立核对。</p>
-   <p v-else-if="!lead&&frame.state==='SECOND'">请切换至另一审核员独立复核。只有完整标注或明确确认无目标的图片才能提交复核。</p>
-   <p v-else-if="!lead&&frame.state==='DISPUTED'">两名审核员的结果不同。请由品控主管查看记录并裁定。</p>
-   <p v-else-if="frame.state==='APPROVED'">已完成复核，可由品控主管生成数据快照。更正前需重新开启审核。</p>
-   <p v-else-if="frame.state==='HELD'">存在无法判读的区域。图片保留在待定库，可重新审查。</p>
-   <p v-else>请用审核员岗位完成两次独立审核。主管可管理机位提示与图像授权。</p>
+   <p v-else-if="!lead&&frame.state==='OPEN'&&!frame.can_first">另一名审核员已查看候选或开始初审。请在**初审提交后独立核对**。</p>
+   <p v-else-if="!lead&&frame.state==='SECOND'">请**切换至另一审核员**独立复核。只有完整标注或明确确认无目标的图片才能提交复核。</p>
+   <p v-else-if="!lead&&frame.state==='DISPUTED'">两名审核员的结果不同。请由**品控主管查看记录并裁定**。</p>
+   <p v-else-if="frame.state==='APPROVED'">已完成复核，可由品控主管生成数据快照。**更正前需重新开启审核**。</p>
+   <p v-else-if="frame.state==='HELD'">存在无法判读的区域。图片保留在**待定库**，可重新审查。</p>
+   <p v-else>请用审核员岗位完成**两次独立审核**。主管可管理机位提示与图像授权。</p>
    <template v-if="lead||editable">
     <label class="note">核对或变更依据<input v-model.trim="reason" maxlength="160" placeholder="说明观察结果或修改原因" data-testid="label-reason"/></label>
     <button v-if="editable" class="solid" data-testid="label-save" :disabled="busy||!reason||invalid||!!stale||(frame.state!=='OPEN'&&(!whole||(!negative&&!boxes.length)))" @click="run(save)">{{lead?'保存裁定':(whole&&(negative||boxes.length)?'提交复核意见':'保存待核记录')}}</button>
    </template>
    <details v-if="lead"><summary>机位、版本与撤回</summary>
-    <p>先在上方填写依据。重新审核和撤回授权会使引用此图的旧快照失效。撤回后本次会话不能重新启用这张图。</p>
+    <p>**先在上方填写依据**。重新审核和撤回授权会使引用此图的旧快照失效。撤回后本次会话**不能重新启用这张图**。</p>
     <div class="actions">
      <button v-if="frame.station==='RC-02'" data-testid="label-policy" :disabled="busy||!reason" @click="run(()=>management('policy'))">{{frame.policy.enabled?'停用本机位候选':'启用本机位候选'}}</button>
      <button v-if="['APPROVED','HELD','DISPUTED'].includes(frame.state)" :disabled="busy||!reason" @click="run(()=>management('reopen'))">重新审核</button>
@@ -292,7 +292,7 @@ onMounted(()=>run(()=>refresh()))
  <p>在已通过且有授权的图片中，查看过候选的有 {{info.trial.exposed}} 张，其中最终框或类别有变更的有 {{info.trial.corrected}} 张。候选为空的 {{info.trial.audited_empty}} 张中，人工补出目标 {{info.trial.missed}} 张。</p>
  <p>共撤回 {{info.trial.withdrawn}} 张。已通过图片中有 {{info.trial.timed_edits}} 次计时提交，平均用时 {{info.trial.mean_ms===null?'暂无记录':(info.trial.mean_ms/1000).toFixed(1)+' 秒'}}。从浏览器读图到提交计时，含等待时间，只用于联调。</p></details>
  <div class="line"><h2>冻结标注快照</h2><button data-testid="label-freeze" :disabled="busy||!approved" @click="run(freeze)">生成快照</button></div>
- <p>仅纳入授权有效且已通过的照片。互相关联的订单、批次、实物、视频和近重复图整组隔离。划分缺项时，压缩包仅供检查。</p>
+ <p>仅纳入**授权有效且已通过**的照片。互相关联的订单、批次、实物、视频和近重复图**整组隔离**。划分缺项时，压缩包仅供检查。</p>
  <article v-for="d in info.datasets" :key="d.dataset_id">
   <div class="line"><b>训练 {{d.counts.train}} · 验证 {{d.counts.valid}} · 测试 {{d.counts.test}} · 已确认负样本 {{d.counts.negative}}</b>
   <button data-testid="label-download" :disabled="busy||!d.valid" @click="run(()=>download(d))">{{d.valid?'下载 YOLO 数据包':'已失效'}}</button></div>
@@ -304,18 +304,18 @@ onMounted(()=>run(()=>refresh()))
 .label,.label *{overflow-wrap:anywhere;min-width:0}
 .line,.actions{flex-wrap:wrap;align-items:center}
 .actions{margin-top:12px;gap:9px}
-.label select{max-width:100%;border:1px solid #c6d2d9;border-radius:7px;padding:9px;background:white;font:inherit;color:#192e3d}
+.label select{max-width:100%;border:1px solid var(--control);border-radius:7px;padding:9px;background:white;font:inherit;color:#192e3d}
 .edit-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(315px,1fr);gap:22px;margin-top:18px}
 .frame{position:relative;overflow:hidden;user-select:none;border-radius:8px;background:#102636}
 .frame.paint{touch-action:none;cursor:crosshair}
 .frame img{display:block;width:100%;pointer-events:none}
-.box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px #173343;cursor:move}
-.box b{position:absolute;left:-2px;top:-2px;transform:translateY(-100%);background:#173343;color:white;white-space:nowrap;font-size:12px;padding:2px 6px}
-.box.selected{border-color:#42ffd1}.box.selected b{background:#116e60}
+.box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px var(--ink);cursor:move}
+.box b{position:absolute;left:-2px;top:-2px;transform:translateY(-100%);background:var(--ink);color:white;white-space:nowrap;font-size:12px;padding:2px 6px}
+.box.selected{border-color:#42ffd1}.box.selected b{background:var(--teal)}
 .box.hint{border:2px dashed #ffda65;pointer-events:none}
 .box.hint b{background:#6b430a}
-.box span{position:absolute;right:-8px;bottom:-8px;width:18px;height:18px;cursor:nwse-resize;border:2px solid white;background:#116e60;border-radius:50%}
-.inspector{background:#f4f7f8;padding:16px;border-radius:8px}
+.box span{position:absolute;right:-8px;bottom:-8px;width:18px;height:18px;cursor:nwse-resize;border:2px solid white;background:var(--teal);border-radius:50%}
+.inspector{background:var(--calm-bg);padding:16px;border-radius:8px}
 .coords{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
 .coords input{padding:6px 8px;width:74px}
 .note{display:block;margin:12px 0}.note input{display:block;width:100%;margin-top:6px}

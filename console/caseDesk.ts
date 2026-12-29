@@ -1,3 +1,4 @@
+import {elapsed,type Leg} from './line'
 import {switchNotice} from './session'
 export type Line={order_id:string,package_id:string,package_line_id:string,sku_id:string,unit:string,qty:number,reserved:number,consumed:number,available:number}
 export type Summary={return_id:string,order_id:string,status:string,version:number,round_no:number,deadline_at:string|null,kind:string,reason_code:string,next_action:string,score:number|null,decision:string|null,pending:number}
@@ -43,9 +44,19 @@ export function reviewState(item:Detail){
 }
 export const gram=(v:number|null)=>v===null?'待补称':v.toLocaleString()+' g'
 export const closed=(s:string)=>['CANCELLED','CLOSED'].includes(s)
+export function journey(status:string,kind:string,late=false):Leg[]{
+ const stops=kind==='REFUND_ONLY'?['受理','人工复核','平台结果','结案']:['受理','收件','人工复核','平台结果','结案'],review=stops.indexOf('人工复核')
+ const at={WAIT_RETURN:1,DECIDED:review+1,CLOSED:stops.length,CANCELLED:0}[status]??review
+ return stops.map((title,i)=>({title,tone:'back',state:i<at||status==='CANCELLED'&&!i?'done':i>at?'next':late||status==='NEED_INFO'?'late':'now'}))
+}
+export function due(deadline:string|null,now:string){
+ if(!deadline||!now)return {text:'期限待核对',late:true,share:1}
+ const left=Date.parse(deadline)-Date.parse(now)
+ return left<0?{text:'已超期 '+elapsed(deadline,now),late:true,share:1}:{text:'还剩 '+elapsed(now,deadline),late:left<7200000,share:Math.max(.03,1-left/172800000)}
+}
 export const path=(rid:string)=>'/v1/returns/'+encodeURIComponent(rid)
 export function explain(error:unknown){
- if(error instanceof TypeError&&/fetch|network|load failed/i.test(error.message))return '连接中断，请检查网络并核对最新记录。'
+ if((error as Error)?.name==='TimeoutError'||error instanceof TypeError&&/fetch|network|load failed/i.test(error.message))return '连接中断，请检查网络并核对最新记录。'
  const message=(error as Error).message
  const description:Record<string,string>={
   INSUFFICIENT_QUANTITY:'剩余可退数量已变化，请刷新订单。',WORK_CHANGED:'待办已变化，请核对新记录。',UNRELATED_EVIDENCE:'证据归属已变化，请核对最新材料。',NO_CONFIRMED_MISMATCH:'验货记录未确认退件号不符。',SEAL_MISSING:'需同时核实发货与退货的封签原件。',COUNT_NOT_SHORT:'应收件数未超过实收件数。',NEED_RECEIPT:'请先核实退回包裹的收件凭证。',GATE_CLOSED:'店铺已暂停此项操作，请联系值班主管。',STALE_VERSION:'案件版本已变化。',EVALUATION_CHANGED:'评估已变化。',SECOND_PERSON:'请由另一名人员复核。',APPROVAL_BLOCKED:'尚未满足核准条件。',ALLOCATION_PENDING:'平台已返回结果，请先逐行核实履约数量，按原回执办结。',DUE_TIME:'转交时间已过，请刷新后重新核对。'

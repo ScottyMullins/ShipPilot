@@ -346,6 +346,16 @@ class Payload:
         gpl = raw[raw.index(b"                    GNU GENERAL PUBLIC LICENSE") :]
         require(b"END OF TERMS AND CONDITIONS" in gpl and b"Version 3, 29 June 2007" in gpl, "GPL notice")
         self.add("licenses/ShipPilot-LICENSE.txt", PROJECT / "LICENSE")
+        self.add("licenses/Barlow-OFL.txt", PROJECT / "pilot/fonts/OFL.txt")
+        self.notices.append(
+            dict(
+                name="Barlow font",
+                version="1.408",
+                license="OFL-1.1",
+                notices=["licenses/Barlow-OFL.txt"],
+                source="https://github.com/jpt/barlow",
+            )
+        )
         self.add("licenses/GPL-3.0.txt", gpl)
         self.add("licenses/pyserial-BSD-3-Clause.txt", SERIAL_LICENSE.encode("utf8"))
         self.add("licenses/PostgreSQL.txt", PG_LICENSE.encode("utf8"))

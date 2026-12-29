@@ -91,7 +91,7 @@ onMounted(()=>load())
   <div v-if="r.verified&&r.receipt" class="flow">
    <div role="status" data-testid="floor-receipt">签收回执 <span class="code">{{r.receipt.receipt_id}}</span><p>{{localTime(r.receipt.received_at)}} · 已核对 {{r.receipt.objects.length}} 件对象及清单签名。</p></div>
    <button v-if="station==='RC-02'&&r.remote?.binding==='BOUND'" class="solid" data-testid="floor-to-inspect" @click="emit('inspect',r.binding.return_id||'',r.id)">核对交接与验货</button>
-   <p v-if="r.remote&&r.remote.binding!=='BOUND'" class="warning">材料已签收，归属待确认。请保留实物并交风控核对。</p>
+   <p v-if="r.remote&&r.remote.binding!=='BOUND'" class="warning">材料已签收，**归属待确认**。请**保留实物**并交风控核对。</p>
   </div>
   <details v-if="r.sealed"><summary>封存清单 · {{localTime(r.sealed)}}</summary>
    <p>清单 SHA-256</p><code>{{r.digest}}</code>

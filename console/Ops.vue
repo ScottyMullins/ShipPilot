@@ -33,10 +33,10 @@ onUnmounted(()=>clearInterval(t))
 <label>已有通知凭据编号<input v-model="tickets[n.delivery_id]" maxlength="120"></label>
 <button :disabled="busy||!tickets[n.delivery_id]?.trim()" @click="recordNotice(n.delivery_id)">登记凭据</button>
 <p>系统只登记现有记录，不会发送消息。</p></div></section>
-<section><h2>店铺演练开关</h2><p>暂停后保留原件和在途记录。恢复仅开启模拟写入与任务领取，不打开外发和回收。</p>
+<section><h2>店铺演练开关</h2><p>暂停后**保留原件和在途记录**。恢复仅开启模拟写入与任务领取，**不打开外发和回收**。</p>
 <label>操作依据<input style="width:100%;box-sizing:border-box;padding:10px" v-model="note" placeholder="填写停用或复核原因"></label>
 <div class="row" v-for="g in info.gates" :key="g.shop_id"><b>{{g.shop_id}} · {{g.write_enabled?'模拟运行':'暂停写入'}} · 版本 {{g.revision}}</b>
 <p>{{`外发 ${g.submission_enabled?'授权核验':'关闭'}`}}　{{`回收 ${g.recycle_enabled?'逐件核验':'关闭'}`}}　{{`任务 ${g.workers_enabled?'可领取':'暂停'}`}}</p>
 <button :disabled="busy||!note.trim()" @click="toggle(g)">{{g.write_enabled?'暂停新增':'恢复模拟写入'}}</button></div>
-<p class="warning">现场设备、断网耐久与平台条件待签认。当前无生产放行。</p></section></template>
+<p class="warning">现场设备、断网耐久与平台条件待签认。**当前无生产放行**。</p></section></template>
 </template>

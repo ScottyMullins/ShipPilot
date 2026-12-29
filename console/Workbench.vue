@@ -4,7 +4,10 @@ import {pageTitle} from "./locale"
 import {deferred} from "./deferred"
 import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
 import {request,type Lab} from './session'
-import {desks,allowed,available,go,route,type Desk} from './workbench'
+import {desks,available,go,network,openMap,route,MAP,type Desk} from './workbench'
+import {clearLine,readLine,stripOf,type Tab} from './line'
+import LineStrip from './LineStrip.vue'
+import LineMap from './LineMap.vue'
 const HostingDesk=deferred(()=>import('./HostingDesk.vue'))
 const SampleDesk=deferred(()=>import('./SampleDesk.vue'))
 const OrderDesk=deferred(()=>import('./OrderDesk.vue'))
@@ -21,13 +24,16 @@ import Handoffs from './Handoffs.vue'
 import {can,secure,principal} from './identity'
 const Appeal=deferred(()=>import('./Appeal.vue'))
 const SiteHealth=deferred(()=>import('./SiteHealth.vue'))
-const roles=allowed()
-const props=defineProps<{lab:Lab}>()
-defineEmits<{(e:'engineer'|'logout'|'account'):void}>()
+const props=defineProps<{lab:Lab,system?:Record<string,string>}>()
+const emit=defineEmits<{engineer:[],logout:[],account:[panel?:string]}>()
 const desk=computed(()=>route.value?.desk||'shipping')
 const panel=computed(()=>route.value?.panel||'capture')
 const current=computed(()=>desks[desk.value])
-const pageName=computed(()=>available(desk.value)[panel.value])
+const home=computed(()=>panel.value===MAP)
+const pageName=computed(()=>home.value?'线路图':available(desk.value)[panel.value])
+const tabs=computed(()=>stripOf(desk.value,panel.value))
+// Each line has one colour, and it also marks the main actions on that line's pages.
+const tone=computed(()=>home.value?'out':network.find(l=>l.stops.some(([d,p])=>p===panel.value&&(d===desk.value||p==='orders'||p==='samples')))?.tone)
 const dialog=ref<HTMLDialogElement>(),help=ref(false),opened=ref(false)
 const pending=ref<number>(),connection=ref(''),moment=ref(new Date())
 const timeFormat=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Shanghai',hour12:false})
@@ -42,6 +48,11 @@ const offline=ref(!navigator.onLine)
 function linkState(){offline.value=!navigator.onLine;if(!offline.value&&!opened.value)void update()}
 let serial=0,ticks=0,renew=0
 const visitId=ref(0)
+function pick(tab:Tab){
+ const [d,p]=tab.go!
+ if(d===desk.value)change(p)
+ else go(d,p)
+}
 function change(p:string){
  const changeKind=desk.value==='service'&&(p==='intake'||panel.value==='intake')
  go(desk.value,p,changeKind?undefined:route.value?.focusId)
@@ -67,7 +78,8 @@ function closeTip(e:Event){(e.currentTarget as HTMLDetailsElement).open=false}
 function leaveTip(e:FocusEvent){if(document.hasFocus()&&!(e.currentTarget as Node).contains(e.relatedTarget as Node|null))closeTip(e)}
 async function update(){
  const n=++serial
- if(!can(desk.value)||opened.value)return
+ void readLine(props.lab)
+ if(home.value||!can(desk.value)||opened.value)return
  try{
    const data=await request('/workbench/handoffs?desk='+desk.value+'&brief=1',props.lab.auth[current.value.actor])
    if(n===serial){pending.value=data.pending;connection.value=''}
@@ -83,83 +95,69 @@ async function renewIdentity(){
  }catch{connection.value='会话更新失败，请核对启动窗口并刷新。'}
 }
 watch([desk,panel],()=>{
-  pageTitle(pageName.value+' · '+current.value.name+' · 发货留证')
+  pageTitle(home.value?'线路图 · 发货留证':pageName.value+' · '+current.value.name+' · 发货留证')
   if(dialog.value?.open)dialog.value.close()
 },{immediate:true})
-watch(desk,()=>{
+watch([desk,home],()=>{
   connection.value=''
   pending.value=undefined
   void update()
 },{immediate:true})
+watch(panel,()=>{void readLine(props.lab)})
 onMounted(()=>{
   window.addEventListener('online',linkState)
   window.addEventListener('offline',linkState)
   ticks=window.setInterval(()=>{moment.value=new Date();if(!document.hidden&&!opened.value)update()},30000)
   renew=window.setInterval(renewIdentity,4*60000)
 })
-onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.removeEventListener('offline',linkState); window.clearInterval(ticks);window.clearInterval(renew)})
+onUnmounted(()=>{serial++;clearLine();window.removeEventListener('online',linkState);window.removeEventListener('offline',linkState); window.clearInterval(ticks);window.clearInterval(renew)})
 </script>
 
 <template>
-<div class="work-shell" :class="{'trade-open':panel==='orders'}" data-testid="workbench">
-  <div class="rail">
-    <div class="mark">
-      <svg width="35" height="37" viewBox="0 0 36 38" fill="none" aria-hidden="true">
-        <path d="M1 10 18 1l17 9-17 9z" fill="#e7fffa"/>
-        <path d="M1 13l15.5 8.2V37L1 28.7z" fill="#67d6c3"/>
-        <path d="M35 13l-15.5 8.2V37L35 28.7z" fill="#32a996"/>
-        <path d="m9 5 18 10v7" stroke="#102f39" stroke-width="3.5"/>
-      </svg>
-      发货留证
-    </div>
-    <div class="rail-title">{{secure?'我的岗位':'切换模拟岗位'}}</div>
-    <nav aria-label="岗位工作台" class="roles">
-      <button v-for="d in roles" :key="d" :data-desk="d" :aria-current="d===desk?'page':undefined" @click="go(d)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="desks[d].icon"/></svg>
-        <span class="wide">{{desks[d].name}}</span><span class="narrow">{{desks[d].short}}</span>
-      </button>
-    </nav>
-    <div v-if="!secure" class="rail-end">
-      <button @click="show(true)" data-testid="wb-guide"><svg viewBox="0 0 24 24"><path d="M4 4h7v16H4zM13 4h7v16h-7zM6 8h2m8 0h2"/></svg>演练指南</button>
-      <button @click="$emit('engineer')" data-testid="wb-engineer"><svg viewBox="0 0 24 24"><path d="M2 4h20v16H2zM6 9l3 3-3 3m6 0h5"/></svg>工程联调台</button>
-    </div>
-  </div>
-  <div class="stage">
-    <div class="strip">
-      <div class="place"><svg viewBox="0 0 24 24"><path d="M2 21V8l10-5 10 5v13h-4V11H6v10zm7-6h6m-6 4h6"/></svg><b>WH1 仓</b><span class="store">{{panel==='orders'?'订单中心':'SHOP-A'}}</span></div>
-      <div class="badge">{{panel==='chain'?'隔离试运行':'模拟环境'}}</div>
-      <div class="time" v-if="!secure">{{timeFormat.format(moment)}} 北京时间</div>
-      <LanguagePicker/>
-      <button v-if="can(desk)" class="inbox" data-testid="wb-inbox" @click="show()">
-        <svg viewBox="0 0 24 24"><path d="M3 14l3-9h12l3 9v6H3zM3 14h5l2 3h4l2-3h5"/></svg>交接单
-        <b v-if="pending" data-testid="wb-count">{{pending}}</b>
-      </button>
-      <button v-if="secure" data-testid="iam-profile" @click="$emit('account')">我的账号</button>
-      <button v-if="secure" data-session-exit data-testid="iam-logout" @click="$emit('logout')">退出登录</button>
-      <button v-else class="narrow" aria-label="演练指南与工程联调台" @click="show(true)">
+<div class="work-shell" :class="{'trade-open':panel==='orders'}" :data-tone="tone" data-testid="workbench">
+  <header class="strip">
+    <button class="mark" data-testid="wb-map" :aria-current="home?'page':undefined" aria-label="线路图" title="线路图" @click="openMap()">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M4 7h13a5.8 5.8 0 0 1 0 11.6h-6" stroke="var(--out)" stroke-width="4.4" stroke-linecap="round"/><circle cx="6.4" cy="18.6" r="4" fill="white" stroke="var(--back)" stroke-width="3.4"/></svg>
+      <span>发货留证</span>
+    </button>
+    <div class="place"><b>WH1 仓</b><span class="store">{{panel==='orders'?'订单中心':'SHOP-A'}}</span></div>
+    <div class="badge">{{panel==='chain'?'隔离试运行':'模拟环境'}}</div>
+    <div class="time" v-if="!secure">{{timeFormat.format(moment)}} 北京时间</div>
+    <LanguagePicker/>
+    <button v-if="can(desk)&&!home" class="inbox" data-testid="wb-inbox" @click="show()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l3-9h12l3 9v6H3zM3 14h5l2 3h4l2-3h5"/></svg>交接单
+      <b v-if="pending" data-testid="wb-count">{{pending}}</b>
+    </button>
+    <template v-if="secure">
+      <button data-testid="iam-profile" @click="emit('account')">我的账号</button>
+      <button data-session-exit data-testid="iam-logout" @click="$emit('logout')">退出登录</button>
+    </template>
+    <template v-else>
+      <button class="wide" data-testid="wb-guide" @click="show(true)">演练指南</button>
+      <button class="wide" data-testid="wb-engineer" @click="$emit('engineer')">工程联调台</button>
+      <button class="narrow" aria-label="演练指南与工程联调台" @click="show(true)">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1"/></svg>
       </button>
-    </div>
+    </template>
+  </header>
+  <LineStrip v-if="!home" :tabs="tabs" label="线路" @pick="pick"/>
     <main class="work-main">
-      <div class="top">
+      <LineMap v-if="home" :system="system||{}" @open="jump" @account="p=>emit('account',p)"/>
+      <template v-else>
       <div class="mast">
-        <h1>{{current.name}}</h1>
-        <span class="person"><i aria-hidden="true"></i>{{principal?.display||current.user}}<code v-if="desk==='shipping'||desk==='returns'">{{current.actor}}</code></span>
+        <h1>{{pageName}}</h1>
+        <span class="person">{{principal?.display||current.user}}<code v-if="desk==='shipping'||desk==='returns'">{{current.actor}}</code></span>
         <details v-if="can(desk)" :key="desk+panel" class="shift-tip" data-testid="wh-help" @keydown.esc="closeTip" @focusout="leaveTip">
           <summary>{{current.short}}岗操作提示</summary>
           <div class="tip-text" tabindex="-1">
-            <p v-if="panel==='orders'">模拟经营与原有工位记录分开显示。发货前核对明细和批次，退货时从毛重中扣除包装及夹杂物。发现异常请交人工核查。</p>
-            <p v-else-if="panel==='chain'">只使用隔离编号。交班前逐单核对工位、拍摄内容和回执。待传原片要留在采集机上，异常包裹单独暂存。</p>
+            <p v-if="panel==='orders'">模拟经营与原有工位记录分开显示。发货前核对明细和批次，退货时从毛重中**扣除包装及夹杂物**。发现异常请**交人工核查**。</p>
+            <p v-else-if="panel==='chain'">**只使用隔离编号**。交班前逐单核对工位、拍摄内容和回执。待传原片要**留在采集机上**，异常包裹单独暂存。</p>
             <p v-else>{{tips[desk]}}</p>
-            <p>交接单只转交核对任务。未收到回执时先查原单，再决定是否补办。</p>
+            <p>交接单只转交核对任务。未收到回执时**先查原单**，再决定是否补办。</p>
           </div>
         </details>
       </div>
-      <nav class="panels" aria-label="工作内容">
-        <button v-for="(label,k) in available(desk)" :key="k" :data-panel="k" :aria-current="panel===k?'page':undefined" @click="change(String(k))">{{label}}</button>
-      </nav>
-      </div>
-      <p v-if="offline" role="alert" class="warning" data-testid="wh-offline">浏览器报告网络已断开。请核对待传与签收记录，保留原件。</p>
+      <p v-if="offline" role="alert" class="warning" data-testid="wh-offline">浏览器报告**网络已断开**。请核对待传与签收记录，**保留原件**。</p>
       <p v-if="connection"  role="alert" class="warning">{{connection}}</p>
       <FaultNotice v-if="secure&&lab.faults&&(can('service')||can('risk')||can('approve'))&&(desk==='service'||desk==='risk')" :desk="desk" :panel="panel"/>
       <div class="work-body" :key="visitId" :data-work="desk+'-'+panel">
@@ -170,22 +168,22 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
         <TrialDesk v-else-if="panel==='trial'&&secure&&lab.trial" :key="desk" :desk="desk"/>
         <StampDesk v-else-if="desk==='manage'&&panel==='stamp'&&secure&&lab.storage&&lab.faults&&can('approve')"/>
         <FloorDesk v-else-if="desk==='shipping'||desk==='returns'" :key="desk" :lab="lab" :desk="desk" :panel="panel" :focus-id="route?.focusId" @panel="change"/>
-        <div v-else-if="desk==='risk'&&panel==='binding'" class="bind"><p>认领和改绑由主管办理。请核对原件、受影响的案件和导出材料，审批须由另一位主管完成。</p><Binding/></div>
+        <div v-else-if="desk==='risk'&&panel==='binding'" class="bind"><p>认领和改绑由主管办理。请核对原件、受影响的案件和导出材料，**审批须由另一位主管完成**。</p><Binding/></div>
         <div class="bind" v-else-if="secure&&panel==='appeal'"><Appeal :focus-id="route?.focusId"/></div>
         <SiteHealth v-else-if="panel==='stations'&&!can('manage')"/>
         <CaseDesk @focus-case="remember" v-else-if="desk==='service'||desk==='risk'" :key="desk" :lab="lab" :desk="desk" :panel="panel" :focus-id="route?.focusId" @panel="change"/>
         <ManageDesk v-else :lab="lab" :panel="panel" @open="jump"/>
       </div>
+      </template>
       <footer v-if="panel==='chain'">仅用于隔离试运行。请勿录入个人信息或拍摄真实面单，离开工位前请退出登录。</footer>
       <footer v-else-if="lab.hosted">业务记录与原件保存在服务器。设备及订单均为模拟数据，请勿录入个人信息。</footer>
       <footer v-else-if="lab.storage">业务记录与原件保存在本机。设备及订单为模拟数据，请勿录入个人信息。</footer>
       <footer v-else>模拟订单与设备仅供本机演练。关闭启动程序后清空业务数据，请勿录入个人信息。</footer>
     </main>
-  </div>
   <dialog ref="dialog" class="drawer" aria-labelledby="drawer-title" @close="opened=false;update()">
     <div class="drawer-head"><h2 id="drawer-title">{{help?'演练指南':current.short+'交接单'}}</h2><button aria-label="关闭侧栏" data-testid="wb-close" @click="dialog?.close()">×</button></div>
     <template v-if="help">
-      <p>这个会话可切换模拟身份，适合在同一台电脑上演练交接。请保留启动窗口。</p>
+      <p>这个会话可切换模拟身份，适合在同一台电脑上演练交接。**请保留启动窗口**。</p>
       <ol class="guide">
         <li><b>发货装箱</b>　载入样例订单，用 OUT-0081 拍摄、称量，再封存并取得签收凭证。</li>
         <li><b>售后受理</b>　为同一笔订单登记退货退款申请。打开交接单，把该申请交给退货岗。</li>
@@ -202,16 +200,7 @@ onUnmounted(()=>{serial++;window.removeEventListener('online',linkState);window.
 <style scoped src="./workbench.css"></style>
 
 <style scoped>
-@media(max-width:560px){
- .trade-open .strip{gap:4px;white-space:nowrap;padding-inline:8px;height:auto;min-height:48px;flex-wrap:wrap}
- .trade-open .strip button{font-size:12px}
- .trade-open .place svg,.trade-open .inbox svg{display:none}
- .trade-open .strip .place{margin-right:auto}
- .trade-open .panels{flex-wrap:wrap;gap:0 11px;margin:0 -2px 7px}
- .trade-open .panels button{white-space:nowrap;flex:none;font-size:13px;padding:5px 0}
- .trade-open .mast{padding-bottom:2px}
-}
-.top{position:relative}
+.mast{position:relative}
 .shift-tip{border:0;padding:0;font-size:13px}
 .shift-tip summary{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;color:var(--teal);font-weight:600;list-style:none}
 .shift-tip summary::-webkit-details-marker{display:none}

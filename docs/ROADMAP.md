@@ -13,7 +13,7 @@ flowchart LR
 
 ## Stage 1 · No hardware needed
 
-### In progress for 2.0
+### Done, waiting for the 2.0 release
 
 | Work | Done when |
 | --- | --- |

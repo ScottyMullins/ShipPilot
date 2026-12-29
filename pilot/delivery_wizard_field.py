@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
+from pilot.delivery_wizard_paint import Course, Seal
 from pilot.delivery_wizard_ui import AMBER, EDGE, INK, RED, SUB, TEAL, Shell
 
 STATES = {
@@ -24,17 +25,18 @@ class FieldWindow(Shell):
     field_home = None
 
     def save_digest(self, value):
-        box = self.panel()
-        self.input(box, "hash", "交接包 SHA-256（请复制并独立保管）", value).configure(state="readonly")
+        box = self.panel("交接包的指纹")
+        self.note(box, "请复制下来，和文件**分开保管**。对方要用它核对文件有没有被改过。", top=2)
+        self.input(box, "hash", "SHA-256", value).configure(state="readonly")
         self.controls.pop()
 
     def verify_page(self):
         self.page(
-            "health",
-            "核验交接包",
-            "请选择诊断包或验收包，并填写由交付方独立提供的 SHA-256。核验只确认内容与摘要一致。",
+            "verify",
+            "文件有没有被改过？",
+            "选择收到的**诊断包**或**验收包**，再填对方单独给你的 **SHA-256**。",
         )
-        box = self.panel()
+        box = self.panel("两样东西要分开拿到")
         self.input(
             box,
             "file",
@@ -44,7 +46,15 @@ class FieldWindow(Shell):
             ),
         )
         self.input(box, "expect", "独立保管的 SHA-256")
-        self.button(self.row(top=14), "开始核验", self.verify_package, "verify_run", type_="primary")
+        self.button(self.row(top=20), "开始核验", self.verify_package, "verify_run", type_="primary", big=True)
+        self.outcome = self.row(top=20)
+
+    def stamped(self, text, good, words):
+        """The answer as a stamp, with one sentence next to it."""
+        for old in self.outcome.winfo_children():
+            old.destroy()
+        Seal(self, self.outcome, text, good).pack(side="left", padx=(0, self.px(26)))
+        self.note(self.row(self.outcome, top=26), words, INK, size=17)
 
     def verify_package(self):
         path = self.vars["file"].get().strip()
@@ -53,7 +63,18 @@ class FieldWindow(Shell):
             self.notice("请提供交接包及独立摘要。", True)
             return
 
-        def show(result):
+        def check():
+            try:
+                return self.ops.verify(Path(path), expected), ""
+            except ValueError as exc:
+                return None, str(exc)
+
+        def show(found):
+            result, reason = found
+            if not result:
+                self.stamped("对不上", False, "**不要使用这份文件。**请向对方重新要一份，并再核对一次 SHA-256。")
+                self.notice(reason, True)
+                return
             if result["kind"] == "field":
                 label = "模拟验收包" if result["simulated"] else "现场记录包"
                 alert = not result["complete"]
@@ -66,27 +87,27 @@ class FieldWindow(Shell):
                 label = "诊断包"
                 alert = not result["ok"]
                 outcome = "诊断有故障，请处理后复查" if alert else "未检出失败项，仍需逐项核对警告"
+            self.stamped("一致", True, f"{label}**没有被改过**。{outcome}。")
             self.notice(f"{label}内容与摘要一致。{outcome}。未授权投产。", alert)
 
-        self.run("正在核验交接包…", lambda: self.ops.verify(Path(path), expected), show)
+        self.run("正在核验交接包…", check, show)
 
     def field(self):
         if self.field_home:
             self.read_field(self.field_home)
             return
-        self.page("field", "现场验收", "为每次走查使用单独的目录。业务数据与验收记录分开存放。")
-        box = self.panel(top=18)
-        self.note(box, "继续上次验收", INK, bold=True, size=17, top=0)
-        self.note(box, "打开已有记录，按项目录入、复核或导出。")
-        self.button(self.row(box, top=12), "打开已有目录", self.open_field, "open_field")
-        box = self.panel()
-        self.note(box, "创建验收记录", INK, bold=True, size=17, top=0)
+        self.page("field", "开工前逐项走一遍", "一共 **21 项**，一个人录入、**另一个人复核**。全部通过才能签认。")
+        Course(self, self.body, self.course([])).pack(fill="x", pady=(self.px(24), 0))
+        box = self.panel("新建一份记录", top=14)
         self.input(box, "site", "现场名称", "WH1")
         self.choice(box, "mode", (("demo", "模拟演练"), ("site", "现场实测")), "demo")
-        self.note(box, "未连接真实设备时选「模拟演练」。两种记录不能互转，也不会自动开通生产权限。", AMBER)
+        self.note(box, "没接真实设备就选**模拟演练**。两种记录**不能互转**，也不会自动开通生产。", top=12, size=14)
         self.button(
-            self.row(box, top=14), "选择保存位置并创建", self.new_field, "new_field", type_="primary"
+            self.row(box, top=16), "选择保存位置并创建", self.new_field, "new_field", type_="primary", big=True
         )
+        box = self.panel("接着上次的做")
+        self.note(box, "打开已有的记录目录，继续录入、复核或导出。", top=2)
+        self.button(self.row(box, top=12), "打开已有目录", self.open_field, "open_field")
 
     def leave_field(self):
         self.field_home = None
@@ -123,12 +144,21 @@ class FieldWindow(Shell):
         )
         if not folder:
             return
-        home = Path(folder) / (("演练-" if demo else "实测-") + stamp())
+        home = Path(folder) / self.tr(("演练-" if demo else "实测-") + stamp())
         self.run(
             "正在创建独立记录…",
             lambda: self.ops.field_init(home, simulated=demo, site=site),
             lambda result: self.field_list(result, home),
         )
+
+    def course(self, items):
+        """Two lines of stops: installing the program, then running it on site."""
+        look = {"PASS": "PASS", "FAIL": "FAIL", "REJECT": "FAIL", "REVIEW": "WARN"}
+        marks = {c["id"]: "FAIL" if c.get("intact") is False else look.get(c["status"], "") for c in items}
+        return [
+            ("安装与部署", [(k, marks.get(k, "")) for k in (f"DP{i:02}" for i in range(1, 7))]),
+            ("现场运行", [(k, marks.get(k, "")) for k in (f"DR{i:02}" for i in range(1, 16))]),
+        ]
 
     def field_name(self):
         return ("模拟演练" if self.report["simulated"] else "现场实测") + "   /   " + self.report["site"]
@@ -139,30 +169,33 @@ class FieldWindow(Shell):
         items = report["cases"]
         passed = sum(c["status"] == "PASS" and c.get("intact") is not False for c in items)
         waiting = sum(c["status"] == "REVIEW" for c in items)
+        changed = any(c.get("intact") is False for c in items)
+        self.mark("field", "FAIL" if changed else "PASS" if passed == len(items) else "WARN" if waiting else "")
         self.page(
             "field",
-            self.field_name(),
-            f"共 {len(items)} 项，已通过 {passed} 项，待复核 {waiting} 项。最后签认前请先完成其余项目。",
+            f"{passed} / {len(items)} 项通过",
+            f"待复核 **{waiting} 项**，还没录入 **{sum(c['status'] == 'PENDING' for c in items)} 项**。最后一项签认要等其他项都通过。",
             str(self.field_home),
+            above=self.field_name(),
         )
-        if report["simulated"]:
-            tip = "模拟记录仅供演练，不作现场签认。"
+        Course(self, self.body, self.course(items)).pack(fill="x", pady=(self.px(24), 0))
+        if changed:
+            self.tip("**原件缺失或已变化。**请核对下方标为「原件异常」的记录。", "bad")
+        elif report["simulated"]:
+            self.tip("这是**模拟演练**的记录，不能当作现场签认。")
         elif report["ready"]:
-            tip = "记录已齐备。请另行办理现场签字和生产授权。"
+            self.tip("记录已经齐了。**现场签字**和**生产授权**请另外办理。", "good")
         else:
-            tip = "请保留证据原件和验收目录，逐项完成录入与复核。"
-        self.note(self.body, tip, AMBER, bold=True, top=10)
+            self.tip("请保留**证据原件**和这个目录，逐项完成录入和复核。")
         if report.get("package_sha256"):
             self.save_digest(report["package_sha256"])
-        if any(c.get("intact") is False for c in items):
-            self.note(self.body, "原件缺失或已变化。请核对下方标为「原件异常」的记录。", RED, bold=True)
-        actions = self.row(top=14)
-        self.button(actions, "导出验收包", self.export_field, "export", type_="primary")
-        self.button(actions, "刷新记录", self.field, "refresh")
-        self.button(actions, "切换目录", self.leave_field, "switch")
-        box = self.panel(top=16, pad=10)
+        actions = self.row(top=18)
+        self.button(actions, "导出验收包", self.export_field, "export", type_="primary", big=True)
+        self.button(actions, "刷新记录", self.field, "refresh", big=True)
+        self.button(actions, "换一份记录", self.leave_field, "switch", big=True)
+        box = self.panel(top=20)
         for item in items:
-            line = self.row(box, top=4, bottom=4)
+            line = self.row(box, top=3, bottom=3)
             name, color = ("原件异常", RED) if item.get("intact") is False else STATES[item["status"]]
             self.button(
                 line,
@@ -172,11 +205,9 @@ class FieldWindow(Shell):
                 side="right",
                 type_="link",
             )
-            self.label(line, name, 13, color, True).pack(side="right")
-            self.label(line, item["id"], 14, SUB, True).pack(side="left", padx=self.px(6))
-            self.wrap(self.label(line, item["title"], 14, INK, True)).pack(
-                side="left", fill="x", expand=True, padx=self.px(6)
-            )
+            self.label(line, name, 14, color, True).pack(side="right", padx=self.px(8))
+            self.label(line, item["id"], 15, SUB, True).pack(side="left", padx=(0, self.px(14)))
+            self.wrap(self.label(line, item["title"], 15, INK, True)).pack(side="left", fill="x", expand=True)
             self.row(box, bg=EDGE).configure(height=1)
 
     def export_field(self):
@@ -185,7 +216,9 @@ class FieldWindow(Shell):
             title=self.tr("保存至新 ZIP 文件"),
             filetypes=[("ZIP", "*.zip")],
             defaultextension=".zip",
-            initialfile=("演练记录-" if self.report["simulated"] else "现场记录-") + stamp() + ".zip",
+            initialfile=self.tr(
+                "演练记录-" + stamp() + ".zip" if self.report["simulated"] else "现场记录-" + stamp() + ".zip"
+            ),
         )
         if not out:
             return
@@ -200,11 +233,10 @@ class FieldWindow(Shell):
     def item_page(self, item, mode="view"):
         status = item["status"]
         title, color = ("原件异常", RED) if item.get("intact") is False else STATES[status]
-        self.page("field", item["id"] + "    " + item["title"], item["criterion"], str(self.field_home))
-        line = self.row(top=12)
+        self.page("field", item["title"], item["criterion"], str(self.field_home), above=item["id"] + " · " + self.field_name())
+        line = self.row(top=14)
         self.button(line, "返回清单", self.field, "back")
-        self.label(line, title, 14, color, True).pack(side="right")
-        self.note(self.body, self.field_name(), TEAL, bold=True)
+        self.label(line, title, 16, color, True).pack(side="left", padx=self.px(8))
         if mode == "record":
             self.form(item)
             return
@@ -215,7 +247,7 @@ class FieldWindow(Shell):
                 ("记录结果　通过" if item["passed"] else "记录结果　未通过"),
                 TEAL if item["passed"] else RED,
                 bold=True,
-                size=16,
+                size=18,
                 top=0,
             )
             for key, label in (
@@ -244,7 +276,7 @@ class FieldWindow(Shell):
             for i in self.report["cases"]
         )
         if block:
-            self.note(self.body, "其余项目尚未全部通过，暂不能录入最终签认。", AMBER, top=14)
+            self.tip("其他项目**还没有全部通过**，暂时不能录入最终签认。")
         else:
             self.button(
                 self.row(top=16),
@@ -252,11 +284,12 @@ class FieldWindow(Shell):
                 lambda: self.item_page(item, "record"),
                 "record",
                 type_="primary" if status == "PENDING" else "plain",
+                big=True,
             )
 
     def form(self, item):
+        self.tip("只填这一项看到的情况。**不要写密码、面单原文或访问密钥**。")
         box = self.panel()
-        self.note(box, "只填写本项观测。请勿录入密码、面单原文或访问密钥。", AMBER, top=0)
         for key, label in (
             ("operator", "经办人"),
             ("shift", "时间与班次"),
@@ -274,8 +307,8 @@ class FieldWindow(Shell):
         self.choice(box, "passed", (("no", "未通过"), ("yes", "通过")), "no")
         self.input(box, "remedy", "异常处理（未通过时必填）")
         actions = self.row(top=12)
-        self.button(actions, "提交复核", lambda: self.submit(item), "submit", type_="primary")
-        self.button(actions, "取消", lambda: self.item_page(item), "cancel")
+        self.button(actions, "提交复核", lambda: self.submit(item), "submit", type_="primary", big=True)
+        self.button(actions, "取消", lambda: self.item_page(item), "cancel", big=True)
 
     def submit(self, item):
         values = {k: v.get().strip() for k, v in self.vars.items()}
@@ -295,12 +328,12 @@ class FieldWindow(Shell):
         )
 
     def review_form(self, item):
+        self.tip("请由**另一个人**核对证据和结论。认可一条失败的记录，这一项**仍然是未通过**。")
         box = self.panel()
-        self.note(box, "请由另一人核对证据和结论。认可失败记录后，本项仍为未通过。", AMBER, top=0)
         self.input(box, "reviewer", "复核人")
         self.input(box, "note", "复核说明")
         self.choice(box, "approved", (("no", "退回重录"), ("yes", "认可本次结论")), "no")
-        self.button(self.row(box, top=14), "确认复核", lambda: self.review(item), "review", type_="primary")
+        self.button(self.row(box, top=16), "确认复核", lambda: self.review(item), "review", type_="primary", big=True)
 
     def review(self, item):
         reviewer = self.vars["reviewer"].get().strip()
