@@ -42,11 +42,20 @@ flowchart LR
 
 ## Use the online workstation
 
-1. Open **ShipPilot-Online-x64.exe** on a connected Windows x64 PC with WebView2. Sign in with your assigned account. English is the default. Choose **中文** at the top to switch.
-2. Look up the same order from another authorized station. Both work with the same server records. Old standalone data stays on the original PC until separately migrated.
-3. A supervisor with approval rights can check a cropped preview and authorize a cloud request. Risk reviewers can verify the result against the original. If the cloud is unavailable, continue manual review.
+1. **Get the program.** Ask your administrator for `ShipPilot-Online-x64.exe`, or build it as shown below. It is **not on the release page yet**.
+2. **Open it** on a connected Windows x64 PC with WebView2. Sign in with your assigned account. English is the default. Choose **中文** at the top to switch.
+3. **Look up the same order** from another authorized station. Both work with the same server records. Old standalone data stays on the original PC until separately migrated.
+4. **Ask for a cloud check.** A supervisor with approval rights can check a cropped preview and authorize a cloud request. Risk reviewers can verify the result against the original. If the cloud is unavailable, continue manual review.
 
-See the **[online workstation guide](docs/ONLINE.md)** for the Windows build, the difference between server versions and recovery after a lost connection. The [1.9.0 installer](https://github.com/ScottyMullins/ShipPilot/releases) is for the earlier standalone workflow. The source instructions below run a local development environment.
+**To build it yourself**, you need Windows x64, Python 3.12 and a network connection. Clone this repository, or download it as a ZIP and unpack it. Open PowerShell in its folder and run:
+
+```powershell
+py -3.12 -B -m tools.build_online
+```
+
+The finished program is in `artifacts\online`. The **[online workstation guide](docs/ONLINE.md)** explains how to check the file, how server versions differ and what to do after a lost connection.
+
+> **No account?** The program opens one managed site only. To try ShipPilot on your own PC, use the [1.9.0 installer](https://github.com/ScottyMullins/ShipPilot/releases) with the earlier standalone workflow, or [run it from source](#run-from-source).
 
 ## Run from source
 

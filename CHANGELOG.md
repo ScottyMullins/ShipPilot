@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **An online workstation for Windows.** Several PCs work on the same orders, evidence and reviews, which stay on one server. The program is **not on the release page yet**. Ask your administrator for it, or [build it yourself](docs/ONLINE.md#build-and-verify).
 - **A new look built on one line map.** Every page is a stop, squares show what is waiting, and orange marks what is due soon. The map is the only menu, so each page has one way in.
 - **Weights as a balance.** It leans as far as shipped and returned weights differ. On the evidence page the two recordings hang from it, and every order in the list has a small one.
 - **The Windows program is a full application.** It starts the workbench in its own window, without a console, and adds pages for storage space, backups and handover packages. The installer follows the same design.
@@ -14,6 +15,9 @@
 - **A stranger can no longer lock you out.** Wrong passwords pause only the device they were typed on. Open sessions and computers you have used before keep working.
 - **Nobody waits for someone else.** Password checks and slow downloads no longer hold up the whole workspace.
 - **A lost answer no longer freezes a page.** The line map, the overview and the case pages stop waiting after 20 seconds, so you can carry on.
+- **A lost connection stays in view.** On a shared server, the warning remains until the server answers again. Check your last save before you submit it a second time.
+- **No practice results on a shared server.** Pictures go to cloud recognition only after a supervisor approves that transfer. If the cloud is unavailable, people carry on by hand.
+- **A failed server upgrade undoes itself.** The data is copied first, and the old version comes back if a check fails. See the [upgrade guide](docs/ONLINE-UPGRADE.md).
 - **Generated documents in English and Chinese.** Review and appeal sheets follow the language on screen. The evidence package opens with a printable, bilingual cover sheet.
 - **4,277 corrected English entries** and 598 new ones.
 
