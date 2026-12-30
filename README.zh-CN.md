@@ -53,7 +53,7 @@ flowchart LR
 py -3.12 -B -m tools.build_online
 ```
 
-做好的程序在 `artifacts\online` 里。怎么核对文件、不同服务器版本有什么区别、断网后怎么办，都写在**[在线工作台使用说明](docs/ONLINE.zh-CN.md)**里。
+做好的程序在 `artifacts\online` 里。怎么核对文件、不同服务器版本有什么区别、断网后怎么办，都写在[**在线工作台使用说明**](docs/ONLINE.zh-CN.md)里。
 
 > **没有账号？** 这个程序只连接一个指定的站点。想在自己的电脑上试，可以用 [1.9.0 安装包](https://github.com/ScottyMullins/ShipPilot/releases)（原来的单机流程），或者[从源码运行](#从源码运行)。
 
