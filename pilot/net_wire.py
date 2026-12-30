@@ -17,7 +17,8 @@ STATIONS = ("ST-03", "ST-04", "RC-02", "RC-03")
 VERSION = "ship-net/1"
 MAX_BYTES = 16384
 ORIGINAL = "/v1/original"
-ROUTES = ("/v1/enroll", "/v1/sync", "/v1/block", ORIGINAL)
+NAMES = "/v1/names"
+ROUTES = ("/v1/enroll", "/v1/sync", "/v1/block", ORIGINAL, NAMES)
 
 
 def request_limit(route):
@@ -208,6 +209,14 @@ def enroll(home: Path, bundle: Path):
         require(result == pair, 502, "NET_RESPONSE")
         pending.rename(access)
         return pair
+
+
+def names(home: Path):
+    """What the central PC calls the warehouse and its stations, or None if it has not said."""
+    row = load(home / "access.json")
+    result = _call(row, NAMES, row["token"], dict(**_check(row), data={}))
+    require(set(result) == {"names"} and isinstance(result["names"], dict | None), 502, "NET_RESPONSE")
+    return result["names"]
 
 
 def exchange(home: Path, data: dict):

@@ -8,6 +8,7 @@ import OrderDetail from './OrderDetail.vue'
 import OrderForm from './OrderForm.vue'
 import type {Desk} from './workbench'
 import type {Lab} from './session'
+import {ui} from './locale'
 import OrderProof from './OrderProof.vue'
 
 defineProps<{desk:Desk,lab:Lab}>()
@@ -180,7 +181,7 @@ onMounted(()=>refresh())
      </div>
      <OrderProof v-if="evidence" :key="view+selected.id" :source="view" :desk="desk" :order="selected" :lab="lab" @changed="refresh"/>
      <OrderDetail v-else :key="String(selected.id)+':'+selected.revision" :simulated="simulated" :order="selected"
-       :disabled="busy||!!pending" :shop="simulated?shopName(selected.shop):'SHOP-A'" @act="submit" @jump="select"/>
+       :disabled="busy||!!pending" :shop="simulated?shopName(selected.shop):String(ui('SHOP-A'))" @act="submit" @jump="select"/>
     </div>
    </div>
   </template>

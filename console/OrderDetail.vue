@@ -3,6 +3,7 @@ import {computed,ref} from 'vue'
 import {code,journey,sku,labels,stamp,scenarios,clues,price,right,type Order} from './orders'
 import Rich from './Rich.vue'
 import Scale from './Scale.vue'
+import SiteName from './SiteName.vue'
 import StepLine from './StepLine.vue'
 import WeightParts from './WeightParts.vue'
 const props=defineProps<{order:Order,simulated:boolean,shop?:string,disabled:boolean}>()
@@ -35,7 +36,7 @@ const total=computed(()=>props.order.lines.reduce((n,l)=>n+l.quantity*l.grams,0)
   <h3>退货和留证</h3>
   <p v-if="!order.cases.length&&!order.evidence?.length">暂无关联的退货单或留证。</p>
   <p v-for="item in order.cases" :key="item.id">{{item.id}} · {{item.kind}} · {{item.state}}</p>
-  <p v-for="(item,i) in order.evidence" :key="i">{{item.station}} · {{item.integrity}} · {{item.completeness}}</p>
+  <p v-for="(item,i) in order.evidence" :key="i"><SiteName :code="item.station"/> · {{item.integrity}} · {{item.completeness}}</p>
  </template>
  <template v-else>
   <StepLine class="journey" :steps="journey(order,last?{stage:last.state,kind:last.kind,opened:last.opened,arrived:last.arrived,reviewed:last.reviewed}:undefined)"/>

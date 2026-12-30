@@ -16,11 +16,13 @@ from cryptography.exceptions import InvalidTag
 
 from core.common import Problem, decode, digest, require
 from pilot import persist_archive as archive
+from pilot import site_names
 from pilot.fleet_model import PARCEL
-from pilot.net_wire import enroll, exchange, hexkey, identity, private_path
+from pilot.net_wire import enroll, exchange, hexkey, identity, names, private_path
 from pilot.persist_service import locked
 
 INTERVAL = 2
+NAMES_EVERY = 30
 OFFLINE_LIMIT = 24 * 60 * 60
 FAULTS = ("OK", "SCANNER", "CAMERA", "SCALE", "LOW_DISK")
 ACTIONS = ("start", "finish", "release")
@@ -323,12 +325,26 @@ class Node:
         except Problem:
             return self.status()
 
+    def learn(self):
+        """Copy the names chosen on the central PC. No work depends on them, so any failure can wait."""
+        try:
+            found = names(self.home)
+            copy = private_path(self.home / site_names.FILE)
+            if found is not None and found != site_names.stored(copy):
+                site_names.write(copy, found)
+        except (Problem, OSError):
+            return
+
     def _heartbeat(self):
+        beats = 0
         try:
             while not self.interrupted.wait(INTERVAL):
                 with self.guard:
-                    if not self.disconnected:
-                        self.poll()
+                    online = not self.disconnected and not self.poll()["error"]
+                if online:
+                    if beats % NAMES_EVERY == 0:
+                        self.learn()
+                    beats += 1
         except Exception:
             self.fatal = True
             self.interrupted.set()

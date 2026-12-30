@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from pilot import persist_archive as ar
+from pilot import site_names
 from pilot.delivery_ops_field import ensure, path, public
 from pilot.delivery_ops_probe import _read
 
@@ -41,6 +42,19 @@ def backups(home):
             for r in state["backups"]
         ],
     )
+
+
+@public
+def naming(home):
+    """The names chosen in the workbench, or None if nobody has chosen any there yet."""
+    root = path(home)
+    if not (root / "storage.bin").is_file():
+        return None
+    active = _control(root)["active"]
+    saved = active and site_names.unseal(
+        root / "generations" / ar.valid_id(active) / "business", _read(root / "storage.key", 32)
+    )
+    return saved["values"] if saved and saved["revision"] else None
 
 
 def _weigh(folder, deadline):

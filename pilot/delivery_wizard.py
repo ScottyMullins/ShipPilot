@@ -11,6 +11,8 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
+from core.common import Problem
+from pilot import site_names
 from pilot.delivery_wizard_field import FieldWindow, stamp
 from pilot.delivery_wizard_paint import Card, Meter, Ring, Route, Timeline, amount
 from pilot.delivery_wizard_ui import AMBER, EDGE, INK, SUB, TEAL, problem
@@ -71,6 +73,8 @@ class Wizard(FieldWindow):
         self.saved = {}
         self.role = "desk"
         self.settings = {"host": "127.0.0.1", "port": "8743", "bundle": ""}
+        self.typed: dict = {}
+        self.fields: dict = {}
         self.build = {}
         self.trusted = False
         self.programs: dict = {}
@@ -84,6 +88,7 @@ class Wizard(FieldWindow):
         self.start()
         if self.saved:
             self.figure_out()
+            self.signpost()
             self.ready()
 
     def lay(self):
@@ -129,6 +134,8 @@ class Wizard(FieldWindow):
         self.lay()
         if self.saved:
             self.role = self.saved["role"]
+            self.learn_names()
+            self.signpost()
             self.ready()
         else:
             self.pick_role(self.role)
@@ -293,31 +300,64 @@ class Wizard(FieldWindow):
         )
         if self.role == "hub":
             self.note(self.body, f"服务地址　{args['host']}:{args['port']}", INK, top=16)
-            self.tip(
-                "部署时会建好中央库并**做第一份备份**。跨机使用还要**单独设置防火墙**，并把备份存到另一台电脑。"
-            )
         elif self.role == "node" and self.pending.get("bound"):
             self.note(self.body, "沿用已登记工位　" + self.pending["station"], INK, top=16)
         elif self.role == "node":
             self.note(self.body, "配对文件　" + args["bundle"], INK, top=16)
             self.tip("请先**启动中央服务**。配对成功以后，请删掉这份一次性文件。")
+        if self.role == "node":
+            self.note(self.body, "仓库和工位的名称**跟着中央机走**，不用在这里填。", top=16)
+        elif getattr(self.api, "kept_names", lambda: None)() is not None:
+            self.note(self.body, "仓库和工位的名称**沿用以前填的**，主管能在网页里改。", top=16)
         else:
+            self.name_form()
+        row = self.row(top=14)
+        self.button(row, "确认部署", lambda: self.deploy(args), "deploy", type_="primary", big=True)
+        self.button(row, "返回修改", lambda: (self.keep_names(), self.start()), "back", big=True)
+        if self.role == "hub":
+            self.tip(
+                "部署时会建好中央库并**做第一份备份**。跨机使用还要**单独设置防火墙**，并把备份存到另一台电脑。"
+            )
+        elif self.role == "desk":
             self.tip("以前用过的话，**原来的账号和密码继续有效**，不用重新创建。", "good")
-        row = self.row(top=20)
-        self.button(
-            row,
-            "确认部署",
-            lambda: self.run("正在部署，请不要关闭窗口…", lambda: self.api.deploy(**args), self.deployed),
-            "deploy",
-            type_="primary",
-            big=True,
-        )
-        self.button(row, "返回修改", self.start, "back", big=True)
+
+    def name_form(self):
+        """One column each for the place, shipping and returns. An empty field shows the code, as before."""
+        box = self.panel("给仓库和工位起个名字", top=14)
+        self.note(box, "可以不填，留空就显示编号。以后**主管能在网页里改**。", top=2)
+        line = self.row(box)
+        self.fields = {}
+        for i, (code, label) in enumerate(site_names.LABELS.items()):
+            line.columnconfigure(i // 2, weight=1, uniform="name")
+            cell = tk.Frame(line, bg=line["bg"])
+            cell.grid(row=i % 2, column=i // 2, sticky="ew", padx=(0, self.px(16) if i < 4 else 0))
+            self.fields[code] = self.input(
+                cell, "name_" + code, label + "　" + code, self.typed.get(code, "")
+            )
+
+    def keep_names(self):
+        for code in site_names.CODES:
+            if "name_" + code in self.vars:
+                self.typed[code] = self.vars["name_" + code].get()
+
+    def deploy(self, args):
+        self.keep_names()
+        try:
+            names = {} if self.role == "node" else site_names.clean(self.typed)
+        except Problem as e:
+            self.notice(site_names.explain(e), True)
+            if e.field in self.fields:
+                self.fields[e.field].focus_set()
+            return
+        extra = {"names": names} if names else {}
+        self.run("正在部署，请不要关闭窗口…", lambda: self.api.deploy(**args, **extra), self.deployed)
 
     def deployed(self, result):
         self.saved = result
         self.settings["bundle"] = ""
         self.lay()
+        self.learn_names()
+        self.signpost()
         self.ready()
         self.notice("部署好了，现在可以启动。")
 
@@ -378,6 +418,8 @@ class Wizard(FieldWindow):
         up, desk = self.up(role), self.up("desk")
         here = dict(icon=ROLES[role][3], on=up, name="这台电脑" if role == "desk" else ROLES[role][0])
         here["note"] = "正在运行" if up else "正在启动" if role in self.programs else "等你启动"
+        if self.names.get(self.station):
+            here["name"] = self.own(self.station)
         if role == "desk":
             free = self.disk.get("free")
             return [
@@ -532,6 +574,7 @@ class Wizard(FieldWindow):
         if unit == "desk":
             self.address, self.setup_code = report.get("url", ""), report.get("setup") or ""
         self.figure_out()
+        self.signpost()
         return self.opened() if unit == "desk" else (row["name"] + "可以用了。", False)
 
     def opened(self):
@@ -601,6 +644,14 @@ class Wizard(FieldWindow):
         if look:
             self.copies, disk = look(self.saved)
             self.disk.update(disk)
+        self.learn_names()
+
+    def learn_names(self):
+        """The names people gave this place. They can change in the workbench at any time."""
+        look = getattr(self.api, "naming", None)
+        if look:
+            found = look(self.saved)
+            self.names, self.station = found["names"], found["station"]
 
     # Upkeep
 
@@ -790,6 +841,7 @@ class Wizard(FieldWindow):
 
     def reread(self):
         def show(_):
+            self.signpost()
             self.backup()
             self.notice("已更新。")
 
@@ -800,7 +852,7 @@ class Wizard(FieldWindow):
             "invite", "给一台工位发配对文件", "文件**只能用一次**。重新签发以后，之前没用过的那份会失效。"
         )
         panel = self.panel("发给哪台工位")
-        self.choice(panel, "station", [(s, s) for s in ("ST-03", "ST-04", "RC-02", "RC-03")], "ST-03")
+        self.choice(panel, "station", [(s, self.own(s, True)) for s in site_names.STATIONS], "ST-03")
         self.note(
             panel, "**ST** 是发货工位，**RC** 是退货工位。已经登记的工位不会被替换。", top=12, size=14
         )
@@ -821,11 +873,8 @@ class Wizard(FieldWindow):
 
             def issued(expiration):
                 self.issue_page()
-                self.notice(
-                    station
-                    + " 配对文件已生成。有效期至 "
-                    + datetime.fromtimestamp(expiration).strftime("%Y-%m-%d %H:%M:%S")
-                )
+                until = datetime.fromtimestamp(expiration).strftime("%Y-%m-%d %H:%M:%S")
+                self.notice(self.own(station + " 配对文件已生成。有效期至 " + until, True))
 
             self.run("正在核对登记状态…", lambda: self.api.invite(station, dest), issued)
 

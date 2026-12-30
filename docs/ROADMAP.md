@@ -20,18 +20,18 @@ flowchart LR
 | **New look** for the web console and the Windows program | Both share one design. **Each page has exactly one way in** |
 | **English and Chinese everywhere**, including generated documents | An exported sheet follows the language of the person who made it |
 | **Safer sign-in** | Wrong passwords from a stranger **cannot lock out** the real user |
+| **Your own names** | The warehouse, the store and the stations are named during setup. The supervisor can change them, and **older packages still pass their check** |
 | **No waiting in line** | One person's large download **does not slow down** everyone else |
 | **Open source basics** | License, contribution guide and security contact are in place |
 
 ### Still missing before hardware
 
-These three decide whether anyone outside the project can **use it for real**.
+These two decide whether anyone outside the project can **use it for real**.
 
 | Work | Why it matters | Done when |
 | --- | --- | --- |
-| **1. Your own warehouse name** | `WH1`, `SHOP-A` and the station numbers are **written into about 90 source files** | A new user names the warehouse, shop and stations during setup |
-| **2. Bring in real orders** | Orders can **only be generated**. There is no import | A spreadsheet with order number, item and weight becomes orders, and mistakes are listed line by line |
-| **3. Film with a phone or webcam** | It gives **real footage without any integration** | A browser records or uploads a clip, the weight is typed in, and both are sealed like station footage |
+| **1. Bring in real orders** | Orders can **only be generated**. There is no import | A spreadsheet with order number, item and weight becomes orders, and mistakes are listed line by line |
+| **2. Film with a phone or webcam** | It gives **real footage without any integration** | A browser records or uploads a clip, the weight is typed in, and both are sealed like station footage |
 
 ### Worth doing, not blocking
 
@@ -73,6 +73,5 @@ The driver code for scanners, scales and cameras **exists but has never met a re
 
 | Question | Suggested answer |
 | --- | --- |
-| Which stage 1 item goes first? | **Your own warehouse name.** Import and webcam both depend on it |
 | Which scanner and scale models? | Pick **one of each** and buy two, so there is a spare to test with |
 | How long is footage kept? | **90 days**, longer while a case is open |

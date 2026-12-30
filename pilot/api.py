@@ -12,7 +12,7 @@ from core.common import Problem, digest, require
 from core.evidence.register import uuid_text
 from edge.runtime import transaction
 from phase3.access import scope
-from pilot import desk, gate
+from pilot import desk, gate, site_names
 from pilot.verify_report import envelope
 
 FIELDS = {
@@ -170,6 +170,7 @@ def install(env):
     from pilot import appeal_api, case_desk, endurance_api, handoff, line, management, rig_api, shift_api
 
     gate.install(env)
+    env.exports.names = lambda: site_names.current(env)
     env.pilot_switch_lock = threading.Lock()
     env.pilot_paused = False
     key = env.durable_key("pilot") if getattr(env, "persistent", False) else Ed25519PrivateKey.generate()

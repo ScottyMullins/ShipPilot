@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
 import {iam,type Principal} from './identity'
+import {central,names,type Names} from './names'
+import NameSign from './NameSign.vue'
 
 const props=defineProps<{flow:'setup'|'login'|'password',user?:Principal}>()
 const emit=defineEmits<{signed:[user:Principal],logout:[]}>()
 const code=ref(''),username=ref(''),display=ref(''),password=ref(''),next=ref(''),confirm=ref('')
 const error=ref(''),busy=ref(false),success=ref(false)
+// The Windows program may have asked for the names already. Then they are filled in here.
+const given=JSON.stringify(names.value),own=ref<Names>({...names.value}),wrong=ref(''),unfolded=ref(false)
 const setup=computed(()=>props.flow==='setup')
 const change=computed(()=>props.flow==='password')
 const titles={setup:'创建管理员并进入',login:'登录',password:'保存新密码'}
 async function submit(){
  if(busy.value)return
  const secret=change.value?next.value:password.value
- error.value='';success.value=false
+ error.value=wrong.value='';success.value=false
  if(props.flow!=='login'){
    if(secret!==confirm.value){error.value='两次输入的密码不同，请核对后重新提交。';return}
    if(change.value&&password.value===secret){error.value='新密码与原密码相同，请更换。';return}
@@ -21,7 +25,8 @@ async function submit(){
    }
  }
  const body=change.value?{current:password.value,password:secret}:
-   {username:username.value.trim().toLowerCase(),password:secret,...(setup.value?{display:display.value.trim(),code:code.value.trim()}:{})}
+   {username:username.value.trim().toLowerCase(),password:secret,...(setup.value?{display:display.value.trim(),code:code.value.trim(),
+     ...(!central.value&&JSON.stringify(own.value)!==given?{names:own.value}:{})}:{})}
  busy.value=true
  try{
    const person=await iam<Principal>(props.flow,body)
@@ -30,6 +35,8 @@ async function submit(){
    emit('signed',person)
  }catch(e){
    error.value=(e as Error).message
+   wrong.value=(e as {field?:string}).field||''
+   if(wrong.value)unfolded.value=true
    if(props.flow==='login')password.value=''
  }finally{busy.value=false}
 }
@@ -57,6 +64,11 @@ async function submit(){
    <input v-model="confirm" type="password" required autocomplete="new-password" maxlength="128" :disabled="busy" data-testid="iam-confirm" placeholder="再次输入新密码">
    <span>使用 **12 至 128 个字符**，避免重复单个字符或使用账号名。</span>
  </label>
+ <details v-if="setup&&!central" class="naming" data-testid="iam-names" :open="unfolded" @toggle="unfolded=($event.target as HTMLDetailsElement).open">
+   <summary>给仓库和工位起个名字<small>{{given==='{}'?'可以不填':'已经填好'}}</small></summary>
+   <NameSign editing :names="own" :disabled="busy" :wrong="wrong" @change="own=$event"/>
+   <p>留空就显示编号。以后**主管能在「工位与设备」里改**。</p>
+ </details>
  <p v-if="error" role="alert" class="warning" data-testid="iam-error">{{error}}</p>
  <p v-if="success&&change&&!user?.must_change" role="status" class="notice">密码已修改，其他会话已失效。</p>
  <button type="submit" class="solid" data-testid="iam-submit" :disabled="busy">{{busy?'正在核对…':titles[flow]}}</button>
@@ -69,6 +81,9 @@ async function submit(){
 .credentials label span{font-size:12px;font-weight:400;color:var(--sub);line-height:1.65}
 .credentials input:not([type=hidden]){width:100%;padding:10px 13px;font:400 14px/1.5 var(--sans);min-height:44px;border-color:var(--control)}
 .credentials input::placeholder{color:var(--sub)}.credentials input:focus-visible{outline-color:var(--focus)}
-.credentials button{min-height:44px;font-weight:650}.credentials p{margin:0}.credentials label+button{margin-top:4px}
+.naming{border:1px solid var(--edge);border-radius:6px;padding:0 13px}
+.naming summary{padding:10px 0;font-size:14px;font-weight:600;cursor:pointer}.naming[open] summary{padding-bottom:16px}
+.naming summary small{margin-left:10px;font-size:12px;font-weight:400;color:var(--sub)}
+.credentials button{min-height:44px;font-weight:650}.credentials p{margin:0}.credentials .naming p{margin:14px 0 12px;font-size:12px;color:var(--sub)}.credentials label+button{margin-top:4px}
 @media(max-height:790px){.credentials{gap:11px}.credentials input:not([type=hidden]){padding:8px 11px;min-height:40px}}
 </style>

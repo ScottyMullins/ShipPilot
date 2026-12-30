@@ -25,6 +25,7 @@
 | --- | --- |
 | **Never overwrite evidence.** Add a new record instead | A record that can change proves nothing |
 | **Keep the second person.** Do not let anyone approve their own request | It is the core promise of the product |
+| **Store codes, not names.** Write `ST-03` as usual. Pages put in the name people chose | Renaming must never touch old evidence |
 | **Simulated data only.** No real labels, faces, addresses or footage | The repository is public |
 | **One way into each page.** Do not add shortcuts to a page that has a menu entry | People learn one route and remember it |
 | **Use the shared scale** at the top of [`console/style.css`](console/style.css) | Colours, sizes and buttons stay consistent |

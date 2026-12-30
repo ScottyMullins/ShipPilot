@@ -17,7 +17,7 @@ const headings={setup:'创建首个管理员',password:'设置个人密码',logi
      <div class="logo"><svg width="30" height="30" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M4 7h13a5.8 5.8 0 0 1 0 11.6h-6" stroke="#31a892" stroke-width="4.4" stroke-linecap="round"/><circle cx="6.4" cy="18.6" r="4" fill="white" stroke="#6f8fdc" stroke-width="3.4"/></svg>发货留证</div>
      <IdentityParcel class="scene"/>
      <div><p class="motto">每件包裹，出去和回来都有**录像**和**重量**。</p>
-     <div class="location"><span>WH1 仓</span><span>SHOP-A</span></div></div>
+     <div class="location"><span>WH1 仓</span><span>{{'SHOP-A'}}</span></div></div>
    </div>
    <div class="entry">
      <LanguagePicker/>
@@ -40,7 +40,7 @@ const headings={setup:'创建首个管理员',password:'设置个人密码',logi
 .logo{display:flex;align-items:center;gap:13px;font-size:18px;font-weight:700;letter-spacing:.065em}
 .scene{width:100%;margin:auto}
 .motto{margin:0 0 14px;font-size:16px;color:#c5d0df}.motto :deep(b){color:white}
-.location{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--rail-sub)}
+.location{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:14px;color:var(--rail-sub)}
 .location span+span{padding-left:14px;border-left:1px solid var(--rail-edge)}
 .entry{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;padding:clamp(32px,4vw,58px) clamp(32px,4.5vw,69px);min-width:0;min-height:534px}
 .entry h1{font-size:28px;line-height:1.3;margin:0}

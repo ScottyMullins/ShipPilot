@@ -1,4 +1,4 @@
-"""Fixed, localized summary sheet. All captions come from an allowlist or typed values."""
+"""Fixed, localized summary sheet. All captions come from an allowlist, checked names or typed values."""
 
 import math
 import os
@@ -8,6 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from edge.tare import mg
+from pilot import site_names
 from pilot.appeal_words import speaker
 
 INK = "#153344"
@@ -97,7 +98,10 @@ def draw_summary(spec, shots):
     note = spec["note"]
     g.rectangle((0, 0, 1239, 152), fill=INK)
     g.rectangle((60, 39, 69, 111), fill="#5bd3ad")
-    text(96, 73, say(TOPICS[note]), 56, "white", True, 700)
+    place = site_names.place(spec.get("names", {}), "    ·    ")
+    text(96, 57 if place else 73, say(TOPICS[note]), 56, "white", True, 700)
+    if place:
+        text(98, 115, place, 27, "#d5e6e4", width=690)
     text(830, 51, say("模拟材料    /    脱敏预览"), 29, "#a4eedc", True, 360)
     text(830, 104, say("材料编号") + "    " + spec["reference"], 25, "white", width=360)
 

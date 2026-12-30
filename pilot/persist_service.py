@@ -16,7 +16,7 @@ from uuid import uuid4
 from core.common import Problem, now, require, utc
 from lab.cluster import copy_generation
 from lab.runtime import Laboratory
-from pilot import continuity, persist_identity
+from pilot import continuity, persist_identity, site_names
 from pilot import persist_archive as ar
 from pilot import persist_pg as pg
 from pilot.persist_check import check_accounts, close_permits, comparable, crosscheck, idle
@@ -95,6 +95,7 @@ class Repository:
     station_feed: Path | None = None
     network_home: Path | None = None
     network_fixture: bool = False
+    names_seed: Path | None = None
 
     def __init__(self, home, backup_root=None, *, interval=10, keep=14, witness_root=None):
         self.home = Path(home).resolve()
@@ -596,6 +597,7 @@ class Repository:
             self.event(action, ident=source)
             self.env = env
             env.repo = self
+            site_names.load(env, self.names_seed)
             from pilot.switchboard import restart as boot_components
 
             boot_components(self)

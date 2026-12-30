@@ -1,4 +1,5 @@
 import {ref} from 'vue'
+import {trouble} from './names'
 export type Principal={username:string,display:string,permissions:string[],roles:string[],revision:number,must_change:boolean,expires_at:string,account_expires_at:string|null,tenant:string,shop:string,warehouse:string}
 export const secure=ref(false), principal=ref<Principal>()
 export const can=(p:string)=>!secure.value||!!principal.value?.permissions.includes(p)
@@ -33,7 +34,7 @@ export async function iam<T=any>(op:string,body:object={}):Promise<T>{
    const reply=await r.json()
    if(!r.ok){
      if(reply.code==='LOGIN_REQUIRED'&&owner===principal.value&&(changesSession||!sessionChange))invalidate()
-     throw Error(errors[reply.code]||'操作未完成，请刷新后重试。')
+     throw Object.assign(Error(trouble(reply.code,reply.field)||errors[reply.code]||'操作未完成，请刷新后重试。'),{field:reply.field})
    }
    return reply
  }finally{if(changesSession)sessionChange--}

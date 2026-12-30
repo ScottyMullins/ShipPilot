@@ -20,6 +20,8 @@ class Engine:
         self.storage, self.keys, self.key = storage, keys, key
         self.root = Path(root)
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # The pilot fills in the names people gave their warehouse, shop and stations.
+        self.names = dict
 
     def read(self, j, ext):
         require(ext in ("zip", "pdf", "png") and j["output_ref"], 409, "NO_FILE")

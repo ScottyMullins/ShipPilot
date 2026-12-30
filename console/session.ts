@@ -1,5 +1,6 @@
 import {trialNotice} from './trial'
 import {client,invalidate,pollingAllowed,principal,secure,snapshotSignal} from './identity'
+import type {Names} from './names'
 export const openPilot = new URLSearchParams(location.search).has('pilot')
 const key = location.hash.slice(1) || sessionStorage.getItem('demo') || ''
 const route = new URLSearchParams(location.search)
@@ -31,7 +32,7 @@ export async function request(path:string, auth?:Headers, body?:unknown,idempote
     const info=await response.json().catch(()=>({}))
     if(response.status===401&&principal.value===owner&&!signal?.aborted&&pollingAllowed())invalidate()
     if (response.status===403 && !auth&&!secure.value) throw Error('请使用本次启动窗口给出的完整地址打开联调台。')
-    throw Error((info.code || '请求失败')+' · HTTP '+response.status+(info.request_id?' · '+info.request_id:''))
+    throw Object.assign(Error((info.code || '请求失败')+' · HTTP '+response.status+(info.request_id?' · '+info.request_id:'')),{field:info.field})
   }
   const data=await response.json()
   if(secure.value&&body===undefined&&(signal?.aborted||principal.value!==owner||!pollingAllowed()))throw Error('LOGIN_REQUIRED')
@@ -40,7 +41,7 @@ export async function request(path:string, auth?:Headers, body?:unknown,idempote
 export type Site = 'ST-03'|'RC-02'
 type Snapshot = {source_version:number,event_id:string, packages:{package_id:string,tracking_no:string,lines:{package_line_id:string}[]}[]}
 export type Lab = {
-  hosted?:boolean
+  hosted?:boolean,names?:Names
   chain?:boolean,chain_station?:string,
   storage?:boolean,faults?:boolean,trial?:boolean,continuity?:boolean,switching?:boolean,reviewers?:string[],managers?:string[],pilot:boolean,phase3:boolean,phase2:boolean,pg:string,edge:number,orders:number,audit:number,sample:Snapshot,
   tape:{step:number,operationId:string,method:string,path:string,response:object}[],

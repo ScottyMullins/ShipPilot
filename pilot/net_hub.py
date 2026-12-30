@@ -18,6 +18,7 @@ from core.common import Problem, now, require
 from pilot import net_media as media
 from pilot import net_store as store
 from pilot import net_wire as wire
+from pilot import site_names
 from pilot.persist_archive import atomic, encode
 from pilot.persist_service import locked
 
@@ -247,6 +248,10 @@ def remote(home, route, credential, body):
             from pilot.unified_hub import remote
 
             return remote(c, station, device, data)
+        if route == wire.NAMES:
+            require(not data, 422, "FIELDS")
+            names = home / site_names.FILE
+            return dict(names=site_names.stored(names) if names.is_file() else None)
         store.tick(c, stamp)
         if route == "/v1/block":
             return media.append(c, station, device, data)

@@ -3,6 +3,8 @@
 import re
 from html import escape
 
+from pilot import site_names
+
 DECISIONS = {
     "AGREE": ("支持这次退货", "Accept the return"),
     "DISPUTE": ("建议申诉", "Dispute the return"),
@@ -54,7 +56,13 @@ def grams(value):
     return f"{value:,} g" if isinstance(value, int) else "—"
 
 
-def build(ticket, label, order, case, history, files):
+def post(names, code):
+    """A station by its name. The code next to it is the one in the signed record."""
+    return f"<b>{escape(names[code])}</b> <code>{escape(code)}</code>" if names.get(code) else escape(code)
+
+
+def build(ticket, label, order, case, history, files, names=None):
+    names = names or {}
     sealed = {bool(e["cid"]): e["body"] for e in history if e["action"] == "seal"}
     sent = sealed.get(False, {}).get("net_g")
     back = sealed.get(True, {}).get("net_g")
@@ -83,7 +91,7 @@ def build(ticket, label, order, case, history, files):
         if body.get("decision") in DECISIONS:
             lines.append(f"<b>{both(DECISIONS[body['decision']])}</b>")
         if e["action"] == "seal":
-            lines.append(f"{escape(body['station'])} · <b>{grams(body['net_g'])}</b>")
+            lines.append(f"{post(names, body['station'])} · <b>{grams(body['net_g'])}</b>")
             lines.append(f"<small>回执 Receipt</small> <code>{escape(str(body['receipt']))}</code>")
         if body.get("note"):
             lines.append(f"<q>{escape(body['note'])}</q>")
@@ -93,13 +101,15 @@ def build(ticket, label, order, case, history, files):
             f"<td>{'<br>'.join(lines)}</td></tr>"
         )
     total = sum(map(len, files.values()))
+    place = escape(site_names.place(names))
+    where = f"<p><b>{place}</b></p>\n" if place else ""
     booked = f" · <b>{grams(order.get('net'))}</b>" if isinstance(order.get("net"), int) else ""
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>{escape(ticket)} · {escape(label)}</title><style>{STYLE}</style></head><body><main>
 <small>发货留证 · 证据核对单 / ShipPilot · Evidence sheet</small>
-<h1>{escape(ticket)} <span class="en">{escape(label)}</span></h1>
+{where}<h1>{escape(ticket)} <span class="en">{escape(label)}</span></h1>
 <p>{both(("下单时间", "Ordered"))} {escape(str(order["ordered"]))}　{both(("账面重量", "Listed weight"))}{booked or " —"}</p>
 <p class="trial"><b>这是模拟演练的记录。</b>没有提交给平台，不能当作签收或退款凭据。<br>
 <b>This is a rehearsal record.</b> It was not sent to any platform and proves no delivery or refund.</p>

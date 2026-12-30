@@ -76,6 +76,8 @@ def workspace(args):
                     None if test else os.getenv("SHIP_BACKUP_DIR") or None,
                     witness_root=None if test else os.getenv("SHIP_WITNESS_DIR"),
                 )
+                if not test and os.getenv("SHIP_NAMES"):
+                    repo.names_seed = Path(os.environ["SHIP_NAMES"])
                 if not test and os.getenv("SHIP_ST03_FEED"):
                     repo.station_feed = Path(os.environ["SHIP_ST03_FEED"])
                 if getattr(args, "network_test", False):

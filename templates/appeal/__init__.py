@@ -1,4 +1,7 @@
-"""One fixed, raster-only template. No user HTML, URLs, fonts or embedded source files."""
+"""One fixed, raster-only template. No user HTML, URLs, fonts or embedded source files.
+
+The names of the warehouse, the shop and the stations are the only words in it that somebody typed.
+"""
 
 import os
 from io import BytesIO
@@ -8,6 +11,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 
 from core.common import require
+from pilot import site_names
 from pilot.appeal_words import speaker
 
 
@@ -38,11 +42,15 @@ def render(s, issues):
         g.rounded_rectangle((68, y, 1172, y + h), 18, fill)
 
     mode = say("仅供内部预览" if issues else ("内部归档" if s["purpose"] == "INTERNAL" else "已核准材料"))
+    names = site_names.clean(s.get("names", {}))
+    place = site_names.place(names, "     ·     ")
     g.rectangle((0, 0, 1240, 195), "#123347")
-    txt(78, 40, say("退件核对单"), 60, "white", True)
+    txt(78, 18 if place else 40, say("退件核对单"), 60, "white", True)
+    if place:
+        txt(78, 101, place, 30, "white", width=780)
     txt(
         78,
-        128,
+        147 if place else 128,
         f"{say('订单尾号')}  {s['tail']}     ·     {say('案件版本')} {s['case_version']}"
         f"     ·     {say('时间按 UTC 标注')}",
         26,
@@ -95,7 +103,10 @@ def render(s, issues):
                 width=520,
             )
             continue
-        txt(x, 640, m["time"][:19].replace("T", " ") + " UTC", 24)
+        at = m["time"][:19].replace("T", " ") + " UTC"
+        if names.get(m.get("station")):
+            at += "   ·   " + site_names.checked(names, m["station"])
+        txt(x, 640, at, 24, width=520)
         txt(
             x,
             688,

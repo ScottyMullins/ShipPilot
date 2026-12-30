@@ -5,13 +5,14 @@ import subprocess
 import sys
 import time
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import filedialog, messagebox
 from unittest.mock import Mock
 
 import pytest
 
 from pilot import delivery_run
 from pilot.delivery_ops_view import changes
+from pilot.desktop_locale import translate
 from tests import delivery_wizard as desk
 from tests.delivery_wizard import click, hear, profile, settle
 
@@ -91,6 +92,63 @@ def test_each_page_has_one_way_in(ui, role):
         click(ui, page)
         assert ui.section == page
         assert not set(ui.actions) & (set(pages) - {page}), page
+
+
+def test_first_deployment_asks_for_names_and_keeps_what_was_typed(ui):
+    click(ui, "check", "confirm")
+    assert ui.vars["name_WH1"].get() == "" and "可以不填" in shown(ui.body)
+    ui.vars["name_WH1"].set("  华东仓 ")
+    ui.vars["name_ST-03"].set("台/1")
+    click(ui, "deploy")
+    ui.api.deploy.assert_not_called()
+    assert "发货工位" in ui.status["text"] and ui.vars["name_ST-03"].get() == "台/1"
+    click(ui, "back", "check", "confirm")
+    assert ui.vars["name_WH1"].get() == "  华东仓 "
+    ui.vars["name_ST-03"].set("1 号打包台")
+    click(ui, "deploy")
+    names = ui.api.deploy.call_args.kwargs["names"]
+    assert names == {"WH1": "华东仓", "ST-03": "1 号打包台"}
+
+
+def test_a_station_pc_leaves_the_names_to_the_central_pc(ui):
+    click(ui, "role_node")
+    ui.vars["bundle"].set("配对.json")
+    click(ui, "check", "confirm")
+    assert not [key for key in ui.vars if key.startswith("name_")] and "跟着中央机走" in shown(ui.body)
+    click(ui, "deploy")
+    assert "names" not in ui.api.deploy.call_args.kwargs
+
+
+def test_names_from_an_earlier_workbench_are_not_asked_again(ui):
+    ui.api.kept_names = Mock(return_value={"WH1": "旧仓"})
+    click(ui, "check", "confirm")
+    assert "name_WH1" not in ui.vars and "沿用以前填的" in shown(ui.body)
+    click(ui, "deploy")
+    assert "names" not in ui.api.deploy.call_args.kwargs
+
+
+def test_the_program_shows_names_and_never_translates_them(ui, monkeypatch):
+    # These words have an English version of their own. As names they stay the way they were typed.
+    names = {"WH1": "工作台", "ST-04": "启动"}
+    assert all(translate(name, "en") != name for name in names.values())
+    monkeypatch.setattr("pilot.desktop_locale.save", lambda _: True)
+    ui.api.naming = Mock(return_value=dict(names=names, station="ST-04"))
+    deployed(ui, "node")
+    assert ui.place["text"] == "本机 · 工作台" and "启动\n等你启动" in shown(ui.body)
+    ui.choose("en")
+    assert ui.place["text"] == "This PC · 工作台" and "启动\nWaiting for you" in shown(ui.body)
+    ui.api.naming.return_value = dict(names=names, station="")
+    ui.api.invite = Mock(return_value=1_800_000_000)
+    deployed(ui, "hub")
+    click(ui, "invite")
+    assert "启动 ST-04" in shown(ui.body) and "RC-02" in shown(ui.body)
+    ui.vars["station"].set("ST-04")
+    monkeypatch.setattr(filedialog, "asksaveasfilename", lambda **_: "pair.json")
+    click(ui, "save_invite")
+    ui.api.invite.assert_called_once_with("ST-04", "pair.json")
+    assert ui.status["text"].startswith("The pairing file for 启动 ST-04 is ready")
+    click(ui, "field")
+    assert ui.vars["site"].get() == "工作台"
 
 
 def test_space_adds_up_and_backups_show_their_age(ui, tmp_path):

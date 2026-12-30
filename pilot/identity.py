@@ -11,6 +11,7 @@ from starlette.responses import JSONResponse
 
 from core.common import Problem, require
 from lab.replay import Tape
+from pilot import site_names
 from pilot.accounts import Accounts, seat_name
 from pilot.identity_policy import STATIONS, members, policy, project, sync_owner
 
@@ -71,6 +72,7 @@ def snapshot(env, user):
         phase3=True,
         auth=auth,
         shift=sites,
+        names=site_names.current(env),
         reviewers=members(env, {"risk", "service", "approve"}) if "approve" in perms else [],
         managers=members(env, {"manage"}) if "manage" in perms else [],
         sample=Tape().steps[0]["body"] if perms.intersection({"shipping", "service"}) else None,
@@ -152,7 +154,14 @@ class Gateway:
                 user = self.accounts.principal(token, touch=False)
             except Problem:
                 user = None
-            return reply(dict(secure=True, setup=self.accounts.requires_setup(), user=user))
+            state = dict(secure=True, setup=self.accounts.requires_setup(), user=user)
+            # A server can be reached by strangers. They learn the shop's name only after signing in.
+            hosted = getattr(getattr(self.env, "repo", None), "site", None)
+            if names := {} if hosted and not user else site_names.current(self.env):
+                state["names"] = names
+            if site_names.central(self.env):
+                state["central"] = True
+            return reply(state)
         if path.startswith("/identity/"):
             require(req.method == "POST", 405, "METHOD")
             op = path[len("/identity/") :]
@@ -161,7 +170,14 @@ class Gateway:
                 who = self.authenticate(req, token)["username"]
             place = seat_name(who.lower()) if isinstance(who, str) else ""
             seat = req.cookies.get(place, "")
+            # Check the names first, so a typing mistake never leaves an account without them.
+            names = data.pop("names", None) if op == "setup" else None
+            if names is not None:
+                require(not site_names.central(self.env), 409, "NAME_CENTRAL")
+                names = site_names.clean(names)
             result, new = self.accounts.dispatch(op, data, token, seat)
+            if names is not None:
+                site_names.begin(self.env, names, result["username"])
             if op in (
                 "create",
                 "update",
@@ -380,7 +396,8 @@ class Gateway:
             finally:
                 held.close()
         except Problem as exc:
-            response = reply({"code": exc.code}, exc.status)
+            where = {"field": exc.field} if exc.field and exc.code.startswith("NAME_") else {}
+            response = reply({"code": exc.code} | where, exc.status)
         await response(scope, receive, send)
 
 

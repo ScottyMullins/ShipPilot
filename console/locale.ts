@@ -1,5 +1,6 @@
 import {ref, watchEffect} from 'vue'
 import catalog from './english.json'
+import {swap} from './names'
 
 export type Language = 'en' | 'zh-CN'
 const key='shippilot.locale'
@@ -39,7 +40,7 @@ function compose(text:string):string|undefined {
     if(values&&!(short&&values.some(v=>han.test(v))))return target.replace(/\{(\d)\}/g,(_,n)=>values[Number(n)-1])
   }
 }
-export function ui(value:unknown, fragments=true):unknown {
+function translate(value:unknown, fragments:boolean):unknown {
   if(language.value!=='en'||typeof value!=='string'||!chinese.test(value)) return value
   const text=value.trim(),exact=lookup(text)
   if(exact!==text)return value.replace(text,()=>exact)
@@ -50,6 +51,11 @@ export function ui(value:unknown, fragments=true):unknown {
     return value
   }
   return han.test(value)?words(value).trim():words(value)
+}
+// Every text on a page passes here. The names people chose come last, so they are never translated.
+export function ui(value:unknown, fragments=true):unknown {
+  const text=translate(value,fragments)
+  return typeof text==='string'?swap(text):text
 }
 const title=ref('发货留证 · 一期联调台')
 export function pageTitle(text:string){title.value=text}

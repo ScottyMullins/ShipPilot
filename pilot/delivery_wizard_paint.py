@@ -123,12 +123,13 @@ class Painted(tk.Canvas):
         raise NotImplementedError
 
     def words(self, x, y, value, size=14, color=INK, bold=False, anchor="center", width=0, **extra):
+        shown = self.shell.tr(value)
         return self.create_text(
             x,
             y,
-            text=self.shell.tr(value),
+            text=shown,
             fill=color,
-            font=self.shell.font(size, bold, value),
+            font=self.shell.font(size, bold, shown if callable(value) else value),
             anchor=anchor,
             width=width,
             **extra,

@@ -14,6 +14,7 @@ const SwitchAdmin=deferred(()=>import('./SwitchAdmin.vue'))
 const FaultAdmin=deferred(()=>import('./FaultAdmin.vue'))
 import {principal,secure,can,iam,pollingAllowed,type Principal} from './identity'
 import {request,type Lab} from './session'
+import {central,learn} from './names'
 import LineStrip from './LineStrip.vue'
 import {route,restore,allowed,go,openMap,trialEnabled,stampEnabled,chainEnabled,chainStation,hosted} from './workbench'
 const loaded=ref(false),failure=ref(''),setup=ref(false),message=ref(''),lab=ref<Lab>(),account=ref('')
@@ -50,6 +51,8 @@ function enter(){
 }
 function reset(msg=''){
  ++serial
+ // A server shows its names only to people who have signed in.
+ if(hosted.value)learn()
  trialEnabled.value=false
  hosted.value=false
  chainEnabled.value=false
@@ -77,6 +80,7 @@ async function signed(user:Principal){
  try{
    const snapshot:Lab=await request('/lab/state')
    if(batch!==serial)return
+   learn(snapshot.names)
    trialEnabled.value=!!snapshot.trial&&!!snapshot.storage
    hosted.value=!!snapshot.hosted
    chainEnabled.value=!!snapshot.chain
@@ -99,6 +103,8 @@ async function boot(){
    if(secure.value){
      sessionStorage.removeItem('demo')
      setup.value=status.setup
+     learn(status.names)
+     central.value=!!status.central
      pageTitle('登录 · 发货留证')
      if(status.user)await signed(status.user)
    }
@@ -145,7 +151,7 @@ onUnmounted(()=>{
  <div v-else class="work-shell account-shell" data-tone="base" data-testid="identity-shell">
     <header class="strip">
      <span class="mark"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M4 7h13a5.8 5.8 0 0 1 0 11.6h-6" stroke="var(--out)" stroke-width="4.4" stroke-linecap="round"/><circle cx="6.4" cy="18.6" r="4" fill="white" stroke="var(--back)" stroke-width="3.4"/></svg><span>发货留证</span></span>
-     <span class="place"><b>WH1 仓</b><span class="store">SHOP-A</span></span><span class="badge">模拟环境</span>
+     <span class="place"><b>WH1 仓</b><span class="store">{{'SHOP-A'}}</span></span><span class="badge">模拟环境</span>
      <LanguagePicker/>
      <button v-if="allowed().length" @click="enter">返回工作台</button>
      <button data-session-exit data-testid="iam-logout" @click="logout">退出登录</button>

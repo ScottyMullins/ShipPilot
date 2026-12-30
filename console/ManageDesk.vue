@@ -16,7 +16,11 @@ const props = defineProps<{ lab: Lab & {net_enabled?:boolean}, panel: string }>(
 const base = '/workbench/management/'
 const data = ref<State>()
 const trail = ref<Trail>()
+import {ui} from './locale'
+import {learn,swap} from './names'
 import SiteHandover from './SiteHandover.vue'
+import SiteName from './SiteName.vue'
+import SiteNames from './SiteNames.vue'
 import FieldRecord from './FieldRecord.vue'
 import LiveRecord from './LiveRecord.vue'
 import FleetDesk from './FleetDesk.vue'
@@ -50,7 +54,7 @@ const shownRoles=computed(()=>secure.value?Object.fromEntries((data.value?.staff
 const staff = computed(() => (data.value?.staff || []).filter(row =>
   (!role.value || role.value === row.role_code) && row.actor_id.toLowerCase().includes(filter.value.trim().toLowerCase())))
 const visibleEvents = computed(() => (trail.value?.events || []).filter(row =>
-  [row.actor,row.action,row.detail,row.resource,row.request].join(' ').toLowerCase().includes(filter.value.trim().toLowerCase())))
+  [row.actor,row.action,row.detail,swap(row.detail),row.resource,swap(row.resource),row.request,...(row.names||[]).flat()].join(' ').toLowerCase().includes(filter.value.trim().toLowerCase())))
 const totals = computed(() => {
   const c = data.value?.counts
   return c ? [
@@ -99,6 +103,7 @@ async function refresh(path?:string, body?:object, success?:string) {
   try {
     const lab: Lab = await request('/lab/state')
     if (generation !== id) return
+    if (secure.value) learn(lab.names)
     people.value=(lab.managers||[]).filter(id=>id!==user)
     if(!people.value.includes(recipient.value)||path)recipient.value=''
     const auth = lab.auth[user]
@@ -179,7 +184,7 @@ function record(id:string) {
 <template>
 <div class="management" data-testid="management" :aria-busy="busy">
   <div class="spread toolbar">
-    <span v-if="data">{{ data.shop }} · {{ data.warehouse }}　{{ who(actor) }}　{{ localTime(data.at) }} 更新</span>
+    <span v-if="data">{{ ui(data.shop) }} · {{ data.warehouse }}　{{ who(actor) }}　{{ localTime(data.at) }} 更新</span>
     <span v-else>本店记录 · {{ who(actor) }} · 北京时间</span>
     <div class="choices">
       <button v-if="panel==='overview' && data" :disabled="busy" class="solid" @click="download(data)">下载运营报表</button>
@@ -210,7 +215,7 @@ function record(id:string) {
           <h2>两个工位，能不能交班</h2>
           <article v-for="post in data.sites" :key="post.station" class="record post">
             <div class="spread">
-              <strong><code>{{post.station}}</code> {{sites[post.station]}}</strong>
+              <strong><code>{{ui(post.station)}}</code> {{sites[post.station]}}</strong>
               <b class="state" :class="{bad:handover(post).length||post.handover}">{{post.handover?'正在等 '+who(post.handover.to)+' 签收':handover(post).length?`先处理 ${handover(post).length} 项`:'可以交班'}}</b>
             </div>
             <dl class="counts">
@@ -257,6 +262,7 @@ function record(id:string) {
           <p class="sub trail-line"><span>参考件 <b>{{ post.device.calibration_mg.map(n=>n/1000+' g').join(' / ') }}</b></span><span>最近自检 <b>{{ localTime(post.device.at) }}</b></span><span>上次正常 <b>{{ localTime(post.device.last_good) }}</b></span><span>{{ post.device.firmware }}</span></p>
         </section>
       </div>
+      <SiteNames v-if="secure" :naming="data.naming" :auth="lab.auth[actor]||{}" @done="refresh()"/>
       <FieldRecord v-if="!lab.hosted"/>
       <LiveRecord v-if="!lab.hosted && secure && can('manage')" />
       <section>
@@ -347,7 +353,7 @@ function record(id:string) {
         <section data-testid="store-control">
           <SiteHandover v-if="secure" :key="station+'-'+current.revision" :station="station" @done="refresh()"/>
           <div class="spread"><h2>全店停复工</h2><strong>{{ data.gate.write_enabled ? '模拟运行' : '暂停新增' }}</strong></div>
-          <p>店铺 {{ data.shop }} · 版本 {{ data.gate.revision }} · 任务领取 {{ data.gate.workers_enabled?'开启':'暂停' }}</p>
+          <p>店铺 {{ ui(data.shop) }} · 版本 {{ data.gate.revision }} · 任务领取 {{ data.gate.workers_enabled?'开启':'暂停' }}</p>
           <p>上次依据为 {{ data.gate.reason==='isolated simulation'?'初始模拟配置':data.gate.reason }}。</p>
           <p class="warning">操作**影响两个工位**。恢复模拟写入后，**外发和回收仍关闭**。已停用的设备批次须重新复核。</p>
           <label class="reason">操作依据
@@ -382,7 +388,8 @@ function record(id:string) {
       </div>
       <article v-for="event in visibleEvents.slice(0,limit)" :key="event.request" class="record">
         <div class="spread"><strong>{{ event.detail }}</strong><span class="sub">{{ localTime(event.at) }}</span></div>
-        <p>{{ event.actor }} · {{ event.resource }} · {{ event.action }}</p>
+        <p v-for="[code,before,after] in event.names||[]" :key="code" data-verbatim data-testid="renamed"><code>{{code}}</code>　{{before||code}} → <b>{{after||code}}</b></p>
+        <p>{{ event.actor }} · <SiteName :code="event.resource"/> · {{ event.action }}</p>
         <details><summary>核对请求编号</summary><code>{{ event.request }}</code></details>
       </article>
       <button v-if="visibleEvents.length>limit" @click="limit+=20">再看 20 条</button>
@@ -411,6 +418,7 @@ function record(id:string) {
 .management .figures dd{font:700 34px/1.15 var(--num)}
 .management h3{display:flex;align-items:baseline;gap:10px;margin:22px 0 8px}
 .management .number,.management .record code,.management b{font-family:var(--num)}
+.management .post strong code{font-weight:inherit}
 .management .post .state{font-family:var(--sans);color:var(--out)}.management .post .state.bad{color:var(--late-ink)}
 .management .counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0 0}
 .management .counts dt{font-size:13px;color:var(--sub)}

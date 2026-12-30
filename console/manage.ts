@@ -1,5 +1,6 @@
 import type { Site } from './session'
 import type { ShiftState } from './shift'
+import { checked, type Names } from './names'
 import { errors } from './shift'
 
 export const sites: Record<Site, string> = { 'ST-03': '发货', 'RC-02': '退货' }
@@ -49,31 +50,33 @@ export type State = {
   sites: Record<Site,Post>,
   notices: { delivery_id:string, return_id:string, owner_id:string, recipient_ref:string, due_at:string }[],
   staff: { actor_id:string, role_code:string, permission?:string, expires_at:string|null, status:keyof typeof statuses }[],
+  naming: { revision:number,names:Names,central:boolean },
   gate: { revision:number,write_enabled:boolean,workers_enabled:boolean,reason:string },
   storage: { action:string, free:number,used_percent:number,seconds_left:number|null,write_bps:number }
 }
 export type Trail = {
   verified:boolean,
-  events:{ action:string, actor:string, resource:string, detail:string, at:string, request:string }[]
+  events:{ action:string, actor:string, resource:string, detail:string, at:string, request:string, names?:[string,string,string][] }[]
 }
 export function localTime(iso?:string|null) {
   return iso ? new Date(iso).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}) : '暂无'
 }
 export function download(data:State) {
-  // Only fixed labels and server-generated aggregates. Never export raw audit notes or actor input.
+  // Only fixed labels, checked names and server-generated aggregates. Never export raw audit notes or actor input.
+  const shop = checked(data.shop)
   const rows: (string|number)[][] = [
-    ['范围','指标','数值'],[data.shop,'统计时间（北京时间）',localTime(data.at)],
-    [data.shop,'环境','本次模拟会话'],[data.shop,'新增作业',data.gate.write_enabled?'模拟运行':'已暂停'],
+    ['范围','指标','数值'],[shop,'统计时间（北京时间）',localTime(data.at)],
+    [shop,'环境','本次模拟会话'],[shop,'新增作业',data.gate.write_enabled?'模拟运行':'已暂停'],
   ]
   for (const key of Object.keys(metrics) as (keyof typeof metrics)[]) {
-    rows.push([data.shop,metrics[key],data.counts[key]])
+    rows.push([shop,metrics[key],data.counts[key]])
   }
-  rows.push([data.shop,'更正待登记',data.notices.length])
+  rows.push([shop,'更正待登记',data.notices.length])
   for (const post of Object.values(data.sites)) {
-    const snap = post.snapshot
-    rows.push([post.station,'在途',snap.active],[post.station,'已封存',snap.sealed],
-      [post.station,'待核验',snap.pending],[post.station,'回执已核验',snap.verified],
-      [post.station,'自检问题',snap.problems.length],[post.station,'未结告警',post.incident?1:0])
+    const snap = post.snapshot, station = checked(post.station)
+    rows.push([station,'在途',snap.active],[station,'已封存',snap.sealed],
+      [station,'待核验',snap.pending],[station,'回执已核验',snap.verified],
+      [station,'自检问题',snap.problems.length],[station,'未结告警',post.incident?1:0])
   }
   const body = rows.map(row => row.map(value => '"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n')
   const link = document.createElement('a')
