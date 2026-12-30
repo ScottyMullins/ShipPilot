@@ -38,12 +38,30 @@ candidate=/opt/shippilot/releases/$short
 mkdir -m 0755 "$candidate"
 tar --exclude=.venv --exclude=__pycache__ -cf - . | tar -C "$candidate" -xf -
 bash "$candidate/deploy/hosting/install" "$2" /usr/lib/postgresql/16/bin "$host"
+activate="$candidate/deploy/hosting/activate-online"
+verify_refusal(){
+    local expected=$1 code=0
+    bash "$activate" "$short" "$host" || code=$?
+    echo "Release preflight returned $code (expected $expected)"
+    [[ "$code" == "$expected" && "$(readlink -f /opt/shippilot/current)" == "$self" ]]
+}
+(
+    flock -n 8
+    verify_refusal 12
+) 8>>/run/lock/shippilot-release.lock
+chmod o+w "$candidate/public/index.html"
+verify_refusal 16
+chmod o-w "$candidate/public/index.html"
 # A failed page check must restore the old target and its working HTTPS service.
 printf '<!doctype html><title>Simulated incomplete build</title>' > "$candidate/public/index.html"
+log=$(mktemp /run/shippilot-upgrade.XXXXXXXX)
 failure=0
-bash "$candidate/deploy/hosting/activate-online" "$short" "$host" >/run/shippilot-upgrade-test.log 2>&1 || failure=$?
+bash "$candidate/deploy/hosting/activate-online" "$short" "$host" >"$log" 2>&1 || failure=$?
+echo "Rollback drill exit $failure (expected 31)"
+grep -E '^(Upgrade: [a-z ]+|Restoring previous ShipPilot release|Previous release healthy|ValueError: Missing entry points)$' "$log" || :
 [[ "$failure" == 31 && "$(readlink -f /opt/shippilot/current)" == "$self" ]]
-grep -q 'Missing entry points' /run/shippilot-upgrade-test.log
+grep -qx 'ValueError: Missing entry points' "$log"
+grep -qx 'Previous release healthy' "$log"
 "$ctl" health
 cp public/index.html "$candidate/public/index.html"
 bash "$candidate/deploy/hosting/activate-online" "$short" "$host"

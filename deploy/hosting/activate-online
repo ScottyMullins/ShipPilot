@@ -15,7 +15,9 @@ previous=$(readlink -f "$app/current")
 [[ "$previous" =~ ^/opt/shippilot/releases/[0-9a-f]{12,40}$ && "$previous" != "$candidate" ]] || exit 13
 [[ "$(readlink -f "$candidate")" == "$candidate" && -x "$candidate/.venv/bin/python" ]] || exit 14
 [[ "$(stat -c %u "$candidate")" == 0 && ! -L "$candidate/.venv" ]] || exit 15
-[[ -z "$(find "$candidate" \( ! -user root -o \( ! -type l -perm /022 \) \) -print -quit)" ]] || exit 16
+unsafe=$(find "$candidate" \( ! -user root -o \( ! -type l -perm /022 \) \) -print -quit)
+[[ -z "$unsafe" ]] || exit 16
+echo 'Upgrade: checked candidate and acquired lock'
 ctl=$previous/deploy/hosting/control
 py=$previous/.venv/bin/python
 cd "$previous"
@@ -65,14 +67,17 @@ resume(){
 }
 trap resume EXIT
 trap 'exit 30' INT TERM
+echo 'Upgrade: preflight passed'
 systemctl stop shippilot.service
 [[ "$(systemctl show -p ActiveState --value shippilot.service)" == inactive ]]
 tar --numeric-owner -C / -cf "$dir/state.tar" var/lib/shippilot etc/shippilot etc/systemd/system/shippilot.service etc/nginx/conf.d/shippilot.conf
 tar -tf "$dir/state.tar" >/dev/null
 (cd "$dir" && sha256sum state.tar > SHA256SUMS && sha256sum -c SHA256SUMS)
+echo 'Upgrade: snapshot verified'
 point_to "$candidate"
 systemctl start shippilot.service
 ready "$candidate"
+echo 'Upgrade: checking web build'
 .venv/bin/python -B -m tools.online_site
 trap - EXIT INT TERM
 printf 'Activated %s. Private snapshot %s. Previous release %s.\n' "$id" "$dir" "$(basename "$previous")"
