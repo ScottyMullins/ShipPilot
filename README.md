@@ -40,9 +40,15 @@ flowchart LR
 - **Evidence travels.** An exported package is signed and can be **checked offline**.
 - **AI only assists.** It can point at a damaged item. It **cannot refund or judge**.
 
+## Android online client
+
+[Download Android 2.1.0](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0) · [Install, use or build the app](android/README.md)
+
+Inspectors mark a parcel diagram. Reviewers open the same case to compare weights and save notes. Each operator needs an authorized account and a network connection. The trial uses simulated orders and does not capture photos.
+
 ## Use the online workstation
 
-1. **Get the program.** Ask your administrator for `ShipPilot-Online-x64.exe`, or build it as shown below. It is **not on the release page yet**.
+1. **Get the program.** Download `ShipPilot-Online-x64.exe` from the [Windows 2.0 release](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0) or build it as shown below.
 2. **Open it** on a connected Windows x64 PC with WebView2. Sign in with your assigned account. English is the default. Choose **中文** at the top to switch.
 3. **Look up the same order** from another authorized station. Both work with the same server records. Old standalone data stays on the original PC until separately migrated.
 4. **Ask for a cloud check.** A supervisor with approval rights can check a cropped preview and authorize a cloud request. Risk reviewers can verify the result against the original. If the cloud is unavailable, continue manual review.

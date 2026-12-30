@@ -193,6 +193,8 @@ class Boundary:
                         (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
                     ]
                 )
+                if req.url.path.startswith("/mobile/v1/"):
+                    items.append((b"x-mobile-api", b"1"))
                 message = dict(message, headers=items)
                 if message["status"] >= 500:
                     site.errors += 1
