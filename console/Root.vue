@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import LanguagePicker from "./LanguagePicker.vue"
+import OnlineStatus from './OnlineStatus.vue'
 import {pageTitle} from "./locale"
 import {deferred} from "./deferred"
 import {ref,computed,onMounted,onUnmounted} from 'vue'
@@ -18,6 +19,7 @@ import {central,learn} from './names'
 import LineStrip from './LineStrip.vue'
 import {route,restore,allowed,go,openMap,trialEnabled,stampEnabled,chainEnabled,chainStation,hosted} from './workbench'
 const loaded=ref(false),failure=ref(''),setup=ref(false),message=ref(''),lab=ref<Lab>(),account=ref('')
+const online=ref(false)
 const withStorage=computed(()=>can('accounts')&&!hosted.value&&!!lab.value?.storage)
 const withContinuity=computed(()=>withStorage.value&&!!lab.value?.continuity)
 const withSwitch=computed(()=>withStorage.value&&!!lab.value?.switching)
@@ -82,24 +84,25 @@ async function signed(user:Principal){
    if(batch!==serial)return
    learn(snapshot.names)
    trialEnabled.value=!!snapshot.trial&&!!snapshot.storage
-   hosted.value=!!snapshot.hosted
+   hosted.value=online.value=!!snapshot.hosted
    chainEnabled.value=!!snapshot.chain
  chainStation.value=snapshot.chain_station||''
    stampEnabled.value=!!snapshot.faults&&!!snapshot.storage
    lab.value=snapshot
    if(!profileChange)enter()
  }catch{
-   if(batch===serial)failure.value='工作台未加载，请检查启动窗口后重试。'
+   if(batch===serial)failure.value=online.value?'无法确认登录状态，请检查工作台连接。':'工作台未加载，请检查启动窗口后重试。'
  }
 }
 async function boot(){
  failure.value=''
  try{
-   const resp=await fetch('/identity/status',{cache:'no-store'})
+   const resp=await fetch('/identity/status',{cache:'no-store',signal:AbortSignal.timeout(18000),redirect:'error'})
    if(!resp.ok)throw Error()
    const status=await resp.json()
    if(typeof status.secure!=='boolean')throw Error()
    secure.value=status.secure
+   online.value=secure.value&&status.hosted===true
    if(secure.value){
      sessionStorage.removeItem('demo')
      setup.value=status.setup
@@ -145,13 +148,13 @@ onUnmounted(()=>{
  <main v-if="failure" role="alert"><LanguagePicker/> {{failure}} <button v-if="!principal||!logoutFailed" data-testid="wh-reconnect" @click="retry">重新连接</button> <button v-if="principal" data-session-exit data-testid="wh-exit" @click="logout">{{logoutFailed?'重新退出':'退出登录'}}</button></main>
  <p v-else-if="!loaded" role="status">正在连接工作台…</p>
  <App v-else-if="!secure"/>
- <IdentityLogin v-else-if="!principal||principal.must_change" :user="principal" :setup="setup" :message="message" @signed="signed" @logout="logout"/>
+ <IdentityLogin v-else-if="!principal||principal.must_change" :user="principal" :setup="setup" :online="online" :message="message" @signed="signed" @logout="logout"/>
  <p v-else-if="!lab" role="status">正在载入岗位…</p>
  <Workbench v-else-if="!account&&route" :lab="lab" :system="system" @account="p=>account=p||'profile'" @logout="logout"/>
  <div v-else class="work-shell account-shell" data-tone="base" data-testid="identity-shell">
     <header class="strip">
      <span class="mark"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M4 7h13a5.8 5.8 0 0 1 0 11.6h-6" stroke="var(--out)" stroke-width="4.4" stroke-linecap="round"/><circle cx="6.4" cy="18.6" r="4" fill="white" stroke="var(--back)" stroke-width="3.4"/></svg><span>发货留证</span></span>
-     <span class="place"><b>WH1 仓</b><span class="store">{{'SHOP-A'}}</span></span><span class="badge">模拟环境</span>
+     <span class="place"><b>WH1 仓</b><span class="store">{{'SHOP-A'}}</span></span><OnlineStatus v-if="online"/><span v-else class="badge">模拟环境</span>
      <LanguagePicker/>
      <button v-if="allowed().length" @click="enter">返回工作台</button>
      <button data-session-exit data-testid="iam-logout" @click="logout">退出登录</button>

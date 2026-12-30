@@ -29,10 +29,13 @@ def main():
     parent = Path(os.environ.get("RUNNER_TEMP") or Path(os.environ["LOCALAPPDATA"]) / "Temp")
     parent.mkdir(exist_ok=True, parents=True)
     xml = out / "access.xml"
-    with TemporaryDirectory(prefix="sp-access-", dir=parent) as folder:
+    with TemporaryDirectory(prefix="sp-", dir=parent) as folder:
         env = settings()
         env.update(external_temp(Path(folder)))
-        args = ["pytest", "-q", "-W", "error", "-p", "no:cacheprovider", *FILES, "--junitxml=" + str(xml)]
+        # Keep initdb's nested generation paths short even under a long Windows package TEMP.
+        # Only hand pytest a fresh child of this invocation's private, disposable directory.
+        args = ["pytest", "-q", "-W", "error", "-p", "no:cacheprovider", *FILES,
+                "--basetemp=" + str(Path(folder) / "t"), "--junitxml=" + str(xml)]
         run(out, "access", [sys.executable, "-B", "-u", "-m", *args], env, timeout=1200)
     cases = list(ET.parse(xml).iter("testcase"))
     names = sorted(c.attrib["name"] for c in cases)

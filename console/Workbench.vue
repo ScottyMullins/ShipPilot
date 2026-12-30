@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import LanguagePicker from "./LanguagePicker.vue"
+import OnlineStatus from './OnlineStatus.vue'
 import {pageTitle,ui} from "./locale"
 import {deferred} from "./deferred"
 import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
@@ -123,7 +124,8 @@ onUnmounted(()=>{serial++;clearLine();window.removeEventListener('online',linkSt
       <span>发货留证</span>
     </button>
     <div class="place"><b>WH1 仓</b><span class="store">{{panel==='orders'?'订单中心':'SHOP-A'}}</span></div>
-    <div class="badge">{{panel==='chain'?'隔离试运行':'模拟环境'}}</div>
+    <OnlineStatus v-if="lab.hosted"/>
+    <div v-else class="badge">{{panel==='chain'?'隔离试运行':'模拟环境'}}</div>
     <div class="time" v-if="!secure">{{timeFormat.format(moment)}} 北京时间</div>
     <LanguagePicker/>
     <button v-if="can(desk)&&!home" class="inbox" data-testid="wb-inbox" @click="show()">

@@ -29,6 +29,27 @@ echo 'Verify TLS and secure proxy'
 test "$(curl -sS --noproxy '*' --resolve "$host:80:127.0.0.1" -o /dev/null -w '%{http_code}' "http://$host/")" = 301
 test "$(curl -sS --noproxy '*' --resolve "$host:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$host/identity/setup" -X POST)" = 403
 test "$(curl -sS --noproxy '*' -o /dev/null -w '%{http_code}' http://127.0.0.1:17651/)" = 403
+echo 'Verify the online sign-in contract and the matching web build'
+.venv/bin/python -B -m tools.online_site
+bash -n deploy/hosting/activate-online
+echo 'Stage a second release on this disposable runner'
+short=$(printf '%.12s' "$1")
+candidate=/opt/shippilot/releases/$short
+mkdir -m 0755 "$candidate"
+tar --exclude=.venv --exclude=__pycache__ -cf - . | tar -C "$candidate" -xf -
+bash "$candidate/deploy/hosting/install" "$2" /usr/lib/postgresql/16/bin "$host"
+# A failed page check must restore the old target and its working HTTPS service.
+printf '<!doctype html><title>Simulated incomplete build</title>' > "$candidate/public/index.html"
+failure=0
+bash "$candidate/deploy/hosting/activate-online" "$short" "$host" >/run/shippilot-upgrade-test.log 2>&1 || failure=$?
+[[ "$failure" == 31 && "$(readlink -f /opt/shippilot/current)" == "$self" ]]
+grep -q 'Missing entry points' /run/shippilot-upgrade-test.log
+"$ctl" health
+cp public/index.html "$candidate/public/index.html"
+bash "$candidate/deploy/hosting/activate-online" "$short" "$host"
+[[ "$(readlink -f /opt/shippilot/current)" == "$candidate" ]]
+cmp --silent public/index.html /opt/shippilot/current/public/index.html
+echo 'PASS snapshot, failed upgrade rollback and healthy activation'
 echo 'Verify backend restart'
 systemctl restart shippilot
 for n in $(seq 1 48);do

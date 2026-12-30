@@ -4,7 +4,7 @@
 
 [![Checks](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml/badge.svg)](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-0f7a6c)](LICENSE)
 
-[简体中文](README.zh-CN.md) · [Download for Windows](https://github.com/ScottyMullins/ShipPilot/releases/latest) · [Roadmap](docs/ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Report a security problem](SECURITY.md)
+[简体中文](README.zh-CN.md) · [Windows online client](docs/ONLINE.md) · [Roadmap](docs/ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Report a security problem](SECURITY.md)
 
 > [!IMPORTANT]
 > **ShipPilot is a software trial.** Orders, devices and images are **simulated**. No real camera, scale, shop or refund is connected yet. **Keep personal information out of it.**
@@ -40,18 +40,13 @@ flowchart LR
 - **Evidence travels.** An exported package is signed and can be **checked offline**.
 - **AI only assists.** It can point at a damaged item. It **cannot refund or judge**.
 
-## Try it on Windows
+## Use the online workstation
 
-1. **Download** the installer and its checksum from [Releases](https://github.com/ScottyMullins/ShipPilot/releases/latest). Python, PostgreSQL and the browser app are included.
-2. **Open `ShipPilot.exe`** and choose **Single PC**. The program checks the PC before it writes anything.
-3. **Start the workbench.** It opens in its own window. Create the first administrator with the **setup code** shown in the program.
-4. **Generate test orders** at the **Orders** stop, then look up `MO-00000001`. It left at **2,500 g** and came back at **1,500 g**.
+1. Open **ShipPilot-Online-x64.exe** on a connected Windows x64 PC with WebView2. Sign in with your assigned account. English is the default. Choose **中文** at the top to switch.
+2. Look up the same order from another authorized station. Both work with the same server records. Old standalone data stays on the original PC until separately migrated.
+3. A supervisor with approval rights can check a cropped preview and authorize a cloud request. Risk reviewers can verify the result against the original. If the cloud is unavailable, continue manual review.
 
-![The Windows program: start, check-up, space, backups, acceptance, packages and version](docs/images/program.png)
-
-The interface is in **English and Chinese**. Switch at any time without losing what you typed.
-
-> **The pictures show the current source.** The 1.9.0 installer still has the earlier look, and its first choice is called *Standalone workstation*.
+See the **[online workstation guide](docs/ONLINE.md)** for the Windows build, the difference between server versions and recovery after a lost connection. The [1.9.0 installer](https://github.com/ScottyMullins/ShipPilot/releases) is for the earlier standalone workflow. The source instructions below run a local development environment.
 
 ## Run from source
 

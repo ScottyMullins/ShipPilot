@@ -10255,5 +10255,11 @@
   "，请人工逐位确认。": ", please confirm manually.",
   "，请保管实物并交主管确认处置。": ". Keep the goods and ask a supervisor how to handle them.",
   "，请妥善保管本地副本。": ". Keep the local copy safe.",
+  "服务器核对": "Server checks",
+  "此岗位可以复核识别记录。需要发送图片时，请联系有审批权限的主管。": "You can review recognition results. Ask a supervisor with approval rights to send images.",
+  "云端识别未启用或额度不足。请继续人工复核，系统不会改用模拟结果。": "Cloud recognition is unavailable or out of quota. Review the evidence manually. No simulated results will be substituted.",
+  "云端识别 · 6.3 Astra": "Cloud recognition · 6.3 Astra",
+  "在线工作台不能提交模拟识别。请刷新后使用云端识别。": "This server only accepts cloud recognition. Refresh the page to continue.",
+  "今日云端额度已用完，请人工复核。": "Today's cloud quota is used up. Review the evidence manually.",
   "，请更换关键词或筛选条件。": ". Try other keywords or filters."
 }

@@ -16,7 +16,7 @@ from core.common import Problem, decode, now, require, utc
 from pilot import advice_model as model
 from pilot.hosting_cost import Ledger
 
-RELEASE = "1.9.0"
+RELEASE = "2.0.0-online.1"
 LISTEN = 17651
 DOMAIN = re.compile(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
 LOCKED = ("/fault/", "/switch/", "/storage/", "/continuity/", "/network/", "/fleet/", "/trial/", "/bucket/")

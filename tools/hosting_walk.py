@@ -26,7 +26,7 @@ from tools.baseline_report import require
 from tools.trade_walk import team
 
 
-def walk(output, *, quality=False, samples=False, languages=False):
+def walk(output, *, quality=False, samples=False, languages=False, online=False):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory(prefix="host-") as folder:
@@ -60,8 +60,9 @@ def walk(output, *, quality=False, samples=False, languages=False):
             ledger = env.repo.meter = Ledger(base, site.tariff)
             ledger.book("ok", 30)
             ledger.finish("ok", dict(prompt_tokens=1000, completion_tokens=1000, total_tokens=2000), True)
-            ledger.book("lost", 30)
-            ledger.finish("lost", None, False)
+            if not online:
+                ledger.book("lost", 30)
+                ledger.finish("lost", None, False)
             if quality:
                 from pilot import advice_model as model, recognition
                 from tests.recognition_flow import reference, USAGE
@@ -107,6 +108,10 @@ def walk(output, *, quality=False, samples=False, languages=False):
                     require(c.get("/hosting/state").status_code in (401, 403), "HTTPS hosting check failed")
                     require(c.post("/identity/setup").status_code == 403, "HTTPS hosting check failed")
                     require(c.get("/storage/state").status_code == 403, "HTTPS hosting check failed")
+                    if online:
+                        from tools.online_site import check
+
+                        check(lambda path: c.get(path).raise_for_status().content)
                 child = dict(
                     os.environ,
                     TRADE_USERS=json.dumps(users),
@@ -115,6 +120,11 @@ def walk(output, *, quality=False, samples=False, languages=False):
                     TEST_PIN=pin,
                 )
                 script = "tests/samples-ui.cjs" if samples else "tests/recognition-ui.cjs" if quality else "tests/hosting-ui.cjs"
+                if online:
+                    from tools.online_walk import exercise
+
+                    exercise(env, users, url, ca, child, ledger)
+                    return
                 if languages:
                     script = "tests/languages-ui.cjs"
                 if samples:
@@ -135,4 +145,4 @@ def walk(output, *, quality=False, samples=False, languages=False):
 
 if __name__ == "__main__":
     walk(Path(sys.argv[1]), quality=sys.argv[2:] == ["--quality"], samples=sys.argv[2:] == ["--samples"],
-         languages=sys.argv[2:] == ["--languages"])
+         languages=sys.argv[2:] == ["--languages"], online=sys.argv[2:] == ["--online"])
