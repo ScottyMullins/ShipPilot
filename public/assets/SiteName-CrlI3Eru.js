@@ -1,0 +1,1 @@
+import{d as n,o as t,c as a,f as d,t as c,u as o,at as s,e as r,_ as m}from"./index-D9Q90v7u.js";const i={key:0,class:"behind"},l=n({__name:"SiteName",props:{code:{}},setup(e){return(u,_)=>(t(),a("span",null,[d(c(o(s)[e.code]||e.code),1),o(s)[e.code]?(t(),a("code",i,c(e.code),1)):r("",!0)]))}}),p=m(l,[["__scopeId","data-v-b1ce0c41"]]);export{p as S};

@@ -157,6 +157,8 @@ class Gateway:
             state = dict(secure=True, setup=self.accounts.requires_setup(), user=user)
             # A server can be reached by strangers. They learn the shop's name only after signing in.
             hosted = getattr(getattr(self.env, "repo", None), "site", None)
+            if hosted:
+                state["hosted"] = True
             if names := {} if hosted and not user else site_names.current(self.env):
                 state["names"] = names
             if site_names.central(self.env):

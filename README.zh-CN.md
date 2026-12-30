@@ -4,7 +4,7 @@
 
 [![自动测试](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml/badge.svg)](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml) [![许可证：MIT](https://img.shields.io/badge/license-MIT-0f7a6c)](LICENSE)
 
-[English](README.md) · [下载 Windows 版](https://github.com/ScottyMullins/ShipPilot/releases/latest) · [开发路线](docs/ROADMAP.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [报告安全问题](SECURITY.md)
+[English](README.md) · [Windows 在线版](docs/ONLINE.zh-CN.md) · [开发路线](docs/ROADMAP.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [报告安全问题](SECURITY.md)
 
 > [!IMPORTANT]
 > **现在是软件演练版。** 订单、设备和图片都是**模拟的**，还没有接真实的摄像头、电子秤、店铺和退款。**请不要录入个人信息。**
@@ -40,18 +40,13 @@ flowchart LR
 - **证据可以带走。** 导出的证据包带签名，**断网也能核验**。
 - **AI 只帮忙看。** 它能指出哪里破损，**不能退款，也不能定责**。
 
-## 在 Windows 上试用
+## 打开在线工作台
 
-1. **下载**：在[发布页](https://github.com/ScottyMullins/ShipPilot/releases/latest)下载安装包和校验文件。运行环境和数据库都在里面，不用另装。
-2. **打开 `ShipPilot.exe`**，用途选**单机工作台**。程序会先检查电脑，这时还不会写入数据。
-3. **启动工作台**：它会在自己的窗口里打开。用程序里显示的**初始化码**创建第一个管理员。
-4. **生成模拟订单**：点**订单中心**这一站，生成后搜索 `MO-00000001`。这一单**发出 2,500 克，退回 1,500 克**。
+1. 在已联网、装有 WebView2 的 64 位 Windows 电脑上打开 **ShipPilot-Online-x64.exe**。登录页默认显示英文，点上方的「中文」，使用管理员分配的个人账号登录。
+2. 用另一个获得授权的岗位账号查询同一笔订单。两台电脑共用服务器上的记录。旧单机版的本地数据不会自动迁移。
+3. 有审批权限的主管核实裁剪后的预览图，逐次授权发送。风控人员对照原图复核。云端不可用时，继续人工处理。
 
-![离线程序：启动、体检、数据与空间、备份、现场验收、交接包和版本](docs/images/program.zh-CN.png)
-
-界面有**中文和英文**，随时能切换，正在填的内容不会丢。
-
-> **图里是最新源码的样子。** 1.9.0 安装包还是旧界面。
+**[在线工作台使用说明](docs/ONLINE.zh-CN.md)**列出了构建方法、不同服务器版本的区别和断网后的处理步骤。[1.9.0 安装包](https://github.com/ScottyMullins/ShipPilot/releases)保留原来的单机流程。下面的源码命令用于本地开发和演练。
 
 ## 从源码运行
 

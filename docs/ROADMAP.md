@@ -13,6 +13,8 @@ flowchart LR
 
 ## Stage 1 · No hardware needed
 
+The [online Windows client](ONLINE.md) opens the managed site over HTTPS. The server holds the records and sends confirmed image previews to 6.3 Astra. A live provider check and a warehouse trial are separate from the automated checks with simulated images.
+
 ### Done, waiting for the 2.0 release
 
 | Work | Done when |
