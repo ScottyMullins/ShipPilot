@@ -13,4 +13,4 @@ The baseline ran in isolated groups. The six specialist suites covered orders, e
 
 Hardware, commerce and cloud inference were simulated. No warehouse accuracy claim or field acceptance follows from these results. Windows installer trials and hosted CI runs are tracked separately from this count.
 
-See [summary](result.json), [instructions](../../../README.md#verify-changes) and [language cases](../../../tests/baseline/languages.json).
+See [summary](result.json), [instructions](../../../README.md#check-your-changes) and [language cases](../../../tests/baseline/languages.json).
