@@ -80,7 +80,8 @@ async function run(){
     await id('shop').selectOption('2')
     await id('scenario').selectOption('SHADOW')
     await search('')
-    check('combined-filters',(await id('detail').innerText()).includes('山货集市')&&(await id('detail').innerText()).includes('阴影'))
+    const shopName=require('../config/markets.json').US.shops[1]
+    check('combined-filters',(await id('detail').innerText()).includes(shopName)&&(await id('detail').innerText()).includes('阴影'))
     await id('reset').click();await idle()
     await search('SIM-R00000001')
     check('return-tracking',await id('code').innerText()==='MO-00000001')

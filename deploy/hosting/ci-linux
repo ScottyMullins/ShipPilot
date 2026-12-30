@@ -25,6 +25,7 @@ cp "$cert/fullchain.pem" "$cert/cert.pem"
 export CURL_CA_BUNDLE=$cert/fullchain.pem
 echo 'Verify TLS and secure proxy'
 "$ctl" https
+grep -qxF '    listen 127.0.0.1:443 ssl;' /etc/nginx/conf.d/shippilot.conf
 "$ctl" health
 test "$(curl -sS --noproxy '*' --resolve "$host:80:127.0.0.1" -o /dev/null -w '%{http_code}' "http://$host/")" = 301
 test "$(curl -sS --noproxy '*' --resolve "$host:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$host/identity/setup" -X POST)" = 403

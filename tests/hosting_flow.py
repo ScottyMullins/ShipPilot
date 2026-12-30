@@ -370,6 +370,9 @@ def test_nginx_https():
     chunk = render(HOST, True)
     assert "return 301 https://" + HOST + "$request_uri;" in chunk
     assert "listen 443 ssl;" in chunk and "default_server" not in chunk
+    ci = render("ship-ci.example.invalid", True)
+    assert "listen 127.0.0.1:443 ssl;" in ci and "listen 443 ssl;" not in ci
+    assert "listen 443 ssl;" in render("service.example.invalid", True)
     assert "ssl_certificate /etc/letsencrypt/live/" + HOST + "/fullchain.pem;" in chunk
     assert "proxy_set_header X-Ship-IP $remote_addr;" in chunk
     assert "include /etc/shippilot/upstream.inc;" in chunk and GUARD not in chunk
