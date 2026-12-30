@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {ref, computed} from 'vue'
 import {price, sku, type Summary} from './orders'
+import {ui} from './locale'
 const props=defineProps<{summary:Summary, disabled:boolean}>()
 const emit=defineEmits<{create:[input:{action:string,[k:string]:unknown}]}>()
 const shop=ref(1),buyer=ref(1)
@@ -18,11 +19,11 @@ function confirm(){
 <form class="order-form" @submit.prevent="confirm">
  <h3>新建模拟订单</h3>
  <fieldset :disabled="disabled">
-  <label>店铺<select v-model.number="shop"><option v-for="s in summary.shops" :key="s.id" :value="s.id">{{s.name}}</option></select></label>
+  <label>店铺<select v-model.number="shop"><option v-for="s in summary.shops" :key="s.id" :value="s.id">{{ui(s.name,false)}}</option></select></label>
   <label>虚拟客户序号<input data-testid="trade-buyer" type="number" v-model.number="buyer" min="1" :max="summary.buyers" required></label>
   <div v-for="(v,i) in lines" :key="i" class="product-row">
    <label>商品规格<select :data-testid="'trade-product-'+i" v-model.number="v.sku">
-    <option v-for="s in summary.skus" :key="s.id" :value="s.id" :disabled="lines.some((l,j)=>j!==i&&l.sku===s.id)">{{sku(s.id)}} · {{s.name}} {{s.grams}} g · {{price(s.cents)}}</option>
+    <option v-for="s in summary.skus" :key="s.id" :value="s.id" :disabled="lines.some((l,j)=>j!==i&&l.sku===s.id)">{{sku(s.id)}} · {{ui(s.name,false)}} {{s.grams}} g · {{price(s.cents)}}</option>
    </select></label>
    <label>件数<input type="number" v-model.number="v.quantity" min="1" max="20" required></label>
    <button type="button" v-if="lines.length>1" @click="lines.splice(i,1)">移除</button>

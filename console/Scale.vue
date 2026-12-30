@@ -42,7 +42,7 @@ svg{position:relative;z-index:2;display:block;width:100%;overflow:visible;pointe
 .needle{stroke:var(--ink);stroke-width:3.5;transform:rotate(var(--needle));transform-origin:320px 30px}.off .needle{stroke:var(--late)}
 .dial{stroke:var(--sub);stroke-width:2.5}
 .left{transform:translateY(calc(var(--drop)*1px))}.right{transform:translateY(calc(var(--drop)*-1px))}
-.pans{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*42);align-items:start}
+.pans{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*56);align-items:start}
 .pan{min-width:0;transform:translateY(calc(var(--drop)*var(--u)))}.pan.back{transform:translateY(calc(var(--drop)*var(--u)*-1))}
 .beam,.needle,.left,.right,.pan{transition:transform 1s cubic-bezier(.3,1.7,.45,1)}
 .plate{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;padding:12px 16px;border-radius:8px;background:white;border:1px solid var(--control)}

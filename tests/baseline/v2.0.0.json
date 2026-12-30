@@ -120,6 +120,7 @@
   "test_signed_in_people_get_their_own_desk[risk1-returns-403]",
   "test_signed_in_people_get_their_own_desk[risk1-risk-200]",
   "test_signing_in_never_waits_for_warehouse_work",
+  "test_simulated_names_have_english",
   "test_slow_reader_delays_nobody_else[0]",
   "test_slow_reader_delays_nobody_else[6291456]",
   "test_slow_reader_delays_nobody_else[700]",

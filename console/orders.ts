@@ -1,6 +1,7 @@
 import {request} from './session'
 import {can} from './identity'
 import type {Leg} from './line'
+import {language} from './locale'
 
 export type Money={cents?:number}
 export type SKU=Money & {id:number,name:string,origin:string,grams:number,chilled:boolean}
@@ -38,12 +39,14 @@ export const price=(n?:number)=>n===undefined?'':(n/100).toLocaleString('zh-CN',
 // The stops one order has passed: out on the first line, back on the second.
 export function journey(o:{state:string,ordered?:string,sent?:string,signed?:string},c?:{stage:string,kind?:string,opened?:string,arrived?:string,reviewed?:string}):Leg[]{
   const day=(s?:string)=>s?s.slice(5,16).replace('T',' '):undefined
-  const legs:Leg[]=[{title:'下单',tone:'out',state:'done',at:day(o.ordered)},{title:'发货',tone:'out',state:o.state==='WAIT'?'now':'done',at:day(o.sent)},
+  // English says "Shipping" while it goes on and "Shipped" afterwards. Chinese has one word for both.
+  const step=(title:string,finished:boolean,past:string)=>finished&&language.value==='en'?past:title
+  const legs:Leg[]=[{title:'下单',tone:'out',state:'done',at:day(o.ordered)},{title:step('发货',o.state!=='WAIT','Shipped'),tone:'out',state:o.state==='WAIT'?'now':'done',at:day(o.sent)},
     {title:'签收',tone:'out',state:o.state==='SIGNED'?'done':o.state==='SHIPPED'?'now':'next',at:day(o.signed)}]
   if(!c)return legs
   const physical=c.kind==='RETURN',arrived=c.stage!=='OPEN',checked=c.stage==='REVIEWED'
   legs.push({title:'售后',tone:'back',state:'done',at:day(c.opened)})
-  if(physical)legs.push({title:'收件',tone:'back',state:arrived?'done':'now',at:day(c.arrived)})
+  if(physical)legs.push({title:step('收件',arrived,'Received'),tone:'back',state:arrived?'done':'now',at:day(c.arrived)})
   legs.push({title:'人工复核',tone:'back',state:checked?'done':arrived||!physical?'now':'next',at:day(c.reviewed)})
   return legs
 }

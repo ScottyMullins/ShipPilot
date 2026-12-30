@@ -1,0 +1,1 @@
+import{d as n,o as a,c as t,f as d,t as c,u as o,ar as s,e as r,_ as m}from"./index-BMn_rprb.js";const i={key:0,class:"behind"},l=n({__name:"SiteName",props:{code:{}},setup(e){return(u,_)=>(a(),t("span",null,[d(c(o(s)[e.code]||e.code),1),o(s)[e.code]?(a(),t("code",i,c(e.code),1)):r("",!0)]))}}),p=m(l,[["__scopeId","data-v-b1ce0c41"]]);export{p as S};

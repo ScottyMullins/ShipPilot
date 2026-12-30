@@ -102,6 +102,20 @@ async function run(){
           await record('manage-'+panel)
           check('panel-'+panel,!/\p{Script=Han}/u.test(await label.innerText()))
         }
+        // Real pages, not only their names: one order with a return, the overview, the filters and the form.
+        await page.locator('.panels [data-panel=orders]').click()
+        const find=async q=>{
+          await id('trade-q').fill(q)
+          await id('trade-find').click()
+          await page.locator('[data-testid=orders][aria-busy=false] [data-testid=trade-code]').waitFor()
+        }
+        await find('MO-00000001')
+        await id('trade-new').click()
+        await id('trade-create').waitFor()
+        check('orders-english',await id('trade-code').innerText()==='MO-00000001'&&!/\p{Script=Han}/u.test(await id('orders').evaluate(e=>e.textContent)))
+        await find('fuji')
+        const found=await id('trade-list').locator('.entry').allInnerTexts()
+        check('orders-search-english',found.length>0&&found.every(row=>row.includes('Red Fuji apple')))
         await language('zh-CN')
         check('chinese-management',await text('h1')===await page.locator('.panels [data-panel][aria-current=page] .label').innerText()&&/\p{Script=Han}/u.test(await text('h1')))
         await language('en')

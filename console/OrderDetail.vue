@@ -6,6 +6,7 @@ import Scale from './Scale.vue'
 import SiteName from './SiteName.vue'
 import StepLine from './StepLine.vue'
 import WeightParts from './WeightParts.vue'
+import {ui} from './locale'
 const props=defineProps<{order:Order,simulated:boolean,shop?:string,disabled:boolean}>()
 const emit=defineEmits<{act:[v:{action:string,[k:string]:unknown}],jump:[id:number]}>()
 const scenario=ref('ONLY'),amount=ref(''),gross=ref<number>(),wrap=ref<number>(),other=ref(0),condition=ref('待核实')
@@ -43,7 +44,7 @@ const total=computed(()=>props.order.lines.reduce((n,l)=>n+l.quantity*l.grams,0)
   <Scale v-if="returned!=null" :key="returned" data-testid="trade-weight" :out="order.net" :back="returned" out-title="发货净重" back-title="退回净重"/>
   <div class="ticket">
    <div v-for="line in order.lines" :key="line.sku">
-    <span><b>{{line.name}}</b>　{{line.grams}} g × {{line.quantity}} 件</span>
+    <span><b>{{ui(line.name,false)}}</b>　{{line.grams}} g × {{line.quantity}} 件</span>
     <strong>{{price(line.cents===undefined?undefined:line.cents*line.quantity)}}</strong>
     <small>{{sku(line.sku)}} · {{line.origin}} · 批次 {{line.batch}}</small>
    </div>

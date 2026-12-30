@@ -140,9 +140,10 @@ def listing(c, q, money):
             )
             values.append(phrase.upper() if prefix in ("SIM-R", "SIM-S") else int(num))
         else:
+            # Another language can stand for several product names at once: "蜜柚|蜜桃".
             clauses.append("""o.id in(select oid from trade_line l join trade_sku s on s.id=l.sku
-                        where strpos(s.name,%s)>0 or l.batch=%s)""")
-            values.extend([phrase, phrase.upper()])
+                        where exists(select from unnest(%s::text[]) n where strpos(s.name,n)>0) or l.batch=%s)""")
+            values.extend([[n for n in phrase.split("|") if n], phrase.upper()])
     base = " from trade_order o where " + " and ".join(clauses)
     total = c.execute("select count(*)" + base, values).fetchone()[0]
     results = rows(

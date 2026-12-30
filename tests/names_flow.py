@@ -3,9 +3,11 @@
 import asyncio
 import io
 import json
+import re
 import socket
 import threading
 from contextlib import ExitStack
+from pathlib import Path
 from types import SimpleNamespace
 from zipfile import ZipFile
 
@@ -509,6 +511,15 @@ def test_deployment_without_names_stays_as_it_was(pc):
 
 
 # The pages
+
+
+def test_simulated_names_have_english():
+    """The ledger of simulated orders is written in Chinese. English pages need a name for everything in it."""
+    root, han = Path(__file__).resolve().parents[1], "[\u3400-\u9fff]"
+    english = json.loads((root / "console/english.json").read_text("utf8"))
+    names = set(re.findall(f"'([^']*{han}[^']*)'", (root / "db/trade/generate.sql").read_text("utf8")))
+    assert len(names) >= 59 and {"果园直发店", "红富士苹果", "陕西洛川"} < names
+    assert not [name for name in names if re.search(han, english.get(name, name))]
 
 
 def test_names_from_setup_to_audit_in_a_browser(tmp_path):

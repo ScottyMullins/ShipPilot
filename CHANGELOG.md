@@ -8,6 +8,7 @@
 - **Weights as a balance.** It leans as far as shipped and returned weights differ. On the evidence page the two recordings hang from it, and every order in the list has a small one.
 - **The Windows program is a full application.** It starts the workbench in its own window, without a console, and adds pages for storage space, backups and handover packages. The installer follows the same design.
 - **Your own names.** Name the warehouse, the store and every station during setup, in the web console or in the Windows program. The supervisor can change them later under Stations & devices, and the audit page keeps who changed what. Signed evidence is untouched, so packages exported earlier still pass their check.
+- **No Chinese left on English order pages.** Simulated shops, products and places have English names, and the search finds them.
 - **Key words stand out.** Longer sentences mark what matters in bold, in both languages.
 - **Open source under the MIT License,** with a contribution guide, a security contact and a [roadmap](docs/ROADMAP.md).
 - **A stranger can no longer lock you out.** Wrong passwords pause only the device they were typed on. Open sessions and computers you have used before keep working.

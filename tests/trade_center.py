@@ -228,6 +228,8 @@ def test_search_pages_and_history(shop):
     assert len({d["id"] for d in p["items"] + q["items"]}) == 40
     assert not listing(m, q="不存在的商品")["items"]
     assert listing(m, q="红富士苹果", sku=1, shop=3)["total"] > 0
+    honey = [listing(m, q=q)["total"] for q in ("蜜柚", "蜜桃", "蜜柚|蜜桃", "|")]
+    assert max(honey[:2]) < honey[2] <= sum(honey[:2]) and not honey[3]
     assert listing(m, q="SKU-001")["total"] == listing(m, sku="1")["total"]
     assert listing(m, begin="2026-06-01", end="2026-06-01")["total"] > 0
     assert listing(m, state="PENDING")["total"] > 0

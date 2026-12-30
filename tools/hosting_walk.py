@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import httpx
+import psycopg
 import uvicorn
 
 from lab.server import serve
@@ -22,6 +23,7 @@ from pilot.hosted import Boundary, Site
 from pilot.hosting_cost import Ledger
 from pilot.net_hub import create_cert, ser, x509
 from pilot.persist_service import Repository, locked
+from pilot.trade_write import generate
 from tools.baseline_report import require
 from tools.trade_walk import team
 
@@ -56,6 +58,11 @@ def walk(output, *, quality=False, samples=False, languages=False):
         home = base / "business"
         with locked(home), Repository(home, base / "snapshots", interval=10, keep=14).live() as env:
             users = team(env, with_admin=languages)
+            if languages:
+                # The simulated shops and products are Chinese in the ledger. Only pages with orders show them.
+                with env.freeze, psycopg.connect(env.owner) as c:
+                    generate(c, 773, "2026-06-01", 1000)
+                    env.repo.change()
             env.repo.site = site
             ledger = env.repo.meter = Ledger(base, site.tariff)
             ledger.book("ok", 30)

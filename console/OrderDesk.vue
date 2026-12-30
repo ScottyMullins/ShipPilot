@@ -27,7 +27,7 @@ function fail(e:unknown){
 }
 function reset(){evidence.value=false;show.value=false;more.value=false;open.value=false;selected.value=undefined;filters.value=empty();applied.value=empty()}
 async function load(page:number,focus?:number) {
- const opts=simulated.value?applied.value:{q:applied.value.q}
+ const opts=simulated.value?{...applied.value,q:stored(applied.value.q)}:{q:applied.value.q}
  const found=await get<Listing>('list',{source:view.value,page:String(page),...opts})
  list.value=found
  const id=focus||found.items[0]?.id
@@ -68,7 +68,14 @@ function select(id:number){
  })
 }
 const gap=(n:number)=>n?(n<0?'少 ':'多 ')+Math.abs(n).toLocaleString('zh-CN')+' g':'重量一致'
-function shopName(id:number){return summary.value?.shops?.find(s=>s.id===id)?.name}
+// The simulated shops and products are written in Chinese. Their English comes from the catalog, whole names only.
+const known=(name?:string)=>String(ui(name||'',false))
+function shopName(id:number){return known(summary.value?.shops?.find(s=>s.id===id)?.name)}
+// In English people type "Fuji". The ledger keeps the Chinese names, so it is asked for every product that fits.
+function stored(q:string){
+ const names=summary.value?.skus?.map(s=>s.name).filter(n=>known(n)!==n&&known(n).toLowerCase().includes(q.toLowerCase()))
+ return q&&names?.length?[...new Set(names)].join('|'):q
+}
 function submit(input:{action:string,[k:string]:unknown}){
  if(pending.value||busy.value||!simulated.value)return
  pending.value={...input,command_id:crypto.randomUUID()}
@@ -134,7 +141,7 @@ onMounted(()=>refresh())
     <button class="plain" :class="{due:summary.pending}" :disabled="busy" @click="filters={...empty(),state:'PENDING'};query(1,true)">{{summary.pending.toLocaleString('zh-CN')}} 笔待处理</button>
     <details><summary>经营概况</summary>
      <p>截至 {{summary.end_day}} 的 180 天历史，种子 {{summary.seed}}。后续手动单独立追加。包含 {{summary.skus.length}} 个 SKU、{{summary.buyers}} 名客户、{{summary.staff}} 名模拟员工。</p>
-     <div v-for="s in summary.shops" :key="s.id">{{s.name}}　{{`${s.orders.toLocaleString('zh-CN')} 单`}}　{{price(s.cents)}}</div>
+     <div v-for="s in summary.shops" :key="s.id">{{known(s.name)}}　{{`${s.orders.toLocaleString('zh-CN')} 单`}}　{{price(s.cents)}}</div>
      <details v-if="summary.audit"><summary>最近操作</summary>
       <p v-for="(ev,i) in summary.audit" :key="i">{{stamp(ev.stamp)}}　{{ev.actor}}　{{labels[ev.action]}} {{ev.oid?code(ev.oid):''}}</p>
      </details>
@@ -145,7 +152,7 @@ onMounted(()=>refresh())
    <form class="trade-search" @submit.prevent="query(1,true)">
     <input type="search" v-model.trim="filters.q" aria-label="按单号或商品查找" data-testid="trade-q" maxlength="100" :placeholder="simulated?'单号、回执、采集编号、SKU、批次或品名':'订单号、外部单号、运单号、退货号或回执'">
     <template v-if="simulated">
-     <select v-model="filters.shop" aria-label="店铺" data-testid="trade-shop"><option value="">全部店铺</option><option v-for="s in summary.shops" :key="s.id" :value="String(s.id)">{{s.name}}</option></select>
+     <select v-model="filters.shop" aria-label="店铺" data-testid="trade-shop"><option value="">全部店铺</option><option v-for="s in summary.shops" :key="s.id" :value="String(s.id)">{{known(s.name)}}</option></select>
      <select v-model="filters.state" aria-label="订单进度" data-testid="trade-state"><option value="">全部进度</option><option v-for="s in ['WAIT','SHIPPED','SIGNED','AFTER','PENDING','MANUAL']" :key="s" :value="s">{{labels[s]}}</option></select>
      <select v-model="filters.scenario" data-testid="trade-scenario" aria-label="售后场景"><option value="">全部场景</option><option v-for="(name,key) in scenarios" :key="key" :value="key">{{name}}</option></select>
      <button type="button" :aria-expanded="more" @click="more=!more">日期{{filters.begin||filters.end?' ✓':''}}</button>
@@ -167,7 +174,7 @@ onMounted(()=>refresh())
       <p v-if="!list.total" class="empty">{{simulated?'没有符合条件的订单。请检查筛选条件或编号。':'没有匹配的工位记录。'}} </p>
       <button v-for="row in list.items" :key="row.id" :aria-pressed="row.id===selected?.id" :disabled="busy" class="entry" @click="select(row.id)">
        <span><b class="number">{{simulated?code(row.id):row.id}}</b><b v-if="simulated&&money()" class="number">{{price(row.cents)}}</b></span>
-       <span v-if="simulated">{{row.product}} · 共 {{row.units}} 件<span v-if="row.out_g!=null&&row.back_g!=null" class="tilt" :class="{warn:row.out_g!==row.back_g}"><MiniScale :out="row.out_g" :back="row.back_g"/>{{gap(row.back_g-row.out_g)}}</span></span>
+       <span v-if="simulated">{{known(row.product)}} · 共 {{row.units}} 件<span v-if="row.out_g!=null&&row.back_g!=null" class="tilt" :class="{warn:row.out_g!==row.back_g}"><MiniScale :out="row.out_g" :back="row.back_g"/>{{gap(row.back_g-row.out_g)}}</span></span>
        <span v-if="simulated"><StepLine small :steps="journey(row,row.stage?{stage:row.stage,kind:row.kind}:undefined)"/><strong :class="{warn:!!row.reason&&row.stage!=='REVIEWED'||row.state==='WAIT'}">{{scenarios[row.reason||'']||labels[row.state]}}</strong></span>
        <span><small>{{simulated?shopName(row.shop):'工位订单'}}</small> <small>{{stamp(row.ordered)}}</small></span>
       </button>
