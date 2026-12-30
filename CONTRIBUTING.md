@@ -41,7 +41,8 @@ Co-authored-by: Codex <noreply@openai.com>
 
 ## Tests
 
-- The test list is **pinned**. Adding, renaming or removing a test means updating its inventory under `tests/fixtures` or `tests/baseline`. Say so in the pull request.
+- **Older tests are frozen.** The full run expects exactly the tests in `tests/baseline/v1.2.0.json` and compares them with archived reports. Do not add, rename or remove tests in those files.
+- **New tests go into a newer file** and into its list, usually under `tests/baseline`. Say so in the pull request.
 - **Browser checks find elements by `data-testid`.** Keep existing ids when you move things around.
 
 By contributing, you agree that your work is released under the [MIT License](LICENSE).

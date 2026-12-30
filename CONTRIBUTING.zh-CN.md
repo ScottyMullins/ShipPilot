@@ -41,7 +41,8 @@ Co-authored-by: Codex <noreply@openai.com>
 
 ## 测试
 
-- 测试清单是**固定的**。新增、改名或删除测试时，要同步更新 `tests/fixtures` 或 `tests/baseline` 里的清单，并在合并请求里说明。
+- **旧测试已经冻结。** 完整测试要求它们和 `tests/baseline/v1.2.0.json` 一条不差，还会和存档的报告比对，所以不要在那些文件里新增、改名或删除测试。
+- **新测试写进较新的文件**，同时加进对应的清单，清单一般在 `tests/baseline` 里。在合并请求里说明这件事。
 - **浏览器测试靠 `data-testid` 找元素**，挪动界面时请保留原来的标识。
 
 提交贡献，即表示你同意它以 [MIT 许可证](LICENSE)发布。
