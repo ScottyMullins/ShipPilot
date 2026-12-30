@@ -1,6 +1,5 @@
 -- Parameters are loaded once from trade_config. No SQL is assembled from browser input.
 set local search_path=ship_trade,pg_catalog;
-set local timezone='Asia/Shanghai';
 insert into trade_shop values (1,'果园直发店'),(2,'山货集市'),(3,'产地优选'),(4,'田间小铺'),(5,'四季生鲜');
 insert into trade_staff
 select i,'WH1-SIM-'||lpad(i::text,2,'0'),
@@ -27,6 +26,25 @@ from (values
 ) as variety(p,name,origin,price,chilled)
 cross join unnest(array[2500,1000,1500,2000,3000,3500,4000,4500,5000,6000]) with ordinality spec(grams,j);
 
+-- The original localized catalog remains available to Chinese-language rehearsal sites.
+do $market$
+declare
+  market jsonb := current_setting('shippilot.market')::jsonb;
+  denomination integer := (market->>'unit')::integer;
+begin
+  if market->>'country' <> 'CN' then
+    update trade_shop set name=market->'shops'->>(id-1);
+    update trade_buyer set region=market->'regions'->>((id*47+(select seed from trade_config))%7);
+    update trade_sku set name=item->>0,origin=item->>1,
+      cents=greatest(denomination*4,round((item->>2)::numeric*grams/(1000*denomination))*denomination)
+      from jsonb_array_elements(market->'products') with ordinality as product(item,n)
+      where (id-1)/10=n-1;
+  elsif denomination=100 then
+    update trade_sku set cents=greatest(400,round(cents/100.0)*100);
+  end if;
+end
+$market$;
+
 create temporary table sim_line on commit drop as
 select i,1+(i*17+seed+i/31)%5 shop,
  1+((case when i<=volume/10 and i%10=6 then i-1 else i end)*47+seed)%(volume*3/10) buyer,
@@ -49,7 +67,8 @@ insert into trade_line
 select i,sku,quantity,'B'||lpad(sku::text,3,'0')||'-'||to_char(ordered,'YYMM')
 from sim_line order by i;
 insert into trade_shipment
-select o.id,1+o.id%6,(array['模拟速运','模拟快递','模拟冷链'])[case when cold then 3 else 1+o.id%2 end],
+select o.id,1+o.id%6,coalesce(nullif(current_setting('shippilot.carrier',true),'SIM'),
+ (array['模拟速运','模拟快递','模拟冷链'])[case when cold then 3 else 1+o.id%2 end]),
  'SIM-S'||lpad(o.id::text,8,'0'),ordered+interval '4 hours',
  case when state='SIGNED' then ordered+interval '34 hours'+(id%3)*interval '12 hours' end,
  grams,180+o.id%5*20,case when cold then 300 else 0 end
@@ -61,12 +80,14 @@ from trade_order o join (
 -- Every block contains two claims by a repeat customer and two partial claims on one order.
 insert into trade_case
 select j,o.id,13+j%6,created,
- case when scenario='PARTIAL' then cents/(case when j%10=8 then 4 else 3 end)
- when scenario='SHORT' then cents*2/5 else cents end,
+ (case when scenario='PARTIAL' then cents/(case when j%10=8 then 4 else 3 end)
+ when scenario='SHORT' then cents::bigint*2/5 else cents end)/unit*unit,
  case when physical then 'RETURN' else 'REFUND' end,scenario,
  case when closed then 'REVIEWED' when physical then 'RECEIVED' else 'OPEN' end,
  case when closed then created+interval '4 days' end,case when closed then 19+j%6 end
-from trade_config,generate_series(1,volume/10) j
+from trade_config,
+ (select (current_setting('shippilot.market')::jsonb->>'unit')::int as unit) denomination,
+ generate_series(1,volume/10) j
 join trade_order o on o.id=case when j%10=9 then j-1 else j end
 join trade_shipment p on p.oid=o.id
 cross join lateral (select (array['SHORT','SWAP','BRUISE','ONLY','REPEAT','REPEAT','SHADOW','PARTIAL','PARTIAL','MIXED'])[1+(j-1)%10] scenario,

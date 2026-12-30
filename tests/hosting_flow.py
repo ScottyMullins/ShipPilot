@@ -279,7 +279,7 @@ def test_currencies_and_history(tmp_path):
 
 
 def test_month_boundary(tmp_path, monkeypatch):
-    ledger = cost.Ledger(tmp_path, PRICE)
+    ledger = cost.Ledger(tmp_path, dict(PRICE, billing_zone="Asia/Shanghai"))
     monkeypatch.setattr(cost, "now", lambda: datetime(2026, 1, 31, 15, 59, tzinfo=timezone.utc))
     ledger.book("before", 1)
     assert ledger.summary()["day"] == "2026-01-31"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import {computed,onMounted,ref} from 'vue'
 import {request,type Site} from './session'
 import {floorError,grams,localTime,meaning} from './floor'
@@ -97,7 +98,7 @@ onMounted(()=>load())
    <p>清单 SHA-256</p><code>{{r.digest}}</code>
    <div v-for="p in r.parts" :key="p.id" class="row spread">
     <span>{{p.seq}}　{{p.view==='top'?'俯视':p.view==='side'?'侧视':''}}{{kinds[p.role]||p.role}} {{p.source?'· 带字版':''}}</span>
-    <span class="code">{{p.size.toLocaleString()}} B</span>
+    <span class="code">{{p.size.toLocaleString(region.locale)}} B</span>
    </div>
   </details>
  </section>

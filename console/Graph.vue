@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,zone} from './region'
 import {can} from './identity'
 import {computed, ref, watch} from 'vue'
 import {request} from './session'
@@ -20,7 +21,7 @@ const labels:Record<string,string>={PUBLIC:'标记公共节点',WRONG:'标记错
   WITHDRAW:'撤回授权',ROTATE:'轮换密钥',RETIRE:'停用旧密钥',CANCEL:'撤销事件'}
 const cuts:Record<string,string>={TIMEOUT:'查询超时',NODE_LIMIT:'节点达到上限',EDGE_LIMIT:'连线达到上限'}
 const kinds:Record<string,string>={address:'地址',phone:'电话',device:'设备',ip:'网络'}
-const local=(value:string|null)=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'未知'
+const local=(value:string|null)=>value?siteStamp(value):'未知'
 const nodes=computed(()=>data.value?.nodes||[])
 const byId=computed(()=>new Map(nodes.value.map(n=>[n.id,n])))
 const fields=computed(()=>nodes.value.filter(n=>n.kind!=='account'))
@@ -101,7 +102,7 @@ watch(()=>props.refreshToken,async()=>{
   <p v-if="saved" data-testid="graph-saved" role="status" class="notice">{{saved}}</p>
   <template v-if="data">
     <p>{{data.batch}}。{{data.logistics}}。</p>
-    <p>北京时间 {{local(data.window_start)}} 至 {{local(data.as_of)}}，不含截止时刻及本案。
+    <p>{{zone}} {{local(data.window_start)}} 至 {{local(data.as_of)}}，不含截止时刻及本案。
       快照 v{{data.generation}} 在查询时已生成 {{data.age_s}} 秒，查询用时 {{data.elapsed_ms}} 毫秒。</p>
     <p v-if="data.truncated" class="warning" role="alert">{{cuts[data.reason||'']||'范围不完整'}}，仅展示已见关系。请转人工核查。</p>
     <div class="stats">

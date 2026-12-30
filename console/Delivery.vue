@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import {ref,onMounted} from 'vue'
 import {request} from './session'
 type Item={id:string,ticket:string,station:string,offline:boolean,sealed:string,state:string,transfer:string,digest:string,seal_ms:number,verified:boolean,frozen:boolean,weight:number|null,
@@ -62,7 +63,7 @@ const names:Record<string,string>={HASHED:'本地已封存',UPLOADING:'上传中
 <p v-if="r.verified&&r.receipt" class="notice">回执 {{r.receipt.receipt_id}}<br>{{r.receipt.received_at}}　·　{{r.receipt.objects.length}} 件　·　{{r.receipt.key_id}}</p>
 <details v-if="r.parts.length"><summary>清单与素材来源</summary>
 <p>清单 SHA-256</p><code>{{r.digest}}</code>
-<div v-for="p in r.parts" :key="p.id" class="row"><b>{{p.seq}}　{{mediaLabels[p.view]||p.view}}　{{p.role==='VIDEO'?(p.source?'带字版':'原片'):(mediaLabels[p.role]||p.role)}}</b>　{{p.size.toLocaleString()}} B
+<div v-for="p in r.parts" :key="p.id" class="row"><b>{{p.seq}}　{{mediaLabels[p.view]||p.view}}　{{p.role==='VIDEO'?(p.source?'带字版':'原片'):(mediaLabels[p.role]||p.role)}}</b>　{{p.size.toLocaleString(region.locale)}} B
 <p>{{p.id.slice(0,8)}} <span v-if="p.source">源自 {{p.source.slice(0,8)}}</span>　{{p.sha.slice(0,16)}}…</p></div>
 </details>
 </section>

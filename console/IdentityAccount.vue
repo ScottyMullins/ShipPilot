@@ -1,14 +1,15 @@
 <script setup lang="ts">
+import {instant,siteMinute,zone} from './region'
 import {language,ui} from "./locale"
 import {computed,ref} from 'vue'
-import {beijing,when,state,locked,type Account,type Catalog,type Command} from './identityAdmin'
+import {when,state,locked,type Account,type Catalog,type Command} from './identityAdmin'
 
 const props=defineProps<{person?:Account,self:string,catalog:Catalog,error:string}>()
 const emit=defineEmits<{apply:[cmd:Command],cancel:[],clear:[]}>()
 const person=props.person
 const own=person?.username===props.self
 const username=ref(person?.username||''),display=ref(person?.display||''),enabled=ref(person?.enabled??true)
-const roles=ref(person?.roles.slice()||[]),expiry=ref(beijing(person?.expires_at||null))
+const roles=ref(person?.roles.slice()||[]),expiry=ref(siteMinute(person?.expires_at||null))
 const password=ref(''),confirm=ref(''),reason=ref('')
 const modes={update:'账号授权',reset:'重置密码',unlock:'解除锁定',revoke:'强制下线'}
 const mode=ref<keyof typeof modes>('update')
@@ -23,7 +24,7 @@ const problem=computed(()=>{
    if(password.value!==confirm.value)return '两次输入的临时密码不一致。'
  }
  if(mode.value!=='update')return ''
- if(expiry.value&&!Number.isFinite(Date.parse(expiry.value+':00+08:00')))return '请选择有效的到期时间。'
+ if(expiry.value&&expiry.value!==siteMinute(person?.expires_at||null)&&!Number.isFinite(instant(expiry.value)))return '该时区的所选时间不存在或重复，请避开时钟切换时段。'
  if(!roles.value.length)return '请至少选择一个岗位。'
  if(roles.value.length>100)return '每个账号最多可选 100 个岗位。'
  if(admin.value&&(roles.value.length!==1||expiry.value))return '管理员须单独任职，且不能设置到期时间。'
@@ -42,8 +43,8 @@ function submit(){
  const op=person?mode.value:'create'
  const common={username:username.value,reason:reason.value.trim()}
  const existing={...common,revision:person?.revision}
- const expires_at=mode.value!=='update'?null:expiry.value===beijing(person?.expires_at||null)?person?.expires_at||null:
-   expiry.value?new Date(expiry.value+':00+08:00').toISOString():null
+ const expires_at=mode.value!=='update'?null:expiry.value===siteMinute(person?.expires_at||null)?person?.expires_at||null:
+   expiry.value?new Date(instant(expiry.value)).toISOString():null
  const fields={display:display.value.trim(),roles:roles.value,expires_at}
  const bodies={
    create:{...common,...fields,password:password.value},
@@ -87,7 +88,7 @@ function submit(){
      <label>显示名称
        <input v-model="display" data-testid="person-display" required maxlength="64" autocomplete="off" placeholder="如 林师傅">
      </label>
-     <label>到期时间（北京时间）
+     <label>到期时间 ({{zone}})
        <input v-model="expiry" data-testid="person-expiry" type="datetime-local" :disabled="admin&&!expiry">
        <span>留空表示长期有效。管理员不能设置到期。</span>
      </label>

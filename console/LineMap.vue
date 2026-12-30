@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {fixedStamp,siteStamp} from './region'
 import {computed} from 'vue'
 import {ui} from './locale'
 import {board,checked,elapsed,loads,notes,stale,stopsOf,type Stop,type Waiting} from './line'
@@ -17,11 +18,9 @@ const entry=(s:{desk?:Desk,panel:string,open:boolean})=>s.open&&s.desk&&Object.k
 const load=(id:string)=>loads.value[id]
 function pick(s:{desk?:Desk,panel:string}){if(s.desk)emit('open',s.desk,s.panel);else emit('account',s.panel)}
 
-const clock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})
 function moment(at:string){
- const part=Object.fromEntries(clock.formatToParts(new Date(at)).map(p=>[p.type,p.value]))
- const today=clock.format(new Date(checked.value)).slice(0,5)===clock.format(new Date(at)).slice(0,5)
- return (today?'':part.month+'-'+part.day+' ')+part.hour+':'+part.minute
+ const today=fixedStamp(checked.value).slice(0,10)===fixedStamp(at).slice(0,10)
+ return siteStamp(at,today?'time':'compact')
 }
 const at=(id:string)=>stops.value.find(s=>s.id===id)
 // A case can also be read at the review stop, so a supervisor may follow it from there.

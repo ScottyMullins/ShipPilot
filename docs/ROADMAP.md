@@ -55,7 +55,7 @@ These two decide whether anyone outside the project can **use it for real**.
 | **4** | **Second camera** | Adds the side view | Both views carry the same time and parcel |
 | **5** | **Several stations** | Only after one station is steady | **24 hours offline**, then every parcel is accounted for |
 
-The driver code for scanners, scales and cameras **exists but has never met a real device**. The [site checklist](现场复验清单.csv) (Chinese) names who signs each item.
+The driver code for scanners, scales and cameras **exists but has never met a real device**. The [site checklist](field-checklist.csv) (Chinese) names who signs each item.
 
 ## Stage 3 · Real business
 

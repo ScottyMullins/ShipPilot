@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,zone} from './region'
 import {ref,onMounted,onUnmounted} from 'vue'
 import {request,type Lab} from './session'
 
@@ -15,7 +16,7 @@ const labels:Record<string,string>={INTERNAL_ONLY:'仅内部签收',TSA_PENDING:
 const actions:Record<string,string>={timeout:'模拟超时',submit:'提交摘要',retry:'恢复重试',verify:'复验原凭证',issue:'后台签发',mismatch:'故意更换核对摘要'}
 const now=ref<View>(),id=ref('legacy-10'),error=ref(''),busy=ref(false)
 let timer=0,ended=false
-function fmt(t?:string){return t?new Date(t).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'尚未签发'}
+function fmt(t?:string){return t?siteStamp(t):'尚未签发'}
 async function run(action=''){
  if(ended||busy.value)return
  clearTimeout(timer)
@@ -58,7 +59,7 @@ onUnmounted(()=>{ended=true;clearTimeout(timer)})
  <p v-if="error" role="alert" class="warning">{{error}}</p>
  <template v-if="now">
  <div class="times">
- <article><small>工位采集 · 北京时间</small><b>{{fmt(now.source.captured_at)}}</b><p>{{now.source.station_id}} · 校时 {{now.source.clock_status}} · 录像缺口 {{now.source.gap_count??'未知'}}</p></article>
+ <article><small>工位采集 · {{zone}}</small><b>{{fmt(now.source.captured_at)}}</b><p>{{now.source.station_id}} · 校时 {{now.source.clock_status}} · 录像缺口 {{now.source.gap_count??'未知'}}</p></article>
  <article><small>服务端签收</small><b>{{fmt(now.source.received_at)}}</b><p>签收有效 · {{now.source.key_id}}</p></article>
  <article><small>签时机构 · 模拟</small><b>{{fmt(now.proof?.issued_at)}}</b><p :data-testid="now.proof?'tp-verified':'tp-state'" role="status">{{labels[now.state]}} {{now.reason}}</p></article>
  </div>

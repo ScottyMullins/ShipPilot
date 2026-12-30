@@ -130,6 +130,39 @@ async function run(){
    await id(manager,'online-check').click()
    await connected(manager,'up')
    check('read-only-recovery',writes.length===2)
+   await manager.goto(url+'/?desk=manage&panel=stations',{waitUntil:'domcontentloaded'})
+   const setting=name=>id(manager,'region-'+name)
+   await setting('panel').waitFor()
+   check('region-default',await setting('zone').inputValue()==='America/Los_Angeles' &&
+     await setting('currency').inputValue()==='USD' && await setting('locale').inputValue()==='en-US')
+   const examples={
+     GB:['GBP','en-GB','Europe/London'],CA:['CAD','en-CA','America/Toronto'],AU:['AUD','en-AU','Australia/Sydney'],
+     JP:['JPY','ja-JP','Asia/Tokyo'],SG:['SGD','en-SG','Asia/Singapore'],FR:['EUR','fr-FR','Europe/Paris'],
+     DE:['EUR','de-DE','Europe/Berlin'],CN:['CNY','zh-CN','Asia/Shanghai'],RU:['RUB','ru-RU','Europe/Moscow'],
+     KR:['KRW','ko-KR','Asia/Seoul'],HK:['HKD','zh-HK','Asia/Hong_Kong'],US:['USD','en-US','America/Los_Angeles']
+   }
+   for(const [key,[currency,locale,zone]] of Object.entries(examples)){
+     await setting('country').selectOption(key)
+     check('region-'+key, await setting('currency').inputValue()===currency &&
+       await setting('locale').inputValue()===locale && await setting('zone').inputValue()===zone &&
+       (await setting('warehouse').inputValue()).length>2 && (await setting('factory').inputValue()).length>2 &&
+       (await setting('preview').innerText()).length>5 && (await setting('panel').locator('h2').innerText())==='Regional settings')
+   }
+   const usCodes=(await setting('platforms').inputValue()).split(/[,\s]+/)
+   check('region-marketplaces',['AMAZON','EBAY','WALMART','SAMS_CLUB'].every(c=>usCodes.includes(c)))
+   await setting('carriers').fill('UPS, UPS')
+   check('region-invalid',await setting('save').isDisabled()&&await setting('invalid').isVisible())
+   await setting('country').selectOption('DE')
+   await setting('warehouse').fill('Munich Central')
+   await setting('save').click()
+   await setting('status').waitFor()
+   await manager.reload({waitUntil:'domcontentloaded'})
+   await setting('panel').waitFor()
+   check('region-reload',await setting('warehouse').inputValue()==='Munich Central'&&await setting('zone').inputValue()==='Europe/Berlin')
+   await manager.locator('[data-testid=language] [lang=zh-CN]').first().click()
+   check('region-zh',(await setting('panel').locator('h2').innerText())==='区域设置'&&await setting('currency').inputValue()==='EUR')
+   await manager.locator('[data-testid=language] [lang=en]').first().click()
+   await layout(manager,'region')
    await id(manager,'iam-logout').click()
    await id(manager,'iam-login').waitFor()
    await connected(manager,'up')

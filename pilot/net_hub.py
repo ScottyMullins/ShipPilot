@@ -248,6 +248,11 @@ def remote(home, route, credential, body):
             from pilot.unified_hub import remote
 
             return remote(c, station, device, data)
+        if route == wire.REGION:
+            from pilot import region
+
+            require(not data, 422, "FIELDS")
+            return dict(region=region.read_copy(home / region.FILE))
         if route == wire.NAMES:
             require(not data, 422, "FIELDS")
             names = home / site_names.FILE

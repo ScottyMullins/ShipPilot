@@ -1,3 +1,4 @@
+import {region} from './region'
 import type { Site } from './session'
 import type { Actor, Kind } from './shift'
 
@@ -139,7 +140,7 @@ export function bytes(value?: number | null) {
     value /= 1000
     index++
   }
-  return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + ' ' + units[index]
+  return value.toLocaleString(region.value.locale, { maximumFractionDigits: 2 }) + ' ' + units[index]
 }
 
 export function inScope(value: Endurance | undefined, site: Site) {

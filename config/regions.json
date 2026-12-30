@@ -1,0 +1,383 @@
+{
+  "presets": [
+    {
+      "country": "US",
+      "name": "United States",
+      "locale": "en-US",
+      "local_language": "English",
+      "time_zone": "America/Los_Angeles",
+      "currency": "USD",
+      "carriers": ["UPS", "FEDEX", "USPS", "DHL", "ONTRAC"],
+      "platforms": ["AMAZON", "EBAY", "WALMART", "SAMS_CLUB", "SHOPIFY", "ETSY", "TARGET"],
+      "warehouses": [
+        "Los Angeles Distribution Center",
+        "FedEx Memphis SuperHub",
+        "UPS Worldport Louisville",
+        "Amazon ONT8 Moreno Valley",
+        "Walmart Bentonville DC",
+        "Amazon JFK8 Staten Island",
+        "DHL Cincinnati Hub",
+        "USPS Los Angeles NDC",
+        "Amazon BFI4 Kent"
+      ],
+      "factories": [
+        "Long Beach Assembly Plant",
+        "Tesla Fremont Factory",
+        "Boeing Everett Factory",
+        "Ford Dearborn Truck Plant",
+        "BMW Spartanburg Plant",
+        "Toyota Kentucky Plant",
+        "Intel Ocotillo Campus",
+        "Tesla Gigafactory Texas",
+        "Boeing Renton Factory"
+      ]
+    },
+    {
+      "country": "GB",
+      "name": "United Kingdom",
+      "locale": "en-GB",
+      "local_language": "English",
+      "time_zone": "Europe/London",
+      "currency": "GBP",
+      "carriers": ["ROYAL_MAIL", "DPD", "EVRI", "PARCELFORCE", "DHL", "UPS"],
+      "platforms": ["AMAZON", "EBAY", "ARGOS", "TESCO", "ASOS", "ETSY", "SHOPIFY"],
+      "warehouses": [
+        "Royal Mail Midlands Super Hub",
+        "Amazon BHX4 Coventry",
+        "DHL East Midlands Hub",
+        "DPD Hinckley Hub"
+      ],
+      "factories": [
+        "Nissan Sunderland Plant",
+        "MINI Plant Oxford",
+        "Toyota Burnaston Plant",
+        "Airbus Broughton Plant"
+      ]
+    },
+    {
+      "country": "CA",
+      "name": "Canada",
+      "locale": "en-CA",
+      "local_language": "English",
+      "time_zone": "America/Toronto",
+      "currency": "CAD",
+      "carriers": ["CANADA_POST", "PUROLATOR", "UPS", "FEDEX", "CANPAR"],
+      "platforms": ["AMAZON", "WALMART", "SHOPIFY", "EBAY", "CANADIAN_TIRE", "BEST_BUY"],
+      "warehouses": [
+        "Canada Post Gateway Mississauga",
+        "Amazon YVR2 Delta",
+        "Purolator Toronto Hub",
+        "Amazon YOW1 Ottawa"
+      ],
+      "factories": [
+        "Toyota Cambridge Plant",
+        "Honda Alliston Plant",
+        "Airbus Mirabel Plant",
+        "GM Oshawa Assembly"
+      ]
+    },
+    {
+      "country": "AU",
+      "name": "Australia",
+      "locale": "en-AU",
+      "local_language": "English",
+      "time_zone": "Australia/Sydney",
+      "currency": "AUD",
+      "carriers": ["AUSPOST", "STARTRACK", "ARAMEX", "TEAM_GLOBAL_EXPRESS", "DHL"],
+      "platforms": ["AMAZON", "EBAY", "WOOLWORTHS", "COLES", "KOGAN", "SHOPIFY"],
+      "warehouses": [
+        "Amazon BWU2 Kemps Creek",
+        "Australia Post Redbank Hub",
+        "Amazon MEL1 Dandenong South",
+        "Woolworths Melbourne South RDC"
+      ],
+      "factories": [
+        "Cochlear Macquarie Park",
+        "Boeing Fishermans Bend",
+        "CSL Broadmeadows Plant",
+        "Cadbury Claremont Factory"
+      ]
+    },
+    {
+      "country": "JP",
+      "name": "Japan",
+      "locale": "ja-JP",
+      "local_language": "Japanese",
+      "time_zone": "Asia/Tokyo",
+      "currency": "JPY",
+      "carriers": ["YAMATO", "SAGAWA", "JAPAN_POST", "SEINO", "DHL"],
+      "platforms": ["RAKUTEN", "AMAZON", "YAHOO_JP", "MERCARI", "ZOZOTOWN", "QOO10"],
+      "warehouses": [
+        "Yamato Haneda Chronogate",
+        "Japan Post Tokyo International",
+        "Amazon Ichikawa FC",
+        "Sagawa Tokyo Center"
+      ],
+      "factories": [
+        "Toyota Tsutsumi Plant",
+        "Nissan Tochigi Plant",
+        "Mazda Hiroshima Plant",
+        "Honda Suzuka Factory"
+      ]
+    },
+    {
+      "country": "SG",
+      "name": "Singapore",
+      "locale": "en-SG",
+      "local_language": "English",
+      "time_zone": "Asia/Singapore",
+      "currency": "SGD",
+      "carriers": ["SINGPOST", "NINJA_VAN", "JT_EXPRESS", "SPX", "DHL", "FEDEX"],
+      "platforms": ["SHOPEE", "LAZADA", "AMAZON", "FAIRPRICE", "CAROUSELL", "REDMART"],
+      "warehouses": [
+        "SingPost Regional eCommerce Hub",
+        "DHL South Asia Hub",
+        "FedEx South Pacific Hub",
+        "SATS Changi Airfreight Terminal"
+      ],
+      "factories": [
+        "Micron Woodlands Fab",
+        "GlobalFoundries Woodlands",
+        "Hyundai Jurong Innovation Centre",
+        "Rolls-Royce Seletar Campus"
+      ]
+    },
+    {
+      "country": "FR",
+      "name": "France",
+      "locale": "fr-FR",
+      "local_language": "French",
+      "time_zone": "Europe/Paris",
+      "currency": "EUR",
+      "carriers": ["COLISSIMO", "CHRONOPOST", "MONDIAL_RELAY", "DPD", "DHL", "UPS"],
+      "platforms": ["AMAZON", "CDISCOUNT", "FNAC", "CARREFOUR", "VEEPEE", "LEBONCOIN"],
+      "warehouses": [
+        "FedEx Paris CDG Hub",
+        "Amazon ORY1 Saran",
+        "Amazon Lauwin-Planque FC",
+        "DHL Paris CDG Hub"
+      ],
+      "factories": [
+        "Airbus Toulouse Plant",
+        "Renault Douai Plant",
+        "Toyota Valenciennes Plant",
+        "Michelin Clermont-Ferrand"
+      ]
+    },
+    {
+      "country": "DE",
+      "name": "Germany",
+      "locale": "de-DE",
+      "local_language": "German",
+      "time_zone": "Europe/Berlin",
+      "currency": "EUR",
+      "carriers": ["DHL", "HERMES", "DPD", "GLS", "UPS", "FEDEX"],
+      "platforms": ["AMAZON", "EBAY", "OTTO", "ZALANDO", "KAUFLAND", "SHOPIFY"],
+      "warehouses": [
+        "DHL Leipzig Hub",
+        "UPS Cologne Bonn Hub",
+        "Amazon Bad Hersfeld FC",
+        "Zalando Erfurt Logistics Center"
+      ],
+      "factories": [
+        "Volkswagen Wolfsburg Plant",
+        "BMW Munich Plant",
+        "Mercedes-Benz Sindelfingen",
+        "Tesla Gigafactory Berlin"
+      ]
+    },
+    {
+      "country": "CN",
+      "name": "China",
+      "locale": "zh-CN",
+      "local_language": "Simplified Chinese",
+      "time_zone": "Asia/Shanghai",
+      "currency": "CNY",
+      "carriers": ["SF", "JD_LOGISTICS", "ZTO", "YTO", "STO", "YUNDA", "EMS", "CAINIAO"],
+      "platforms": ["TAOBAO", "TMALL", "JD", "PDD", "DOUDIAN", "KUAISHOU", "XIAOHONGSHU"],
+      "warehouses": [
+        "SF Express Ezhou Hub",
+        "JD Asia No. 1 Shanghai",
+        "FedEx Guangzhou Hub",
+        "DHL Shanghai Pudong Hub"
+      ],
+      "factories": [
+        "Tesla Gigafactory Shanghai",
+        "BYD Shenzhen Plant",
+        "Foxconn Zhengzhou Plant",
+        "SAIC Volkswagen Anting"
+      ]
+    },
+    {
+      "country": "RU",
+      "name": "Russia",
+      "locale": "ru-RU",
+      "local_language": "Russian",
+      "time_zone": "Europe/Moscow",
+      "currency": "RUB",
+      "carriers": ["RUSSIAN_POST", "CDEK", "YANDEX_DELIVERY", "DPD"],
+      "platforms": ["OZON", "WILDBERRIES", "YANDEX_MARKET", "AVITO", "MEGAMARKET"],
+      "warehouses": [
+        "Ozon Tver Fulfillment Center",
+        "Wildberries Koledino Hub",
+        "Russian Post Vnukovo Hub",
+        "Ozon Khorugvino Warehouse"
+      ],
+      "factories": [
+        "AvtoVAZ Togliatti Plant",
+        "GAZ Nizhny Novgorod Plant",
+        "KamAZ Naberezhnye Chelny",
+        "Ural Miass Plant"
+      ]
+    },
+    {
+      "country": "KR",
+      "name": "South Korea",
+      "locale": "ko-KR",
+      "local_language": "Korean",
+      "time_zone": "Asia/Seoul",
+      "currency": "KRW",
+      "carriers": ["CJ_LOGISTICS", "HANJIN", "LOTTE_GLOBAL", "KOREA_POST", "COUPANG_LOGISTICS"],
+      "platforms": ["COUPANG", "NAVER_SMART_STORE", "GMARKET", "ELEVEN_ST", "AUCTION_KR", "KURLY"],
+      "warehouses": [
+        "CJ Logistics Gonjiam Hub",
+        "Coupang Daegu FC",
+        "Hanjin Daejeon Mega Hub",
+        "Korea Post Incheon Air Mail"
+      ],
+      "factories": [
+        "Hyundai Ulsan Plant",
+        "Samsung Pyeongtaek Campus",
+        "Kia Hwaseong Plant",
+        "LG Changwon Smart Park"
+      ]
+    },
+    {
+      "country": "HK",
+      "name": "Hong Kong",
+      "locale": "zh-HK",
+      "local_language": "Traditional Chinese",
+      "time_zone": "Asia/Hong_Kong",
+      "currency": "HKD",
+      "carriers": ["SF", "HK_POST", "KERRY_LOGISTICS", "DHL", "FEDEX", "UPS"],
+      "platforms": ["HKTVMALL", "CAROUSELL", "TAOBAO", "JD", "FORTRESS", "PARKNSHOP"],
+      "warehouses": [
+        "DHL Central Asia Hub",
+        "Cathay Cargo Terminal",
+        "HACTL SuperTerminal 1",
+        "Goodman Interlink Tsing Yi"
+      ],
+      "factories": [
+        "Vitasoy Tuen Mun Plant",
+        "Yakult Tai Po Factory",
+        "Garden Sham Tseng Factory",
+        "Lee Kum Kee Tai Po Plant"
+      ]
+    }
+  ],
+  "carrier_names": {
+    "ARAMEX": "Aramex",
+    "AUSPOST": "Australia Post",
+    "CAINIAO": "Cainiao",
+    "CANADA_POST": "Canada Post",
+    "CANPAR": "Canpar Express",
+    "CDEK": "CDEK",
+    "CHRONOPOST": "Chronopost",
+    "CJ_LOGISTICS": "CJ Logistics",
+    "COLISSIMO": "Colissimo",
+    "COUPANG_LOGISTICS": "Coupang Logistics Services",
+    "DHL": "DHL",
+    "DPD": "DPD",
+    "EMS": "EMS",
+    "EVRI": "Evri",
+    "FEDEX": "FedEx",
+    "GLS": "GLS",
+    "HANJIN": "Hanjin",
+    "HERMES": "Hermes",
+    "HK_POST": "Hongkong Post",
+    "JAPAN_POST": "Japan Post",
+    "JD_LOGISTICS": "JD Logistics",
+    "JT_EXPRESS": "J&T Express",
+    "KERRY_LOGISTICS": "Kerry Logistics",
+    "KOREA_POST": "Korea Post",
+    "LOTTE_GLOBAL": "Lotte Global Logistics",
+    "MONDIAL_RELAY": "Mondial Relay",
+    "NINJA_VAN": "Ninja Van",
+    "ONTRAC": "OnTrac",
+    "PARCELFORCE": "Parcelforce Worldwide",
+    "PUROLATOR": "Purolator",
+    "ROYAL_MAIL": "Royal Mail",
+    "RUSSIAN_POST": "Russian Post",
+    "SAGAWA": "Sagawa Express",
+    "SEINO": "Seino Transportation",
+    "SF": "SF Express",
+    "SINGPOST": "SingPost",
+    "SPX": "SPX Express",
+    "STARTRACK": "StarTrack",
+    "STO": "STO Express",
+    "TEAM_GLOBAL_EXPRESS": "Team Global Express",
+    "UPS": "UPS",
+    "USPS": "USPS",
+    "YAMATO": "Yamato Transport",
+    "YANDEX_DELIVERY": "Yandex Delivery",
+    "YTO": "YTO Express",
+    "YUNDA": "Yunda Express",
+    "ZTO": "ZTO Express"
+  },
+  "platform_names": {
+    "AMAZON": "Amazon",
+    "ARGOS": "Argos",
+    "ASOS": "ASOS",
+    "AUCTION_KR": "Auction Korea",
+    "AVITO": "Avito",
+    "BEST_BUY": "Best Buy",
+    "CANADIAN_TIRE": "Canadian Tire",
+    "CAROUSELL": "Carousell",
+    "CARREFOUR": "Carrefour",
+    "CDISCOUNT": "Cdiscount",
+    "COLES": "Coles",
+    "COUPANG": "Coupang",
+    "DOUDIAN": "Douyin Shop",
+    "EBAY": "eBay",
+    "ELEVEN_ST": "11Street",
+    "ETSY": "Etsy",
+    "FAIRPRICE": "FairPrice",
+    "FNAC": "Fnac",
+    "FORTRESS": "Fortress",
+    "GMARKET": "Gmarket",
+    "HKTVMALL": "HKTVmall",
+    "JD": "JD.com",
+    "KAUFLAND": "Kaufland",
+    "KOGAN": "Kogan",
+    "KUAISHOU": "Kuaishou",
+    "KURLY": "Kurly",
+    "LAZADA": "Lazada",
+    "LEBONCOIN": "Leboncoin",
+    "MEGAMARKET": "Megamarket",
+    "MERCARI": "Mercari",
+    "NAVER_SMART_STORE": "Naver Smart Store",
+    "OTTO": "OTTO",
+    "OZON": "Ozon",
+    "PARKNSHOP": "PARKnSHOP",
+    "PDD": "Pinduoduo",
+    "QOO10": "Qoo10",
+    "RAKUTEN": "Rakuten Ichiba",
+    "REDMART": "RedMart",
+    "SAMS_CLUB": "Sam's Club",
+    "SHOPEE": "Shopee",
+    "SHOPIFY": "Shopify",
+    "TAOBAO": "Taobao",
+    "TARGET": "Target",
+    "TESCO": "Tesco",
+    "TMALL": "Tmall",
+    "VEEPEE": "Veepee",
+    "WALMART": "Walmart",
+    "WILDBERRIES": "Wildberries",
+    "WOOLWORTHS": "Woolworths",
+    "XIAOHONGSHU": "Xiaohongshu",
+    "YAHOO_JP": "Yahoo! Shopping Japan",
+    "YANDEX_MARKET": "Yandex Market",
+    "ZALANDO": "Zalando",
+    "ZOZOTOWN": "ZOZOTOWN"
+  }
+}

@@ -1,3 +1,4 @@
+import {siteStamp,region} from './region'
 import {request, switchNotice, type Lab} from './session'
 
 export type ReturnRow={return_id:string,order_id:string,version:number,status:string,tails:string[]}
@@ -14,8 +15,8 @@ export async function receiveRequest(path:string,body?:object,key?:string){
  return request(path,current.auth['RC-02'],body,key)
 }
 export const floorCase=(rid:string):Promise<ReturnDesk>=>receiveRequest('/floor/returns?'+new URLSearchParams({rid}))
-export const grams=(n:number|null|undefined)=>n==null?'待确认':n.toLocaleString('zh-CN',{maximumFractionDigits:3})+' g'
-export const localTime=(iso:string)=>new Date(iso).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'})
+export const grams=(n:number|null|undefined)=>n==null?'待确认':n.toLocaleString(region.value.locale,{maximumFractionDigits:3})+' g'
+export const localTime=(iso:string)=>siteStamp(iso)
 const words:Record<string,string>={
  NO_RESPONSIBLE_STAFF:'本仓缺少可接收异常的主管。请保留本机原件，联系管理员分配主管并完成首次改密，再重新上传',
  CAMERA_ID:'机位身份不明',MISSING_MAIN:'主机位未连接',MISSING_SIDE:'侧机位未连接',SCANNER:'扫码回环失败',

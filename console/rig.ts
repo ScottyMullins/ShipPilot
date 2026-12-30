@@ -1,3 +1,4 @@
+import {region} from './region'
 import type { Site } from './session'
 import type { Actor } from './shift'
 
@@ -129,5 +130,5 @@ export function outcome(v?: boolean) {
 }
 
 export function number(value?: number | null, unit = '') {
-  return value == null ? '—' : value.toLocaleString('zh-CN') + unit
+  return value == null ? '—' : value.toLocaleString(region.value.locale) + unit
 }

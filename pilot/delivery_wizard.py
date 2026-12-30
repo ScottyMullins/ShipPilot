@@ -698,7 +698,7 @@ class Wizard(FieldWindow):
             title=self.tr("另存新诊断包"),
             filetypes=[("ZIP", "*.zip")],
             defaultextension=".zip",
-            initialfile=self.tr("WH1-诊断-" + stamp() + ".zip"),
+            initialfile=f"WH1-diagnostics-{stamp()}.zip",
         )
         if out:
             self.run_diagnostics(Path(out))

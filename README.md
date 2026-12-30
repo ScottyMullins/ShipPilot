@@ -13,6 +13,12 @@
 
 **The whole system is one line map.** Every page is a stop, and the squares are the parcels waiting there. **Pick a stop to work on that step.** Orange means due soon.
 
+## Choose a region
+
+ShipPilot starts in English with Los Angeles time and USD. Supervisors can choose from 12 regional presets under **Stations & devices → Regional settings**. Each preset supplies a local date and number format, warehouse and factory examples, carriers, sales platforms and a sample product catalog. The language selector includes Simplified Chinese.
+
+[Regional settings](docs/regional-settings.md) · [Engineering guides](docs/README.md)
+
 ## One parcel, start to finish
 
 ```mermaid
@@ -82,7 +88,7 @@ npm.cmd run build
 | --- | --- |
 | Python 3.12 is not found | Set `P1_PYTHON` to its `python.exe` |
 | `P1_PG_BIN` is already set | Run `npm.cmd ci --ignore-scripts --no-audit --no-fund` before the build |
-| You want it on a Linux server | Follow the [hosting guide](docs/服务器部署与运维.md) (Chinese) |
+| You want it on a Linux server | Follow the [hosting guide](docs/server-operations.md) |
 
 ## Check your changes
 
@@ -93,7 +99,7 @@ npm.cmd run build
 | **One area** | `.\verify-orders.cmd`, `.\verify-dossier.cmd`, `.\verify-advice.cmd` or `.\verify-hosting.cmd` |
 | **Recognition, samples, languages, sign-in** | `.\.venv\Scripts\python.exe -B -u -m tools.verify_languages --reports artifacts/languages` (or `verify_recognition`, `verify_samples`, `verify_access`) |
 
-Every pull request runs these on **Windows** and tests a clean install on **Linux**. The [1.9.0 results](docs/acceptance/1.9.0/README.md) list each check.
+Pull requests run the Windows application suites, the fast baseline and a clean Linux install. Select **full** in the manual acceptance workflow for the complete baseline. The [1.9.0 results](docs/acceptance/1.9.0/README.md) list each check.
 
 ## Find your way around
 

@@ -2,11 +2,12 @@
 
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from core.common import now, require, utc
 
-ZONE = timezone(timedelta(hours=8))
+from pilot import region
+
 MAX_TOKENS = 2_000_000
 
 
@@ -29,8 +30,9 @@ def prices(config):
     keys = {"currency", "in_rate", "out_rate", "month_limit", "reserve"}
     if (
         type(config) is not dict
-        or set(config) != keys
-        or config["currency"] not in ("CNY", "USD")
+        or set(config) - {"billing_zone"} != keys
+        or config.get("billing_zone", region.DEFAULT["time_zone"]) not in region.zones()
+        or config["currency"] not in region.CURRENCIES
         or not all(type(config[k]) is int and 0 < config[k] <= 10**12 for k in keys - {"currency"})
         or config["reserve"] > config["month_limit"]
     ):
@@ -48,6 +50,17 @@ class Ledger:
               currency text, in_rate integer,out_rate integer,hold integer,
               input integer,output integer,total integer,fee integer)""")
             db.execute("create index if not exists by_day on calls(day)")
+            # Moving the warehouse must not reset a provider's daily/monthly cap.
+            db.execute("create table if not exists billing_calendar(id integer primary key check(id=1), zone text not null)")
+            saved = db.execute("select zone from billing_calendar where id=1").fetchone()
+            booked = db.execute("select 1 from calls limit 1").fetchone()
+            previous = saved[0] if saved else "Asia/Shanghai" if booked else region.DEFAULT["time_zone"]
+            requested = (tariff or {}).get("billing_zone", previous)
+            if booked and requested != previous:
+                raise ValueError("BILLING_ZONE_CHANGED")
+            self.zone = ZoneInfo(requested)
+            if not saved or previous != requested:
+                db.execute("insert or replace into billing_calendar values(1,?)", (requested,))
             if db.execute(
                 "select 1 from calls where currency is not null and currency is not ? limit 1",
                 (self.currency,),
@@ -72,7 +85,7 @@ class Ledger:
             yield db
 
     def read(self, db, stamp):
-        day = stamp.astimezone(ZONE).date().isoformat()
+        day = stamp.astimezone(self.zone).date().isoformat()
         month = day[:7]
         row = db.execute(
             """select count(*),coalesce(sum(day=?),0),coalesce(sum(total),0),
@@ -88,6 +101,7 @@ class Ledger:
         stop = self.cap is not None and (used + self.reserve > self.cap or unpriced > 0 or overspent > 0)
         return dict(
             day=day,
+            billing_zone=self.zone.key,
             calls=calls,
             quality_calls=checks,
             today=today,

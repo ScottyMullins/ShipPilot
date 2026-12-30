@@ -228,9 +228,7 @@ class FieldWindow(Shell):
             title=self.tr("保存至新 ZIP 文件"),
             filetypes=[("ZIP", "*.zip")],
             defaultextension=".zip",
-            initialfile=self.tr(
-                "演练记录-" + stamp() + ".zip" if self.report["simulated"] else "现场记录-" + stamp() + ".zip"
-            ),
+            initialfile=f"{'practice' if self.report['simulated'] else 'site'}-record-{stamp()}.zip",
         )
         if not out:
             return

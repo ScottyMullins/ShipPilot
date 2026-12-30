@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import {computed,onMounted,ref} from 'vue'
 import {lean} from './line'
 // Shipped on the left, returned on the right. The beam leans as far as the two weights differ.
@@ -8,7 +9,7 @@ const known=computed(()=>props.out!=null&&props.back!=null)
 const gap=computed(()=>known.value?props.back!-props.out!:0)
 const tilt=computed(()=>settled.value&&known.value?lean(props.out!,props.back!):0)
 const drop=computed(()=>171*Math.sin(tilt.value*Math.PI/180))
-const grams=(n:number)=>n.toLocaleString('zh-CN')+' g'
+const grams=(n:number)=>n.toLocaleString(region.value.locale)+' g'
 const plates=computed(()=>[{key:'out',title:props.outTitle||'发出',net:props.out},{key:'back',title:props.backTitle||'退回',net:props.back}])
 onMounted(()=>requestAnimationFrame(()=>{settled.value=true}))
 </script>

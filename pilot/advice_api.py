@@ -11,6 +11,7 @@ from starlette.responses import Response
 from core.common import Problem, digest, require, utc
 from pilot import advice_facts as facts
 from pilot import advice_model as model
+from pilot import region
 from pilot import advice_store as store
 from pilot import switch_policy
 from pilot.chain_queue import COMMAND, enabled
@@ -147,7 +148,7 @@ def state(c, repo, ctx, rights):
         available=allowed(repo) and not ctx["locked"],
         simulated_input=True,
         production_open=False,
-        policy=dict(**config, authorized=can_cloud, used=max(store.used(c), totals["today"] if meter else 0) if can_cloud else None),
+        policy=dict(**config, authorized=can_cloud, used=max(store.used(c, totals.get("billing_zone") if meter else None), totals["today"] if meter else 0) if can_cloud else None),
         photos=facts.available(ctx["events"], rights) if not ctx["locked"] else [],
         measures=facts.measures(ctx),
         jobs=jobs,
@@ -172,7 +173,7 @@ def work(repo, env, scope, job, mode, photos, token):
             if repo.stopped.is_set() or repo.env is not env:
                 return
             with psycopg.connect(env.owner) as c:
-                c.execute("set local timezone='Asia/Shanghai'")
+                region.localize(c)
                 c.execute("set local lock_timeout='5s'")
                 events = store.entries(c, scope)
                 ctx = facts.load(c, scope)
@@ -222,7 +223,7 @@ def work(repo, env, scope, job, mode, photos, token):
             if repo.stopped.is_set() or repo.env is not env:
                 return
             with psycopg.connect(env.owner) as c:
-                c.execute("set local timezone='Asia/Shanghai'")
+                region.localize(c)
                 c.execute("set local lock_timeout='5s'")
                 events = store.entries(c, scope)
                 ctx = facts.load(c, scope)
@@ -261,7 +262,7 @@ def start_job(c, repo, ctx, events, rights, data):
             totals=repo.meter.summary()
             require(not totals["blocked"],429,"AI_COST")
             require(totals["today"]<config["limit"],429,"AI_BUDGET")
-        require(store.used(c) < config["limit"], 429, "AI_BUDGET")
+        require(store.used(c, totals.get("billing_zone") if getattr(repo,"meter",None) else None) < config["limit"], 429, "AI_BUDGET")
     require(ctx["scope"] not in repo.advice_active.values(), 409, "AI_BUSY")
     require(len(repo.advice_active) < MAX_ACTIVE, 429, "AI_OVERLOAD")
     inputs, images = facts.render(c, ctx, rights, data["selection"])
@@ -356,7 +357,7 @@ def handle(repo, req, user, data):
     params = dict(req.query_params)
     try:
         with psycopg.connect(repo.env.owner) as c:
-            c.execute("set local timezone='Asia/Shanghai'")
+            region.localize(c)
             c.execute("set local lock_timeout='5s'")
             c.execute("set local statement_timeout='30s'")
             if req.method == "GET":

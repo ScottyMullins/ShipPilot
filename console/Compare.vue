@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,zone} from './region'
 import {can} from './identity'
 import {computed,ref,watch} from 'vue'
 import {request} from './session'
@@ -21,7 +22,7 @@ async function withdraw(){
 <template>
 <section data-testid="comparison">
  <div class="line"><h2>03　商品外观对照</h2><small v-if="task">{{`第 ${task.input_version} 版`}} · {{label}}</small></div>
- <p>原单与留样均为模拟参考图，拍摄时间按北京时间显示。分值按余弦换算到 0 至 1，**只反映外观接近程度**，**无法证明是同一件商品**。</p>
+ <p>原单与留样均为模拟参考图。分值按余弦换算到 0 至 1，**只反映外观接近程度**，**无法证明是同一件商品**。 <small>{{zone}}</small></p>
  <div v-if="task" class="actions"><button v-if="can('originals')&&can('risk')" @click="emit('original')">查看商品原图</button>
  <button v-if="task.attempts&&task.status!=='READY'" @click="emit('history')">查看分析记录</button>
  <span>{{task.elapsed_ms??'—'}} ms</span></div>
@@ -39,7 +40,7 @@ async function withdraw(){
  <div class="frame"><img :src="im.image" :alt="captions[im.kind]+' '+im.sample_id">
  <i v-if="im.box" :style="{left:im.box[0]*100+'%',top:im.box[1]*100+'%',width:(im.box[2]-im.box[0])*100+'%',height:(im.box[3]-im.box[1])*100+'%'}"/></div>
  <strong>{{captions[im.kind]}} · {{im.sample_id}}</strong>
- <p>{{new Date(im.captured_at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}}</p></button>
+ <p>{{siteStamp(im.captured_at)}}</p></button>
  </div>
  <details><summary>裁剪边界、参考范围与版本</summary>
  <p>{{result.sku}} · {{result.batch_id}} · {{result.packaging}} · {{result.backend}} · {{result.encoder.model}}</p>

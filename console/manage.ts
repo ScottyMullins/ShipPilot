@@ -1,3 +1,5 @@
+import {siteStamp,zone} from './region'
+import {ui} from './locale'
 import type { Site } from './session'
 import type { ShiftState } from './shift'
 import { checked, type Names } from './names'
@@ -59,13 +61,13 @@ export type Trail = {
   events:{ action:string, actor:string, resource:string, detail:string, at:string, request:string, names?:[string,string,string][] }[]
 }
 export function localTime(iso?:string|null) {
-  return iso ? new Date(iso).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}) : '暂无'
+  return iso ? siteStamp(iso) : '暂无'
 }
 export function download(data:State) {
   // Only fixed labels, checked names and server-generated aggregates. Never export raw audit notes or actor input.
   const shop = checked(data.shop)
   const rows: (string|number)[][] = [
-    ['范围','指标','数值'],[shop,'统计时间（北京时间）',localTime(data.at)],
+    ['范围','指标','数值'],[shop,String(ui('统计时间'))+' ('+zone.value+')',localTime(data.at)],
     [shop,'环境','本次模拟会话'],[shop,'新增作业',data.gate.write_enabled?'模拟运行':'已暂停'],
   ]
   for (const key of Object.keys(metrics) as (keyof typeof metrics)[]) {
@@ -78,7 +80,8 @@ export function download(data:State) {
       [station,'待核验',snap.pending],[station,'回执已核验',snap.verified],
       [station,'自检问题',snap.problems.length],[station,'未结告警',post.incident?1:0])
   }
-  const body = rows.map(row => row.map(value => '"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n')
+  // Translate only the built-in labels, never a warehouse name entered by staff.
+  const body = rows.map((row,i) => row.map((v,j)=>i===0||j===1||(i===2||i===3)&&j===2?ui(v):v).map(value => '"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n')
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob(['\uFEFF'+body],{type:'text/csv;charset=utf-8'}))
   link.download = 'operations-'+data.shop+'-'+data.at.slice(0,19).replaceAll(':','')+'Z.csv'

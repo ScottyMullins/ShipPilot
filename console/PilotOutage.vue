@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import {region} from './region'
 import {computed} from 'vue'
 const props=defineProps<{result:any}>()
 const m=computed(()=>props.result?.metrics)
 const reasons:Record<string,string>={NO_SPACE:'空间不足',NO_TICKET:'许可缺失或过期',WINDOW_TOO_SHORT:'剩余许可时长不足',STATION_BUSY:'前单未结束'}
-const gb=(bytes:number)=>(bytes/1e9).toLocaleString('zh-CN',{maximumFractionDigits:3})+' GB'
+const gb=(bytes:number)=>(bytes/1e9).toLocaleString(region.value.locale,{maximumFractionDigits:3})+' GB'
 const duration=(seconds:number|null)=>seconds==null?'未清空':Math.floor(seconds/3600)+' 时 '+Math.floor(seconds%3600/60)+' 分 '+seconds%60+' 秒'
 </script>
 

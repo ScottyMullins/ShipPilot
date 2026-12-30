@@ -54,6 +54,11 @@ def shop(tmp_path_factory):
             client.headers["X-User"] = info["username"]
             clients[role] = client
         m = clients["manage"]
+        # Retain coverage for localized text search and existing CNY business days.
+        from pilot.region import preset
+
+        response = m.post("/region", json=preset("CN"), headers={"Idempotency-Key": str(uuid4())})
+        assert response.status_code == 200 and response.json()["currency"] == "CNY"
         assert get(m, "summary")["ready"] is False
         assert get(m, "list", 409, source="SIM")["code"] == "ORDER_EMPTY"
         key = str(uuid4())

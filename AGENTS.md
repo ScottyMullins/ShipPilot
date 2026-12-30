@@ -50,7 +50,7 @@ This page lists commands and traps that are hard to see from the code. **[CONTRI
 
 ## Never
 
-- **Edit archives.** That is everything in `docs/evidence*` and `docs/验收归档`.
+- **Edit archives.** That is everything in `docs/evidence*` and `docs/acceptance`.
 - **Use the live site or the paid model in a test.** Tests use a local server and a stand-in model.
 - **Run scripts from `deploy/hosting` on your own computer.** They change system services and belong on a server.
 - **Commit private things:** real labels, faces, addresses or footage, passwords, keys or server details.

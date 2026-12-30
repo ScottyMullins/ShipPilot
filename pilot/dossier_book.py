@@ -2,6 +2,7 @@
 
 import json
 import re
+from datetime import datetime, timedelta, timezone
 
 from core.common import digest, require
 from pilot import dossier_store as store
@@ -20,6 +21,12 @@ CONDITIONS = {
     "SHORT": "缺件",
     "UNCERTAIN": "待核实",
 }
+
+
+def evidence_timestamp(value):
+    # The v1 signed fact format serializes second-resolution instants in a fixed offset.
+    # A warehouse preference must never alter a dossier fingerprint or invalidate prior feedback.
+    return iso(value.astimezone(timezone(timedelta(hours=8))) if isinstance(value, datetime) else value)
 
 
 def get_order(c, source, oid):
@@ -81,7 +88,7 @@ def get_order(c, source, oid):
                 )
                 for s in sources
             ]
-    return json.loads(json.dumps(raw, default=iso))
+    return json.loads(json.dumps(raw, default=evidence_timestamp))
 
 
 def relevant(events, cid):

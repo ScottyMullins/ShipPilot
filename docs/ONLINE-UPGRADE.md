@@ -1,6 +1,6 @@
 # Upgrade an existing managed site
 
-This procedure applies to an existing ShipPilot 1.9 site with a healthy HTTPS virtual host, a root-owned release directory, systemd and the same PostgreSQL schema and dependency lock. For a new installation, use the [hosting guide](服务器部署与运维.md). Never run `control init` on an existing site.
+This procedure applies to an existing ShipPilot 1.9 site with a healthy HTTPS virtual host, a root-owned release directory, systemd and the same PostgreSQL schema and dependency lock. For a new installation, use the [hosting guide](server-operations.md). Never run `control init` on an existing site.
 
 The Windows app opens pages from the active server. To enable the new online features, ship the matching backend and built `public` assets together. Deploy only after the Windows and Linux checks pass on that commit. Make the change between shifts, after all operators sign out and any recordings, exports and cloud calls finish. The service restart ends existing sessions.
 

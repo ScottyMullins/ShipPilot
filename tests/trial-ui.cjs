@@ -166,7 +166,8 @@ async function run(){
   await id(lead,'confirm').check()
   const pending=(await submit(lead)).batches[0]
   check('trial-prepared',pending.status==='PENDING'&&pending.station==='ST-03'&&pending.limit===1)
-  check('trial-beijing-window',new Date(pending.end).getTime()===Date.parse(end+':00+08:00'))
+  const localEnd=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(pending.end)).map(p=>[p.type,p.value]))
+  check('trial-beijing-window',end===localEnd.year+'-'+localEnd.month+'-'+localEnd.day+'T'+localEnd.hour+':'+localEnd.minute)
   check('trial-capacity-real',pending.metrics.pending===1&&pending.required===2&&pending.capacity>=pending.required)
   check('trial-primary-backup',pending.primary==='trial_first'&&pending.backup==='trial_backup')
   check('trial-independent-approval',!await id(lead,'approve').count()&&!!await id(lead,'cancel').count())

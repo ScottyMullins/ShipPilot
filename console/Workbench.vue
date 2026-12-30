@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import {siteStamp,zone,region} from './region'
 import LanguagePicker from "./LanguagePicker.vue"
 import OnlineStatus from './OnlineStatus.vue'
-import {pageTitle,ui} from "./locale"
+import {pageTitle,ui,language} from "./locale"
 import {deferred} from "./deferred"
 import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
 import {request,type Lab} from './session'
-import {learn} from './names'
+import {learn,names} from './names'
 import {desks,available,go,network,openMap,route,MAP,type Desk} from './workbench'
 import {clearLine,readLine,stripOf,type Tab} from './line'
 import LineStrip from './LineStrip.vue'
@@ -38,7 +39,6 @@ const tabs=computed(()=>stripOf(desk.value,panel.value))
 const tone=computed(()=>home.value?'out':network.find(l=>l.stops.some(([d,p])=>p===panel.value&&(d===desk.value||p==='orders'||p==='samples')))?.tone)
 const dialog=ref<HTMLDialogElement>(),help=ref(false),opened=ref(false)
 const pending=ref<number>(),connection=ref(''),moment=ref(new Date())
-const timeFormat=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Shanghai',hour12:false})
 const tips:Record<Desk,string>={
  shipping:'先核对面单与包裹，再检查双路录像和称重。封存后在「封存签收」核对回执，缺回执时保留原件，按原单补传。',
  returns:'先核对退件单号和外包装，再拆箱复称。记录差异后封存，在「交接与验货」核查实物。单号不符时暂存并交主管。',
@@ -126,7 +126,7 @@ onUnmounted(()=>{serial++;clearLine();window.removeEventListener('online',linkSt
     <div class="place"><b>WH1 仓</b><span class="store">{{panel==='orders'?'订单中心':'SHOP-A'}}</span></div>
     <OnlineStatus v-if="lab.hosted"/>
     <div v-else class="badge">{{panel==='chain'?'隔离试运行':'模拟环境'}}</div>
-    <div class="time" v-if="!secure">{{timeFormat.format(moment)}} 北京时间</div>
+    <div class="time" v-if="!secure">{{siteStamp(moment,'time')}} {{zone}}</div>
     <LanguagePicker/>
     <button v-if="can(desk)&&!home" class="inbox" data-testid="wb-inbox" @click="show()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l3-9h12l3 9v6H3zM3 14h5l2 3h4l2-3h5"/></svg>交接单
@@ -144,6 +144,11 @@ onUnmounted(()=>{serial++;clearLine();window.removeEventListener('online',linkSt
       </button>
     </template>
   </header>
+  <div v-if="secure && region.warehouse && !names.WH1" class="site-region" data-testid="region-site" data-verbatim>
+    <span>{{language==='en'?'Simulated site':'模拟场地'}}</span>
+    <span>{{region.warehouse}} · {{region.factory}}</span>
+    <span>{{region.country}} · {{zone}}</span>
+  </div>
   <LineStrip v-if="!home" :tabs="tabs" label="线路" @pick="pick"/>
     <main class="work-main">
       <LineMap v-if="home" :system="system||{}" @open="jump" @account="p=>emit('account',p)"/>

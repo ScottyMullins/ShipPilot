@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,zone} from './region'
 import {computed,nextTick,onMounted,onUnmounted,ref} from 'vue'
 import {can,principal} from './identity'
 import {save} from './appeal'
@@ -107,7 +108,7 @@ onUnmounted(()=>{live=false})
  <div class="rowline toolbar">
   <div>
    <h2>{{manager?'试点与班次':'我的班次'}}</h2>
-   <p v-if="state">WH1 仓 · SHOP-A　北京时间 {{stamp(state.now)}} 更新</p>
+   <p v-if="state">WH1 仓 · SHOP-A　{{zone}} {{stamp(state.now)}} 更新</p>
   </div>
   <div class="buttons">
    <button v-if="!planning||error" data-testid="trial-refresh" :disabled="loading||!!op" @click="run('load')">{{planning?'清空表单并刷新':'刷新'}}</button>
@@ -142,7 +143,7 @@ onUnmounted(()=>{live=false})
       <div v-if="group.length" class="caption">{{i?'历史批次':'当前与待办'}}</div>
       <button type="button" v-for="b in group" :key="b.id" :data-trial-batch="b.id" :disabled="locked" @click="choose(b)" :aria-pressed="selected===b.id">
        <span><b>{{b.station}}</b>{{stage(b)}}</span>
-       <span>{{stamp(b.start).slice(5,16)}} 至 {{stamp(b.end).slice(5,16)}}</span>
+       <span>{{siteStamp(b.start,'compact')}} 至 {{siteStamp(b.end,'compact')}}</span>
        <span>主班 {{b.primary}} · {{b.unavailable?'原库待查':'已开录 '+b.used+' / '+b.limit}}</span>
       </button>
      </div>
@@ -153,7 +154,7 @@ onUnmounted(()=>{live=false})
        <h2>{{sites[batch.station]}}</h2>
        <strong class="pill" :class="{amber:batch.expired&&!closed(batch)||['PAUSED','PENDING','HANDOVER'].includes(batch.status)}" data-testid="trial-status">{{stage(batch)}}</strong>
       </div>
-      <p class="period">{{stamp(batch.start).slice(0,16)}} 至 {{stamp(batch.end).slice(0,16)}}（北京）</p>
+      <p class="period">{{siteStamp(batch.start,'minute')}} 至 {{siteStamp(batch.end,'minute')}} ({{zone}})</p>
       <p class="ref">批次编号 <code>{{batch.id}}</code></p>
       <p v-if="batch.unavailable" class="warn">业务库已更换，**本批次失效**。原开录名额与负载只能在原库核实。</p>
       <div v-else class="progress">
@@ -212,7 +213,7 @@ onUnmounted(()=>{live=false})
   </template>
   <form class="reviewbox" v-if="op&&details" @submit.prevent="run(op)" data-testid="trial-confirmation">
    <h3>{{actions[op]}} · {{sites[details.station]}}</h3>
-   <p>{{stamp(details.start)}} 至 {{stamp(details.end)}}（北京） · 开录上限 {{details.limit}} 单</p>
+   <p>{{stamp(details.start)}} 至 {{stamp(details.end)}} ({{zone}}) · 开录上限 {{details.limit}} 单</p>
    <p>主班 {{details.primary}}　备用 {{details.backup}}</p>
    <p v-if="op==='create'">订单 {{details.orders.join('、')}}　人工处理 {{details.reviewers.join('、')}}　每件 {{details.minutes}} 分钟，预留 {{details.reserve}}%。</p>
    <p class="warn">{{words[op]}}</p>
@@ -231,7 +232,7 @@ onUnmounted(()=>{live=false})
     <time>{{stamp(event.at)}}</time><b>{{event.action==='restart'?'重启复验':event.action==='invalidate'?'排班失效':actions[event.action as Action]||event.action}}</b><span>{{event.actor}}</span><span>{{event.reason}}</span>
    </div>
   </section>
-  <p class="footnote">仅限本机模拟。按北京时间排班，批次获批**不代表正式业务放行**。</p>
+  <p class="footnote">仅限本机模拟，批次获批**不代表正式业务放行**。 <small>{{zone}}</small></p>
  </template>
 </div>
 </template>

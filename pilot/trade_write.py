@@ -1,13 +1,16 @@
 """Atomic commands on the synthetic WH1 ledger. Never issue a platform transaction."""
 
+import json
 import re
-from datetime import date, timedelta, timezone
+from datetime import date
+from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from psycopg.types.json import Jsonb
 
 from core.common import digest, now, require
 from core.db import ROOT
-from pilot import trade_schema
+from pilot import region, trade_schema
 from pilot.persist_check import idle
 from pilot.switch_policy import enforce
 
@@ -22,7 +25,6 @@ RIGHTS = {
 }
 SCENARIOS = ("SHORT", "SWAP", "BRUISE", "ONLY", "REPEAT", "SHADOW", "PARTIAL", "MIXED")
 PHYSICAL = {"SHORT", "SWAP", "BRUISE", "MIXED"}
-SHANGHAI = timezone(timedelta(hours=8))
 
 
 def valid(ok):
@@ -34,7 +36,15 @@ def integer(value, low=1, high=99999999):
     return value
 
 
-def generate(c, seed, end_day, volume=100000):
+def currency(c):
+    row = c.execute(
+        "select result->>'currency' from ship_trade.trade_event where action='generate' limit 1"
+    ).fetchone()
+    # Older rehearsal ledgers always used CNY, regardless of the current display language.
+    return row[0] if row and row[0] else "CNY"
+
+
+def generate(c, seed, end_day, volume=100000, *, journal=True):
     integer(seed, 1, 999999)
     valid(type(volume) is int and volume in (1000, 100000))
     valid(isinstance(end_day, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", end_day))
@@ -43,12 +53,19 @@ def generate(c, seed, end_day, volume=100000):
     except ValueError:
         valid(False)
     # Complete days only. Future events would make subsequent manual claims ambiguous.
-    valid(date(2020, 1, 1) <= day < now().astimezone(SHANGHAI).date())
+    settings = region.localize(c) if c is not None else region.DEFAULT
+    valid(date(2020, 1, 1) <= day < now().astimezone(ZoneInfo(settings["time_zone"])).date())
+    c.execute("select set_config('shippilot.carrier',%s,true)", (settings["carriers"][0],))
     trade_schema.create(c)
     c.execute(
         "insert into ship_trade.trade_config values (1,%s,%s,%s,%s,%s)",
         (trade_schema.SCRIPT, trade_schema.layout(c), seed, day, volume),
     )
+    market = json.loads((ROOT / "config/markets.json").read_text("utf8"))[settings["country"]]
+    # Localize the catalog before pricing any order. Bind every string as data.
+    c.execute("select set_config('shippilot.market', %s, true)", (json.dumps(dict(
+        **market, country=settings["country"], unit=100 if settings["currency"] in region.WHOLE else 1
+    )),))
     c.execute((ROOT / "db/trade/generate.sql").read_text("utf8"))
     c.execute("set local search_path=ship_p1,pg_catalog")
     trade_schema.reconcile(c)
@@ -58,7 +75,16 @@ def generate(c, seed, end_day, volume=100000):
         (select count(*) from trade_shop),(select count(*) from trade_staff),
         (select count(distinct ordered::date) from trade_order)""").fetchone()
     require(stats == (volume, volume // 10, volume * 3 // 10, 200, 5, 30, 180), 409, "ORDER_COUNTS")
-    return dict(volume=volume, seed=seed, end_day=end_day)
+    result = dict(volume=volume, seed=seed, end_day=end_day, currency=settings["currency"],
+                  country=settings["country"], time_zone=settings["time_zone"],
+                  warehouse=settings["warehouse"], factory=settings["factory"], platform=settings["platforms"][0])
+    if journal:
+        c.execute(
+            """insert into trade_event(command,actor,digest,action,result)
+               values(%s,'system',%s,'generate',%s)""",
+            (uuid4(), digest(result), Jsonb(result)),
+        )
+    return result
 
 
 def create_order(c, b):
@@ -77,6 +103,7 @@ def create_order(c, b):
     prices = dict(c.execute("select id,cents from trade_sku where id=any(%s)", (list(lines),)).fetchall())
     valid(len(prices) == len(lines))
     total = sum(prices[i] * n for i, n in lines.items())
+    valid(total <= 2147483647)
     oid = c.execute(
         """insert into trade_order(id,shop,buyer,ordered,cents,state,manual)
         select coalesce(max(id),0)+1,%s,%s,clock_timestamp(),%s,'WAIT',true from trade_order returning id""",
@@ -101,15 +128,17 @@ def advance(c, op, b):
     require(rev == actual, 409, "ORDER_CHANGED")
     cid = None
     if op == "dispatch":
-        valid(not b)
+        carriers = region.current(c)["carriers"]
+        carrier = b.pop("carrier", carriers[0])
+        valid(not b and carrier in carriers)
         require(state == "WAIT", 409, "ORDER_STATE")
         c.execute(
             """insert into trade_shipment
-            select %s,1+mod(%s,6),case when bool_or(chilled) then '模拟冷链' else '模拟速运' end,
+            select %s,1+mod(%s,6),case when %s::text <> 'SIM' then %s::text when bool_or(chilled) then '模拟冷链' else '模拟速运' end,
             %s,clock_timestamp(),null,sum(quantity*grams),200,
             case when bool_or(chilled) then 300 else 0 end
             from trade_line join trade_sku on id=sku where oid=%s""",
-            (oid, oid, f"SIM-S{oid:08d}", oid),
+            (oid, oid, carrier, carrier, f"SIM-S{oid:08d}", oid),
         )
         state = "SHIPPED"
     elif op == "sign":
@@ -121,7 +150,8 @@ def advance(c, op, b):
         require(state == "SIGNED", 409, "ORDER_STATE")
         valid(set(b) == {"scenario", "cents"} and b["scenario"] in SCENARIOS)
         reason = b["scenario"]
-        requested = integer(b["cents"])
+        requested = integer(b["cents"], high=2147483647)
+        valid(currency(c) not in region.WHOLE or requested % 100 == 0)
         previous, physical = c.execute(
             """select coalesce(sum(cents),0),count(*) filter(where kind='RETURN')
             from trade_case where oid=%s""",
@@ -210,7 +240,7 @@ def command(c, repo, user, cmd, data):
         valid(set(body) == {"seed", "end_day"})
         require(not ready, 409, "ORDER_EXISTS")
         idle(repo.env)
-        result = generate(c, **body)
+        result = generate(c, journal=False, **body)
     else:
         require(ready, 409, "ORDER_EMPTY")
         if op in ("review", "dispatch", "receive"):

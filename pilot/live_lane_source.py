@@ -207,7 +207,7 @@ class Source:
                 and meta["trial_id"] == self.context["batch_id"],
                 "IMPORT_SCOPE",
             )
-            archive = Archive(self.env.edge, row, meta)
+            archive = Archive(self.env.edge, row, meta, time_zone=getattr(self.env.local, "time_zone", "UTC"))
             streams = self.report["camera"]["streams"]
             origin = meta["t0"]
             top = streams[0]

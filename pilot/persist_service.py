@@ -598,6 +598,9 @@ class Repository:
             self.env = env
             env.repo = self
             site_names.load(env, self.names_seed)
+            from pilot import region
+
+            region.link(env, env.regional_settings)
             from pilot.switchboard import restart as boot_components
 
             boot_components(self)

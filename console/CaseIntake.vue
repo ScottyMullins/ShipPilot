@@ -14,6 +14,8 @@ const bySession=new WeakMap<Lab,ReturnType<typeof intakeState>>()
 </script>
 <script setup lang="ts">
 import {explain,name,trackingIssue,type Index} from './caseDesk'
+import {secure} from './identity'
+import {region,platformName,carrierName} from './region'
 
 const props=defineProps<{lab:Lab,index:Index,loading:boolean,focusOrder?:string}>()
 const emit=defineEmits<{refresh:[id?:string],show:[id:string]}>()
@@ -25,6 +27,10 @@ const order=ref(previous?.order||props.focusOrder||receipt.value?.order||'O-2601
 const counts=ref<Record<string,number>>({})
 const lines=computed(()=>props.index.lines.filter(l=>l.order_id===order.value))
 const choices=computed(()=>[...new Set(props.index.lines.map(l=>l.order_id))])
+const platform=ref(region.value.platforms[0]),carrier=ref(region.value.carriers[0])
+const sourcePlatform=computed(()=>lines.value[0]?.platform||'DEMO')
+// The reference shipment has a fixed event ID and payload. Never reuse them for a different source.
+const reference=computed(()=>!choices.value.includes('O-2601'))
 const kind=ref(previous?.body.kind||'RETURN_REFUND'),reason=ref(previous?.body.reason_code||'QUANTITY')
 const tracking=ref(previous?previous.body.expected_tracking.join(', '):order.value==='O-2601'&&!receipt.value?'IN-9016':'')
 const hours=ref(previous?.hours??24)
@@ -75,13 +81,18 @@ async function seed(){
  busy.value=true;error.value=''
  try{
   const data=JSON.parse(JSON.stringify(props.lab.sample))
-  if(choices.value.includes('O-2601')){
+  if(!reference.value){
+    if(secure.value){
+      data.platform=platform.value
+      data.packages[0].carrier=carrier.value
+    }
     const code=crypto.randomUUID().slice(0,8).toUpperCase()
     data.order_id='O-'+code;data.external_order_no='EXT-'+code;data.event_id=crypto.randomUUID()
     const parcel=data.packages[0]
     parcel.package_id='P-'+code;parcel.tracking_no='OUT-'+code;parcel.lines[0].package_line_id='L-'+code
   }
-  await request('/v1/orders/events',props.lab.auth.source,data)
+  const response=await request('/v1/orders/events',props.lab.auth.source,data)
+  if(!['APPLIED','DUPLICATE'].includes(response.status))throw Error('请核对订单来源，暂时无法导入此单。')
   locating=false;order.value=data.order_id;resetForm()
   tracking.value=data.order_id==='O-2601'?'IN-9016':'IN-'+data.order_id.slice(2)
   emit('refresh')
@@ -96,7 +107,7 @@ async function submit(){
      const sid=crypto.randomUUID(),id='R-'+sid.slice(0,12).toUpperCase()
      const now=Date.now(),refund=kind.value==='REFUND_ONLY'
      pending.value={id,key:crypto.randomUUID(),order:order.value,refund,hours:hours.value,body:{
-       return_id:id,external_return_no:'EXT-'+sid,shop_id:'SHOP-A',order_id:order.value,platform:'DEMO',
+       return_id:id,external_return_no:'EXT-'+sid,shop_id:'SHOP-A',order_id:order.value,platform:sourcePlatform.value,
        event_id:crypto.randomUUID(),occurred_at:new Date(now).toISOString(),
        deadline_at:hours.value?new Date(now+hours.value*3600000).toISOString():null,
        kind:kind.value,reason_code:reason.value,expected_tracking:refund?[]:codes.value,lines:requested.value
@@ -142,6 +153,7 @@ async function submit(){
   <template v-if="choices.length">
    <p v-if="!choices.includes(order)" role="alert" class="warning">交接订单未找到，请核对单号或重新选择。</p>
    <label class="field">原订单号<select v-model="order" :disabled="locked"><option v-for="o in choices" :key="o">{{o}}</option></select></label>
+   <p v-if="lines.length">原单平台 <code data-testid="case-source">{{platformName(sourcePlatform)}}</code></p>
    <div v-for="l in lines" class="quota" :key="l.package_line_id">
     <div><b>{{l.package_id}} · {{l.sku_id}}</b>
      <p>订购 {{l.qty}}　占用 {{l.reserved}}　履约 {{l.consumed}}</p>
@@ -151,8 +163,16 @@ async function submit(){
    </div>
    <p>同一订单可同时选多行。**不涉及的商品填 0**，已占用或已履约的数量**不能重复申请**。</p>
   </template>
-  <div v-else class="vacant"><b>还没有可受理的订单</b><p>可**先在发货工作台登记包裹**，或在此导入模拟订单 O-2601，随后**补齐发货凭证**。</p></div>
-  <button class="seed" :class="{solid:!choices.length}" data-testid="case-seed" :disabled="locked" @click="seed">{{choices.includes('O-2601')?'另建模拟订单':'导入模拟首单'}}</button>
+  <div v-else class="vacant"><b>还没有可受理的订单</b><p>可**先在发货工作台登记包裹**，或在此导入模拟订单，随后**补齐发货凭证**。</p></div>
+  <div v-if="secure&&!reference" class="sources">
+   <label class="field">模拟订单平台<select data-testid="case-platform" v-model="platform" :disabled="locked">
+    <option v-for="code in region.platforms" :key="code" :value="code" data-verbatim>{{platformName(code)}}</option>
+   </select></label>
+   <label class="field">承运商<select data-testid="case-carrier" v-model="carrier" :disabled="locked">
+    <option v-for="code in region.carriers" :key="code" :value="code" data-verbatim>{{carrierName(code)}}</option>
+   </select></label>
+  </div>
+  <button class="seed" :class="{solid:!choices.length}" data-testid="case-seed" :disabled="locked" @click="seed">{{reference?'导入模拟首单':'另建模拟订单'}}</button>
  </section>
  <section>
   <h2>登记售后申请</h2>
@@ -183,7 +203,8 @@ async function submit(){
 .quota input{width:72px}
 .field,.quota label{display:grid;gap:5px;font-size:14px;color:var(--sub)}
 .field{margin-top:12px}
-.field select,.field input{width:100%}
+.field select,.field input{width:100%;min-width:0}
+.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:0 12px}
 .commit,.seed,.switch{margin-top:14px}
 .commit{width:100%}
 .switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}

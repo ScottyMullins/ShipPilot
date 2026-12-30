@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone} from './region'
 import {secure,can} from './identity'
 import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {request,type Lab} from './session'
@@ -145,7 +146,7 @@ onUnmounted(()=>{stopped=true;epoch++;clearInterval(timer)})
     </button>
    </div>
    <p v-if="!rows.length&&!loading">{{index.rows.length?'没有匹配的案件。':'尚无可见案件。'}}</p>
-   <p v-if="index.as_of" class="sync">同步于 {{local(index.as_of)}}（北京时间）</p>
+   <p v-if="index.as_of" class="sync">同步于 {{local(index.as_of)}} ({{zone}})</p>
   </section>
   <div v-if="detail&&detail.return_id===selected&&shown" class="details">
     <CaseReview :key="detail.return_id" :lab="lab" :risk="risk" :item="detail" :changed="changed" :locked="loading||!!error"

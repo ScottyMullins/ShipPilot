@@ -1,3 +1,4 @@
+import {siteStamp} from './region'
 import {request} from './session'
 import {can} from './identity'
 import type {Leg} from './line'
@@ -8,15 +9,15 @@ export type SKU=Money & {id:number,name:string,origin:string,grams:number,chille
 export type Item=Money & {id:number,ordered:string,shop:number,product:string,units:number,state:string,manual:boolean,reason?:string,
   stage?:string,kind?:string,out_g?:number|null,back_g?:number|null}
 export type Event={stamp:string,actor:string,action:string,oid?:number,cid?:number}
-export type Summary={ready:boolean,desk:number,day:string,volume:number,orders:number,cases:number,staff:number,buyers:number,
+export type Summary={currency?:string,ready:boolean,desk:number,day:string,volume:number,orders:number,cases:number,staff:number,buyers:number,
   pending:number,end_day:string,seed:number,shops:({id:number,name:string,orders:number}&Money)[],skus:SKU[],audit?:Event[]}
 export type Line=Money & {name:string,origin:string,batch:string,sku:number,quantity:number,grams:number,carrier?:string,tail?:string}
 export type Claim=Money & {id:number,scenario:string,state:string,opened:string,kind:string,tracking?:string,arrived?:string,
   reviewed?:string,condition?:string,net:number|null,other:number,wrap:number,agent:string,receiver:string,reviewer:string}
-export type Order=Item & {revision:number,buyer?:number,region:string,packer:string,sent:string,signed:string,
+export type Order=Item & {currency?:string,revision:number,buyer?:number,region:string,packer:string,sent:string,signed:string,
   net:number,wrap:number,ice:number,tracking:string,carrier:string,remaining:number,lines:Line[],cases:Claim[],
   history?:(Claim&{oid:number})[],events?:Event[],evidence?:{station:string,integrity:string,completeness:string}[]}
-export type Listing={items:Item[],page:number,size:number,total:number}
+export type Listing={currency?:string,items:Item[],page:number,size:number,total:number}
 export type Input={action:string,command_id:string,[k:string]:unknown}
 export const scenarios:Record<string,string>={SHORT:'退回短重',SWAP:'疑似换品',BRUISE:'运输压伤',ONLY:'仅退款',
   REPEAT:'多次申请',SHADOW:'图片阴影',PARTIAL:'部分退款',MIXED:'混入其他物品'}
@@ -35,10 +36,10 @@ export const errors:Record<string,string>={
   ORDER_RETURN_EXISTS:'此单已登记实物退回，请处理原售后单。',ORDER_HISTORY:'该客户暂无其他订单的售后申请，请选择实际原因。',
   STATION_BUSY:'当前正在采集，请在空闲时生成数据。',ORDER_STORAGE:'数据库检查未通过，请查看本机存储状态。',ORDER_CONFLICT:'提交编号冲突，请先核对原单。',
   SWITCH_PAUSED:'正在停服，暂不可写。',SWITCH_ISOLATED:'系统处于隔离状态。',RECONCILIATION_HOLD:'恢复核对中，暂不可写。',PENDING_CHANGE:'已批准恢复，暂不可写。'}
-export const price=(n?:number)=>n===undefined?'':(n/100).toLocaleString('zh-CN',{style:'currency',currency:'CNY'})
+export {price} from './region'
 // The stops one order has passed: out on the first line, back on the second.
 export function journey(o:{state:string,ordered?:string,sent?:string,signed?:string},c?:{stage:string,kind?:string,opened?:string,arrived?:string,reviewed?:string}):Leg[]{
-  const day=(s?:string)=>s?s.slice(5,16).replace('T',' '):undefined
+  const day=(s?:string)=>s?siteStamp(s,'compact'):undefined
   // English says "Shipping" while it goes on and "Shipped" afterwards. Chinese has one word for both.
   const step=(title:string,finished:boolean,past:string)=>finished&&language.value==='en'?past:title
   const legs:Leg[]=[{title:'下单',tone:'out',state:'done',at:day(o.ordered)},{title:step('发货',o.state!=='WAIT','Shipped'),tone:'out',state:o.state==='WAIT'?'now':'done',at:day(o.sent)},
@@ -50,7 +51,7 @@ export function journey(o:{state:string,ordered?:string,sent?:string,signed?:str
   legs.push({title:'人工复核',tone:'back',state:checked?'done':arrived||!physical?'now':'next',at:day(c.reviewed)})
   return legs
 }
-export const stamp=(s?:string)=>s?s.slice(0,16).replace('T',' '):'—'
+export const stamp=(s?:string)=>s?siteStamp(s,'minute'):'—'
 export const code=(id:number,prefix='MO-')=>prefix+String(id).padStart(8,'0')
 export const sku=(id:number)=>'SKU-'+String(id).padStart(3,'0')
 export const money=()=>can('manage')||can('risk')||can('service')

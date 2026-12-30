@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp} from './region'
 import {computed,onMounted,onBeforeUnmount,ref,reactive} from 'vue'
 import {request} from './session'
 import {names} from './advice'
@@ -12,7 +13,7 @@ const sets:Record<string,string>={DEV:'开发集',TEST:'留出集'}
 const fields:Record<string,string>={quality:'画面',product:'品类',count:'数量',mark:'表面特征',zone:'所在区域',package:'包装'}
 const verbs:Record<string,string>={seed:'载入模拟图',add:'录入',label:'独立标注',resolve:'裁定分歧',evaluate:'申请识别',finish:'识别结束',withdraw:'撤回',purge:'同步撤回'}
 const issues:Record<string,string>={SAMPLE_DENIED:'当前岗位没有此权限',SAMPLE_DUPLICATE:'这张图已入库，请核对来源',SAMPLE_FIELDS:'请核对字段与标注逻辑',SAMPLE_COHORT:'批次已用于另一类样本',
-  SAMPLE_REVIEWER:'请由另一位同事独立复标',SAMPLE_STALE:'样本已变化，请刷新后重试',SAMPLE_WITHDRAWN:'样本已撤回',SAMPLE_CONSENT:'未满足授权条件',AI_BUDGET:'今日调用次数已用完',
+  SAMPLE_REVIEWER:'请由另一位同事独立复标',SAMPLE_STALE:'样本已变化，请刷新后重试',SAMPLE_WITHDRAWN:'样本已撤回',SAMPLE_CONSENT:'未满足授权条件',AI_BUDGET:'每日调用次数已用完',
   SAMPLE_SYNTHETIC:'内置模拟图不能录为真实样本',SAMPLE_UNCERTAIN:'请选择可核对的画面质量',
   AI_COST:'费用尚未核清，请联系主管',AI_DISABLED:'本机未开通云端识别',AI_HOLD:'云端识别已暂停',AI_OVERLOAD:'有任务正在运行，请稍后再试',AI_DUPLICATE:'已提交过，请先刷新结果'}
 const blank=()=>({quality:'CLEAR',product:'UNKNOWN',count:null,mark:'UNKNOWN',zone:'UNKNOWN',package:'UNKNOWN'})
@@ -153,7 +154,7 @@ onMounted(()=>refresh())
             <button :class="confirm==='withdraw'?'danger':'accent'" :disabled="busy" @click="act(confirm,confirm==='evaluate'?{confirm:true,fingerprint:item.fingerprint}:{confirm:true})">{{confirm==='evaluate'?'确认发送':'确认撤回'}}</button>
           </div>
           <details><summary>操作记录（{{item.history.length}}）</summary>
-            <p v-for="h in item.history" :key="h.seq">{{new Date(h.stamp).toLocaleString()}} · {{h.actor}} · {{verbs[h.action]||h.action}}</p>
+            <p v-for="h in item.history" :key="h.seq">{{siteStamp(h.stamp)}} · {{h.actor}} · {{verbs[h.action]||h.action}}</p>
           </details>
         </article>
         <p v-else>选择样本查看脱敏图、标注与操作记录。</p>

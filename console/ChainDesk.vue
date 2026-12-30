@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone} from './region'
 import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {request,type Lab} from './session'
 import {pollingAllowed} from './identity'
@@ -200,7 +201,7 @@ onUnmounted(()=>{
    <template v-else>
     <b>串口候选 {{inventory.serial??'未知'}} · 视频候选 {{inventory.cameras??'未知'}} · {{inventory.matched?'标识匹配':'尚未匹配'}}</b>
     <p v-for="issue in inventory.issues" :key="issue">{{describe(issue)}}</p>
-    <small>{{inventory.at?formatTime(inventory.at):''}} 北京时间。仅核对连接，采集前仍须确认相机方向和秤的回零状态。</small>
+    <small>{{inventory.at?formatTime(inventory.at):''}} {{zone}} · 仅核对连接，采集前仍须确认相机方向和秤的回零状态。</small>
    </template>
   </div>
   <div v-if="unknown" role="alert" class="notice" data-testid="chain-unknown">
@@ -263,11 +264,11 @@ onUnmounted(()=>{
        <h3 data-testid="chain-current">{{selected.parcel}}</h3>
        <span class="pill" :class="tone(selected)" data-testid="chain-state" :data-state="selected.state" role="status">{{stages[selected.state]}}</span>
       </div>
-      <p class="muted"><SiteName :code="selected.station"/> · {{selected.actor}} · {{selected.mode==='HARDWARE'?'现场设备':'模拟设备'}} · {{formatTime(selected.at)}} 北京时间</p>
+      <p class="muted"><SiteName :code="selected.station"/> · {{selected.actor}} · {{selected.mode==='HARDWARE'?'现场设备':'模拟设备'}} · {{formatTime(selected.at)}} {{zone}}</p>
       <p v-if="!central" :class="attention(selected)?'tip':'muted'">{{instructions[selected.state]}}</p>
       <p v-if="selected.issue" class="notice" data-testid="chain-issue">{{describe(selected.issue)}}</p>
       <p v-if="selected.state==='SYNCED'&&selected.receipt" class="success" data-testid="chain-receipt">签收回执　<code>{{selected.receipt}}</code></p>
-      <p v-if="selected.verified_at" class="muted" data-testid="chain-verified">中央复核通过 · {{formatTime(selected.verified_at)}} 北京时间</p>
+      <p v-if="selected.verified_at" class="muted" data-testid="chain-verified">中央复核通过 · {{formatTime(selected.verified_at)}} {{zone}}</p>
       <dl v-if="selected.weights||selected.net_g!=null&&(selected.station==='ST-03'||selected.weights)" class="weights" data-testid="chain-weights">
        <div v-if="selected.gross_g!=null"><dt>整包毛重</dt><dd>{{selected.gross_g}} g</dd></div>
        <div v-if="selected.net_g!=null"><dt>扣除包装后净重</dt><dd>{{selected.net_g}} g</dd></div>

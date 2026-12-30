@@ -49,7 +49,7 @@ def test_field_matches_dr_criteria(batch):
     view = ops.field_status(home)
     assert not view["ready"] and view["simulated"] and view["revision"] == 0
     assert [row["id"] for row in view["cases"][:6]] == [f"DP{i:02d}" for i in range(1, 7)]
-    with Path("docs/中央服务现场复验表.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with Path("docs/hub-field-checklist.csv").open(encoding="utf-8-sig", newline="") as stream:
         rows = [r[:3] for r in list(csv.reader(stream))[1:]]
     assert rows == [[r["id"], r["title"], r["criterion"]] for r in view["cases"][6:]]
     assert len(rows) == 15

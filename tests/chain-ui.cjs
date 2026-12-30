@@ -28,6 +28,7 @@ async function installFixture(page,clip,users){
   }
   if(p==='/identity/logout'){user=null;return reply({})}
   if(p==='/identity/me')return reply({user})
+  if(p==='/region')return reply({revision:0,time_zone:'UTC',currency:'USD',zones:['UTC'],currencies:['USD'],carriers:['SIM'],platforms:['DEMO']})
   if(p==='/lab/state')return reply(data)
   if(p==='/workbench/handoffs')return reply({pending:0})
   if(p==='/workbench/line')return reply({at:new Date().toISOString(),stops:{},board:[]})

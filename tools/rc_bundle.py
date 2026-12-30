@@ -20,10 +20,10 @@ def stage(out):
     (out / "engine.sha256").write_text("\n".join(checks) + "\n", encoding="ascii")
     shutil.copyfile(src / "tools/rc_launcher.py", out / "rc_launcher.py")
     shutil.copyfile(src / "tools/RC02.cmd", out / "RC02.cmd")
-    for key in ("serial", "cameras"):
-        name = key + ".json"
-        (out / "示例配置").mkdir(exist_ok=True)
-        shutil.copyfile(src.parent / "WH1-双工位试运行" / "示例配置" / name, out / "示例配置" / name)
+    examples = src / "tests/baseline/WH1-paired-stations/examples"
+    (out / "examples").mkdir(exist_ok=True)
+    for name in ("serial.json", "cameras.json"):
+        shutil.copyfile(examples / name, out / "examples" / name)
     print("RC-02 extension staged", len(files))
 
 

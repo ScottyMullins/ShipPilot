@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import {computed} from 'vue'
 import {ui} from './locale'
 // Two weights on one ruler, with the difference between them filled in.
@@ -11,9 +12,9 @@ const marks=computed(()=>[{title:props.fromName,value:props.from},{title:props.t
 </script>
 <template>
 <div class="ruler">
- <div class="names"><span v-for="(m,i) in marks" :key="m.title" :class="i?'high':'low'" :style="i?{left:at(m.value)}:{right:`calc(100% - ${at(m.value)})`}">{{ui(m.title)}} <b>{{m.value.toLocaleString('zh-CN')}}</b></span></div>
+ <div class="names"><span v-for="(m,i) in marks" :key="m.title" :class="i?'high':'low'" :style="i?{left:at(m.value)}:{right:`calc(100% - ${at(m.value)})`}">{{ui(m.title)}} <b>{{m.value.toLocaleString(region.locale)}}</b></span></div>
  <div class="gauge"><i class="fill" :style="{left:at(low),width:at(high-low)}"></i><i v-for="t in ticks" :key="t" class="tick" :style="{left:at(t)}"></i></div>
- <div class="figures" aria-hidden="true"><span v-for="t in ticks" :key="t" :style="{left:at(t)}">{{t.toLocaleString('zh-CN')}}</span></div>
+ <div class="figures" aria-hidden="true"><span v-for="t in ticks" :key="t" :style="{left:at(t)}">{{t.toLocaleString(region.locale)}}</span></div>
 </div>
 </template>
 <style scoped>

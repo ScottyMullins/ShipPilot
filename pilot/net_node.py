@@ -328,10 +328,16 @@ class Node:
     def learn(self):
         """Copy the names chosen on the central PC. No work depends on them, so any failure can wait."""
         try:
+            from pilot import region
+            from pilot.net_wire import regional_settings
+
             found = names(self.home)
             copy = private_path(self.home / site_names.FILE)
             if found is not None and found != site_names.stored(copy):
                 site_names.write(copy, found)
+            settings = regional_settings(self.home)
+            if settings:
+                region.publish(self.home, settings)
         except (Problem, OSError):
             return
 

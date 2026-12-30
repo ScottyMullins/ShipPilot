@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import {region} from './region'
 import {computed} from 'vue'
 // What a gross weight is made of. Only the goods count in a comparison, so they carry the ink.
 const props=defineProps<{title:string,goods:number,parts:{title:string,g:number,odd?:boolean}[]}>()
 const all=computed(()=>[{title:'商品',g:props.goods,odd:false,goods:true},...props.parts.map(p=>({...p,odd:!!p.odd,goods:false}))].filter(p=>p.g>0))
 const total=computed(()=>all.value.reduce((n,p)=>n+p.g,0))
-const grams=(n:number)=>n.toLocaleString('zh-CN')+' g'
+const grams=(n:number)=>n.toLocaleString(region.value.locale)+' g'
 </script>
 <template>
 <div class="parts">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,zone} from './region'
 import {computed,reactive,onMounted,onUnmounted,ref} from 'vue'
 import {request,type Lab} from './session'
 import {desks,unsettled,type Desk} from './workbench'
@@ -11,7 +12,6 @@ const emit=defineEmits<{open:[desk:Desk,panel:string,id?:string],count:[count:nu
 const boxes:Record<Box,string>={incoming:'待接收',sent:'本岗发出',history:'接收记录'}
 const box=ref<Box>('incoming'),data=ref<Inbox>(),busy=ref(false),error=ref(''),message=ref('')
 const page=ref(0),offset=ref(0),query=ref(''),applied=ref(''),selected=ref<Subject>()
-const format=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Shanghai'})
 let live=true
 const queue=reactive(unsettled(props.lab))
 const retry=computed(()=>queue[props.desk])
@@ -68,7 +68,7 @@ onUnmounted(()=>live=false)
 </script>
 <template>
 <div class="handoffs">
- <p>只转交核对任务，接收后**仍须办理原单**。时间按北京时间显示。</p>
+ <p>只转交核对任务，接收后**仍须办理原单**。 <small>{{zone}}</small></p>
  <div class="links"><button v-for="(title,k) in boxes" :key="k" :disabled="busy" :data-box="k" :aria-pressed="box===k" @click="box=k;filter('')">{{title}}</button>
  <button data-testid="wb-refresh" :disabled="busy" @click="job()">刷新</button></div>
  <section v-if="retry&&!busy" role="alert" class="warning" data-testid="wh-unknown">
@@ -86,8 +86,8 @@ onUnmounted(()=>live=false)
   <article v-for="s in data.items" :key="s.id" class="slip" :data-slip="s.ref">
     <div class="line"><b>{{s.topic}}</b><small :class="{due:s.state!=='OUTDATED'&&!s.received}">{{s.state==='OUTDATED'?'已过期':s.received?'已接收':'待接收'}}</small></div>
     <code>{{s.ref}} · v{{s.revision}}</code>
-    <p>{{desks[s.sender].short}} → {{desks[s.target].short}}　{{format.format(new Date(s.sent))}} 发出</p>
-    <p v-if="s.received">{{format.format(new Date(s.received))}} {{s.state==='OUTDATED'?'核对时已过期':'接收'}}</p>
+    <p>{{desks[s.sender].short}} → {{desks[s.target].short}}　{{siteStamp(s.sent,'compact')}} 发出</p>
+    <p v-if="s.received">{{siteStamp(s.received,'compact')}} {{s.state==='OUTDATED'?'核对时已过期':'接收'}}</p>
     <button v-if="box==='incoming'" class="solid" data-testid="wb-receive" :disabled="busy||!!retry" @click="job({action:'RECEIVE',id:s.id},s.ref)">确认接收</button>
     <button v-if="box==='history' && s.state==='RECEIVED'" :disabled="busy" data-testid="wb-visit" @click="visit(s)">{{desk==='manage'?'前往运营总览':s.kind==='ORDER'?'前往售后受理':'查看原单'}}</button>
   </article>

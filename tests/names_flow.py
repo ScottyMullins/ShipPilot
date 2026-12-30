@@ -421,8 +421,12 @@ def test_stations_learn_their_names_from_the_central_pc(tmp_path, monkeypatch):
         with node.station(home) as machine:
             machine.learn()
             assert wire.names(home) is None and not (home / site_names.FILE).exists()
+            from pilot import region
+
             site_names.share(env)
+            region.publish(center, region.preset("JP"))
             machine.learn()
+            assert region.read_copy(home / region.FILE) == region.preset("JP")
             assert site_names.stored(home / site_names.FILE) == NAMES
             assert delivery.naming(dict(node=str(home), business="", hub="")) == dict(
                 names=NAMES, station="ST-04"

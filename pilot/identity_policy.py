@@ -6,7 +6,7 @@ import psycopg
 
 from core.common import now, require, utc
 from edge.runtime import transaction
-from pilot import watch
+from pilot import region, watch
 
 STATIONS = {"ST-03": "shipping", "RC-02": "returns"}
 DESKS = {"shipping", "returns", "service", "risk", "manage"}
@@ -151,6 +151,12 @@ def project(env):
         c.execute("delete from role_scope where tenant_id='DEMO'")
         c.execute("delete from source_scope where tenant_id='DEMO'")
         c.execute("delete from return_source where tenant_id='DEMO'")
+        settings = region.current(c)
+        platforms = set(settings["platforms"]) | {"DEMO"}
+        # Retired sources may still receive returns, never fresh orders.
+        receipts = platforms | {item[0] for item in c.execute(
+            """select distinct platform from sale_order where tenant_id='DEMO' and shop_id='SHOP-A'"""
+        )}
         for row in env.accounts.directory():
             if not row["enabled"] or row["must_change"]:
                 continue
@@ -159,14 +165,19 @@ def project(env):
             if roles.intersection({"PACKER", "REVIEWER"}):
                 roles.add("ORDER_SOURCE")
                 c.execute(
-                    "insert into return_source values('DEMO',%s,'DEMO','SHOP-A','SYNTHETIC',true)", (name,)
+                    """insert into return_source select 'DEMO',%s,unnest(%s::text[]),'SHOP-A','SYNTHETIC',true""",
+                    (name, sorted(receipts)),
                 )
-                c.execute("insert into source_scope values('DEMO',%s,'SYNTHETIC','DEMO','SHOP-A')", (name,))
+                c.execute(
+                    """insert into source_scope select 'DEMO',%s,'SYNTHETIC',unnest(%s::text[]),'SHOP-A'""",
+                    (name, sorted(platforms)),
+                )
             for role in roles:
                 c.execute(
                     "insert into role_scope values('DEMO',%s,%s,'WH1','SHOP-A',%s,null)",
                     (name, role, row["expires_at"] or "2099-12-31T23:59:59Z"),
                 )
+    env.regional_settings = region.link(env, settings)
     sync_owner(env)
 
 

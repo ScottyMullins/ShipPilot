@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp} from './region'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { request, type Site, type Lab } from './session'
 import { alerts, duration, incidentLabels, moment, supervisors, type Actor } from './shift'
@@ -79,7 +80,7 @@ function update(data: Endurance) {
   }
   if (old?.revision !== data.revision || old?.shift_revision !== data.shift_revision) notice.value = ''
   state.value = data
-  updated.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  updated.value = siteStamp(Date.now(),'seconds')
 }
 async function load(id: number) {
   const data: Endurance = await request('/endurance/state?station=' + site.value, await auth())
