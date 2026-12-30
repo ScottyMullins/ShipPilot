@@ -4,7 +4,8 @@
 
 ## Unreleased
 
-- **An online workstation for Windows.** Several PCs work on the same orders, evidence and reviews, which stay on one server. The program is **not on the release page yet**. Ask your administrator for it, or [build it yourself](docs/ONLINE.md#build-and-verify).
+- **Review returns on Android.** Inspectors mark a diagram and reviewers check weights and save notes. Mobile records are created on first use and included in backup and restore. [Android guide](android/README.md)
+- **Windows online workstation.** Several PCs can share orders, evidence and reviews on one server. [Download Windows 2.0](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0).
 - **A new look built on one line map.** Every page is a stop, squares show what is waiting, and orange marks what is due soon. The map is the only menu, so each page has one way in.
 - **Weights as a balance.** It leans as far as shipped and returned weights differ. On the evidence page the two recordings hang from it, and every order in the list has a small one.
 - **The Windows program is a full application.** It starts the workbench in its own window, without a console, and adds pages for storage space, backups and handover packages. The installer follows the same design.

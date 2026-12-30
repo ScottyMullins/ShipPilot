@@ -1,0 +1,272 @@
+"""Exercise the mobile gateway with simulated orders, temporary databases and loopback HTTP."""
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from uuid import uuid4
+
+import httpx
+import psycopg
+import pytest
+
+from lab.cluster import temporary
+from lab.server import serve
+from pilot import persist_pg as pg
+from pilot.persist_service import Repository, locked
+from pilot.trade_write import generate
+from tools.trade_walk import team
+
+BASE = "/mobile/v1/"
+FIELDS = {"source", "oid", "cid", "reference", "stage", "sent", "returned", "portion", "note", "version"}
+NOTE = "模拟退件的左上角有压痕，请复核。"
+MARK = [0, 0, 3, 2]
+
+
+@pytest.fixture(scope="module")
+def lab(tmp_path_factory):
+    root = tmp_path_factory.mktemp("mobile")
+    with locked(root), Repository(root).live() as env, serve(env.app) as url, ExitStack() as stack:
+        users = team(env, with_admin=True)
+        with env.freeze, psycopg.connect(env.owner) as c:
+            generate(c, 773, "2026-06-01", volume=1000)
+            # Use overlapping order IDs for SIM, DESK and another tenant.
+            c.execute("""
+                insert into ship_p1.sale_order values
+                    ('DEMO','1','DEMO','SHOP-A','P1',1,now()),
+                    ('DEMO','OTHER','DEMO','SHOP-B','P2',1,now()),
+                    ('T2','1','DEMO','SHOP-A','P3',1,now());
+                insert into ship_p1.return_case
+                    (tenant_id,return_id,platform,shop_id,external_return_no,order_id,
+                     kind,status,expected_tracking,reason_code) values
+                    ('DEMO','1','DEMO','SHOP-A','R1','1','RETURN_REFUND','IN_REVIEW','[]','S1'),
+                    ('DEMO','C2','DEMO','SHOP-B','R2','OTHER','RETURN_REFUND','IN_REVIEW','[]','S1'),
+                    ('T2','C3','DEMO','SHOP-A','R3','1','RETURN_REFUND','IN_REVIEW','[]','S1')
+            """)
+            env.repo.change()
+        clients = {}
+        for role, info in users.items():
+            client = stack.enter_context(
+                httpx.Client(
+                    base_url=url,
+                    trust_env=False,
+                    timeout=90,
+                    headers={"X-Workbench": "1", "Origin": url, "Sec-Fetch-Site": "same-origin"},
+                )
+            )
+            assert client.post("/identity/login", json=info).status_code == 200
+            client.headers["X-User"] = info["username"]
+            clients[role] = client
+        yield clients, env
+
+
+def get(client, path, status=200, **query):
+    response = client.get(BASE + path, params=query)
+    assert response.status_code == status, (path, response.status_code, response.text[:200])
+    return response.json()
+
+
+def case(client, oid, cid=None, source="SIM", status=200):
+    return get(client, "case", status, source=source, oid=str(oid), cid=str(oid if cid is None else cid))
+
+
+def command(row, action, **values):
+    key = {k: row[k] for k in ("source", "oid", "cid", "version")}
+    return dict(key, command_id=str(uuid4()), action=action, **values)
+
+
+def post(client, body, status=200):
+    response = client.post(BASE + "actions", json=body, headers={"Idempotency-Key": body["command_id"]})
+    assert response.status_code == status, (body["action"], response.status_code, response.text[:200])
+    return response.json()
+
+
+def test_authenticated_session(lab):
+    clients, _ = lab
+    m = clients["manage"]
+    body = command(case(m, 1), "mark", portion=MARK)
+    with httpx.Client(base_url=m.base_url, trust_env=False, headers={"X-Workbench": "1"}) as guest:
+        get(guest, "cases", 401, source="SIM", page=1)
+        case(guest, 1, status=401)
+        post(guest, body, 401)
+    url = BASE + "cases?source=SIM&page=1"
+    assert m.get(url, headers={"X-User": "other"}).status_code == 401
+    assert m.get(url, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert m.post(BASE + "actions", json=body, headers={"X-Workbench": "0"}).status_code == 403
+
+
+@pytest.mark.parametrize("role", ["admin", "ops", "shipping"])
+def test_non_review_staff_denied(lab, role):
+    clients, _ = lab
+    row = case(clients["manage"], 1)
+    get(clients[role], "cases", 403, source="SIM", page=1)
+    case(clients[role], 1, status=403)
+    post(clients[role], command(row, "mark", portion=MARK), 403)
+    post(clients[role], command(row, "note", note=NOTE), 403)
+
+
+@pytest.mark.parametrize("role", ["returns", "service", "risk", "manage"])
+def test_case_pages_and_grams(lab, role):
+    clients, _ = lab
+    client = clients[role]
+    pages = [get(client, "cases", source="SIM", page=i) for i in (1, 2)]
+    for i, page in enumerate(pages, 1):
+        assert page["page"] == i and page["total"] == 100 and page["size"] == len(page["items"]) == 20
+    rows = pages[0]["items"] + pages[1]["items"]
+    assert len({(r["oid"], r["cid"]) for r in rows}) == 40
+    for row in rows:
+        assert FIELDS <= row.keys() and row["source"] == "SIM"
+        assert all(isinstance(row[k], str) and row[k] for k in ("oid", "cid", "version", "reference"))
+        assert all(row[k] is None or type(row[k]) is int for k in ("sent", "returned"))
+    first = case(client, 1)
+    assert (first["sent"], first["returned"]) == (2500, 1500)
+    assert case(client, 4)["returned"] is None
+    for identifier in ("MO-00000001", "MA-00000001", first["reference"], "mo 00000001 / ma 00000001"):
+        found = get(client, "cases", source="SIM", page=1, q=identifier)
+        assert found["total"] == 1 and found["items"] == [first]
+
+
+def test_mark_and_note_visibility(lab):
+    clients, _ = lab
+    intake, reviewer, manager = (clients[k] for k in ("returns", "risk", "manage"))
+    initial = case(intake, 2)
+    post(intake, command(initial, "note", note=NOTE), 403)
+    for role in ("risk", "service"):
+        post(clients[role], command(initial, "mark", portion=MARK), 403)
+    marked = post(intake, command(initial, "mark", portion=MARK))
+    assert marked["portion"] == MARK and marked["version"] != initial["version"]
+    saved = post(reviewer, command(case(reviewer, 2), "note", note=NOTE))
+    assert saved["note"] == NOTE and saved["portion"] == MARK
+    for role in ("manage", "risk", "service"):
+        assert case(clients[role], 2)["note"] == NOTE
+    private = case(intake, 2)
+    assert private["note"] == ""
+    listing = get(intake, "cases", source="SIM", page=1, q=private["reference"])
+    assert private in listing["items"] and NOTE not in str(listing)
+    cleared = post(intake, command(private, "mark", portion=None))
+    assert cleared["portion"] is None and cleared["note"] == ""
+    assert case(manager, 2)["note"] == NOTE
+
+
+def test_retries_and_stale_version(lab):
+    clients, _ = lab
+    client = clients["manage"]
+    original = case(client, 3)
+    body = command(original, "mark", portion=[3, 2, 3, 2])
+    saved = post(client, body)
+    assert saved["replayed"] is False and saved["portion"] == body["portion"]
+    replay = post(client, body)
+    assert replay["replayed"] is True and replay["version"] == saved["version"]
+    post(clients["returns"], body, 409)
+    post(client, body | {"portion": MARK}, 409)
+    post(client, command(original, "note", note=NOTE), 409)
+    assert case(client, 3)["version"] == saved["version"]
+
+
+def test_sibling_claim_and_mismatched_order(lab):
+    clients, _ = lab
+    client = clients["service"]
+    sibling = case(client, 8, 9)
+    body = command(case(client, 8), "note", note="验" * 500)
+    assert post(client, body)["note"] == body["note"]
+    assert case(client, 8, 9)["note"] == sibling["note"] == ""
+    case(client, 8, 7, status=404)
+    post(client, command(sibling, "note", note=NOTE) | {"cid": "7"}, 404)
+    assert case(client, 7)["note"] == ""
+
+
+def test_scoped_desk_and_source_isolation(lab):
+    clients, _ = lab
+    m = clients["manage"]
+    sim = case(m, 1)
+    page = get(m, "cases", source="DESK", page=1)
+    assert page["total"] == len(page["items"]) == 1
+    desk = case(m, 1, source="DESK")
+    assert page["items"] == [desk] and desk["source"] == "DESK"
+    assert desk["sent"] is None and desk["returned"] is None
+    for oid, cid in (("OTHER", "C2"), ("1", "C3")):
+        case(m, oid, cid, source="DESK", status=404)
+        post(m, command(desk, "note", note=NOTE) | dict(oid=oid, cid=cid), 404)
+    post(m, command(desk, "note", note=NOTE))
+    assert case(m, 1, source="DESK")["note"] == NOTE
+    assert case(m, 1) == sim
+
+
+def test_strict_parameters_and_idempotency_key(lab):
+    clients, _ = lab
+    m = clients["manage"]
+    assert m.get(BASE + "cases?source=SIM&source=DESK&page=1").status_code == 422
+    for change in (dict(source="unknown"), dict(page=0), dict(tenant="T2")):
+        get(m, "cases", 422, **(dict(source="SIM", page=1) | change))
+    original = case(m, 10)
+    body = command(original, "mark", portion=MARK)
+    for headers in ({}, {"Idempotency-Key": str(uuid4())}):
+        assert m.post(BASE + "actions", json=body, headers=headers).status_code == 422
+    for change in (dict(oid=10), dict(cid=True), dict(version=1), dict(note=NOTE), dict(command_id="x")):
+        post(m, body | change, 422)
+    for note in ("验" * 501, " leading", "trailing ", "a\rb", False, []):
+        post(m, command(original, "note", note=note), 422)
+    assert case(m, 10) == original
+
+
+@pytest.mark.parametrize(
+    "portion",
+    [
+        [-1, 0, 1, 1],
+        [0, 0, 4, 2],
+        [0, 0, 3, 3],
+        [2, 0, 1, 1],
+        [0, 2, 2, 1],
+        [0, 1, 2],
+        [False, 0, 2, 1],
+        [0, 0, 1.5, 2],
+        "0,0,1,1",
+    ],
+)
+def test_invalid_rectangle(lab, portion):
+    clients, _ = lab
+    client = clients["returns"]
+    post(client, command(case(client, 11), "mark", portion=portion), 422)
+
+
+def test_competing_reviewers(lab):
+    clients, _ = lab
+    row = case(clients["manage"], 12)
+
+    def write(role):
+        body = command(row, "note", note=NOTE + role)
+        headers = {"Idempotency-Key": body["command_id"]}
+        return clients[role].post(BASE + "actions", json=body, headers=headers).status_code
+
+    roles = ["service", "risk"]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(write, roles))
+    assert sorted(outcomes) == [200, 409]
+    assert case(clients["manage"], 12)["note"] == NOTE + roles[outcomes.index(200)]
+
+
+def test_mobile_events_round_trip(lab, tmp_path):
+    clients, env = lab
+    m = clients["manage"]
+    post(m, command(case(m, 13), "note", note=NOTE))
+    backup = tmp_path / "mobile-backup"
+    query = "select to_jsonb(e) from ship_mobile.mobile_event e order by to_jsonb(e)"
+    with env.freeze:
+        with psycopg.connect(env.owner) as c:
+            expected = c.execute(query).fetchall()
+        summary = pg.dump(env.owner, backup)
+    assert summary["mobile"]["mobile_event"] == len(expected) > 0
+    with temporary() as owner:
+        pg.migrate(owner)
+        assert pg.restore(owner, backup) == summary
+        with psycopg.connect(owner) as c:
+            assert c.execute(query).fetchall() == expected
+
+
+@pytest.mark.parametrize("raw,grams", [("1800.000", 1800), ("0.0", 0), ("23.42", None), ("-1", None)])
+def test_verified_whole_grams(raw, grams):
+    from pilot.mobile_api import live_weight
+
+    row = dict(purpose="SHIPMENT", integrity="VERIFIED", completeness="COMPLETE", held=False, net=raw)
+    assert live_weight([row], True) == grams
+    assert live_weight([row], False) is None
+    assert live_weight([row, row], True) is None
+    assert live_weight([dict(row, held=True)], True) is None

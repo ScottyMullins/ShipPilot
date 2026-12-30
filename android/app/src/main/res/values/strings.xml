@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShipPilot</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">中文</string>
+
+    <!-- Account -->
+    <string name="demo_label">ONLINE · SIMULATED</string>
+    <string name="demo_promise">Work with simulated orders online. Marks and notes are saved to the server.</string>
+    <string name="check_connection">Test connection</string>
+    <string name="connection_ok">ShipPilot sign-in service reached over HTTPS.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="change_password">Change password</string>
+    <string name="current_password">Current password</string>
+    <string name="new_password">New password</string>
+    <string name="change_hint">Change your temporary password to continue. Use 12–128 characters. Your password must differ from your username and contain at least two distinct characters.</string>
+    <string name="signed_in">Signed in as %1$s</string>
+    <string name="sign_out">Sign out</string>
+    <string name="no_roles">This account has no inspection or review access. Contact your administrator.</string>
+    <string name="start_title">Choose a role</string>
+    <string name="role_inspector">Inspector</string>
+    <string name="role_inspector_hint">Mark an area on the parcel illustration</string>
+    <string name="role_reviewer">Reviewer</string>
+    <string name="role_reviewer_hint">Compare weights and add a note</string>
+
+    <!-- Orders and cases -->
+    <string name="cases_title">Cases</string>
+    <string name="change_role">Back to roles</string>
+    <string name="source_sim">SIM · Orders</string>
+    <string name="source_desk">DESK · Workbench</string>
+    <string name="refresh">Refresh</string>
+    <string name="search_label">Order or case number</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_submit">Search</string>
+    <string name="search_empty">No matches for “%1$s”</string>
+    <string name="search_total">Total · %1$d</string>
+    <string name="list_failed">Could not load the list. Refresh to try again.</string>
+    <string name="no_cases">No records in this source yet.</string>
+    <string name="previous_page">Previous</string>
+    <string name="next_page">Next</string>
+    <string name="current_page">%1$d / %2$d</string>
+    <string name="marker_preview">Preview confirmed</string>
+    <string name="marker_note">Note saved</string>
+    <string name="case_stage">%1$s · %2$s</string>
+    <string name="stage_wait">Awaiting dispatch</string>
+    <string name="stage_shipped">In transit</string>
+    <string name="stage_signed">Delivered</string>
+    <string name="stage_after">After-sales case</string>
+    <string name="stage_wait_return">Awaiting return</string>
+    <string name="stage_open">Pending</string>
+    <string name="stage_received">Received</string>
+    <string name="stage_review">Under review</string>
+    <string name="stage_reviewed">Reviewed</string>
+    <string name="stage_decided">Awaiting outcome</string>
+    <string name="stage_closed">Closed</string>
+    <string name="stage_cancelled">Cancelled</string>
+    <string name="stage_more">More evidence requested</string>
+    <string name="stage_incomplete">Evidence incomplete</string>
+    <string name="stage_ready">Ready for review</string>
+    <string name="stage_judged">Review complete</string>
+    <string name="stage_rework">Review again</string>
+    <string name="stage_requested">Awaiting approval</string>
+    <string name="stage_approved">Approved</string>
+    <string name="stage_unknown">Status unavailable</string>
+
+    <!-- Weight -->
+    <string name="back_to_cases">Back to cases</string>
+    <string name="weight_title">Weight</string>
+    <string name="weight_sent">Sent</string>
+    <string name="weight_returned">Returned</string>
+    <string name="weight_grams">%1$d g</string>
+    <string name="weight_no_reading">Unavailable</string>
+    <string name="result_less">%1$d g less</string>
+    <string name="result_more">%1$d g more</string>
+    <string name="result_equal">Same weight</string>
+    <string name="result_missing">Cannot compare</string>
+    <string name="detail_less">The return weighs less than the shipment.</string>
+    <string name="detail_more">The return weighs more than the shipment.</string>
+    <string name="detail_equal">The two recorded weights match.</string>
+    <string name="detail_missing">One or both readings are unavailable.</string>
+    <string name="detail_zero">A recorded weight is 0 g.</string>
+    <string name="detail_neutral">Weight alone cannot explain the difference.</string>
+
+    <!-- Illustration -->
+    <string name="parcel_title">Mark the illustration</string>
+    <string name="illustration_notice">Use this generated illustration to mark locations. Check the parcel photos separately for evidence.</string>
+    <string name="mark_hint">Tap a cell or drag across several cells</string>
+    <string name="mark_range">Rows %1$d–%2$d, columns %3$d–%4$d</string>
+    <string name="mark_cancel">Cancel</string>
+    <string name="mark_confirm">Save selection</string>
+    <string name="mark_reset">Clear saved selection</string>
+    <string name="picture_original">Illustration</string>
+    <string name="picture_preview">Saved area</string>
+    <string name="preview_none">No area marked yet</string>
+
+    <!-- Read-only advice -->
+    <string name="advice_title">AI suggestions</string>
+    <string name="advice_sim">Simulated AI suggestions</string>
+    <string name="advice_cloud">Cloud AI suggestions</string>
+    <string name="advice_refresh">Refresh suggestions</string>
+    <string name="advice_empty">No suggestions are available for this case.</string>
+    <string name="advice_hint">Refresh reads existing suggestions. A reviewer decides how to proceed.</string>
+
+    <!-- Review note -->
+    <string name="note_title">Review note</string>
+    <string name="note_placeholder">What did you observe?</string>
+    <string name="note_save">Save note</string>
+    <string name="note_unsaved">Unsaved changes</string>
+    <string name="note_saved">Saved on the server</string>
+    <string name="note_too_long">%1$d characters entered, maximum %2$d</string>
+    <string name="save_failed">Save unconfirmed. Your changes are still here.</string>
+
+    <!-- Requests and confirmations -->
+    <string name="busy">Contacting the server…</string>
+    <string name="error_title">Action incomplete</string>
+    <string name="error_save">The connection was interrupted. Retry the same request to check the save result.</string>
+    <string name="error_network">Check your connection and try again.</string>
+    <string name="error_login">Check your username and password, then sign in again.</string>
+    <string name="error_denied">This account does not have access to this action.</string>
+    <string name="error_locked">Sign-in is temporarily locked on this device. Try later or contact your administrator.</string>
+    <string name="error_expired">Your session has expired. Sign in again.</string>
+    <string name="error_password">Check your current password and choose a new password that meets the requirements.</string>
+    <string name="error_conflict">The server record has changed. Reload the latest version before editing again.</string>
+    <string name="error_unavailable">The service is temporarily unavailable. Check the latest record before trying again.</string>
+    <string name="error_invalid">Check the information you entered and try again.</string>
+    <string name="error_unknown">The result could not be confirmed. Check the latest record before trying again.</string>
+    <string name="try_again">Try again</string>
+    <string name="dismiss">Close</string>
+    <string name="reload">Reload case</string>
+    <string name="reload_title">Reload the latest case?</string>
+    <string name="reload_body">Reloading discards unsaved edits to your note or selection.</string>
+    <string name="reload_confirm">Discard and reload</string>
+    <string name="discard_title">Discard your changes?</string>
+    <string name="discard_body">Your changes have not been saved.</string>
+    <string name="discard_keep">Keep editing</string>
+    <string name="discard_confirm">Discard</string>
+
+    <!-- Screen reader -->
+    <string name="spoken_drawing">Illustration of parcel %1$s</string>
+    <string name="spoken_drawing_marked">Illustration of parcel %1$s with a marked area</string>
+    <string name="spoken_enlarged">Enlarged area on the illustration for %1$s</string>
+    <string name="spoken_cell">Row %1$d, column %2$d</string>
+    <string name="spoken_cell_mark">Mark</string>
+    <string name="spoken_cell_extend">Extend to here</string>
+</resources>

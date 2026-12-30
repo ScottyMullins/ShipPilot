@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShipPilot</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">中文</string>
+
+    <!-- Account -->
+    <string name="demo_label">在线模拟</string>
+    <string name="demo_promise">在线查看模拟订单。圈选和备注会保存到服务器。</string>
+    <string name="check_connection">测试连接</string>
+    <string name="connection_ok">已通过 HTTPS 连接到 ShipPilot 登录服务。</string>
+    <string name="sign_in">登录</string>
+    <string name="username">账号</string>
+    <string name="password">密码</string>
+    <string name="change_password">修改密码</string>
+    <string name="current_password">当前密码</string>
+    <string name="new_password">新密码</string>
+    <string name="change_hint">请先修改临时密码。新密码需为 12 至 128 个字符，不能与账号相同，也不能只重复一个字符。</string>
+    <string name="signed_in">当前账号　%1$s</string>
+    <string name="sign_out">退出登录</string>
+    <string name="no_roles">该账号暂无验货或复核权限，请联系管理员。</string>
+    <string name="start_title">选择岗位</string>
+    <string name="role_inspector">验货员</string>
+    <string name="role_inspector_hint">在包裹示意图上圈选区域</string>
+    <string name="role_reviewer">复核员</string>
+    <string name="role_reviewer_hint">核对重量并写备注</string>
+
+    <!-- Orders and cases -->
+    <string name="cases_title">案件列表</string>
+    <string name="change_role">返回岗位选择</string>
+    <string name="source_sim">SIM · 模拟订单</string>
+    <string name="source_desk">DESK · 工作台</string>
+    <string name="refresh">刷新</string>
+    <string name="search_label">订单号或售后单号</string>
+    <string name="search_clear">清除搜索</string>
+    <string name="search_submit">搜索</string>
+    <string name="search_empty">没有找到与“%1$s”匹配的记录</string>
+    <string name="search_total">共 %1$d 条</string>
+    <string name="list_failed">列表加载失败，请刷新重试。</string>
+    <string name="no_cases">此来源暂无记录。</string>
+    <string name="previous_page">上一页</string>
+    <string name="next_page">下一页</string>
+    <string name="current_page">第 %1$d / %2$d 页</string>
+    <string name="marker_preview">已确认圈选</string>
+    <string name="marker_note">已保存备注</string>
+    <string name="case_stage">%1$s · %2$s</string>
+    <string name="stage_wait">待发货</string>
+    <string name="stage_shipped">运输中</string>
+    <string name="stage_signed">已签收</string>
+    <string name="stage_after">有售后</string>
+    <string name="stage_wait_return">待收件</string>
+    <string name="stage_open">待处理</string>
+    <string name="stage_received">已收件</string>
+    <string name="stage_review">复核中</string>
+    <string name="stage_reviewed">已复核</string>
+    <string name="stage_decided">等待处理结果</string>
+    <string name="stage_closed">已办结</string>
+    <string name="stage_cancelled">已撤销</string>
+    <string name="stage_more">待补证</string>
+    <string name="stage_incomplete">材料待补齐</string>
+    <string name="stage_ready">待复核</string>
+    <string name="stage_judged">复核完成</string>
+    <string name="stage_rework">待重新复核</string>
+    <string name="stage_requested">待审批</string>
+    <string name="stage_approved">已批准</string>
+    <string name="stage_unknown">暂无状态</string>
+
+    <!-- Weight -->
+    <string name="back_to_cases">返回案件列表</string>
+    <string name="weight_title">重量对比</string>
+    <string name="weight_sent">发货</string>
+    <string name="weight_returned">退回</string>
+    <string name="weight_grams">%1$d 克</string>
+    <string name="weight_no_reading">读数暂不可用</string>
+    <string name="result_less">轻了 %1$d 克</string>
+    <string name="result_more">重了 %1$d 克</string>
+    <string name="result_equal">重量相同</string>
+    <string name="result_missing">无法比较</string>
+    <string name="detail_less">退回重量小于发货重量。</string>
+    <string name="detail_more">退回重量大于发货重量。</string>
+    <string name="detail_equal">两次记录的重量一致。</string>
+    <string name="detail_missing">至少有一项重量读数暂不可用。</string>
+    <string name="detail_zero">记录中有一项重量为 0 克。</string>
+    <string name="detail_neutral">仅凭重量无法判断差异原因。</string>
+
+    <!-- Illustration -->
+    <string name="parcel_title">圈选示意图</string>
+    <string name="illustration_notice">下图由应用绘制，仅用于标记位置。核对实物时请另查照片。</string>
+    <string name="mark_hint">点按一个格子，或拖动圈选多个格子</string>
+    <string name="mark_range">第 %1$d 至 %2$d 行，第 %3$d 至 %4$d 列</string>
+    <string name="mark_cancel">取消</string>
+    <string name="mark_confirm">保存圈选</string>
+    <string name="mark_reset">清除已保存的圈选</string>
+    <string name="picture_original">示意图</string>
+    <string name="picture_preview">已保存的区域</string>
+    <string name="preview_none">尚未圈选</string>
+
+    <!-- Read-only advice -->
+    <string name="advice_title">AI 建议</string>
+    <string name="advice_sim">AI 建议 · 模拟</string>
+    <string name="advice_cloud">AI 建议 · 云端</string>
+    <string name="advice_refresh">刷新建议</string>
+    <string name="advice_empty">本案暂无可查看的建议。</string>
+    <string name="advice_hint">刷新只读取已有建议，后续处理由复核员判断。</string>
+
+    <!-- Review note -->
+    <string name="note_title">复核备注</string>
+    <string name="note_placeholder">记录核对情况</string>
+    <string name="note_save">保存备注</string>
+    <string name="note_unsaved">修改尚未保存</string>
+    <string name="note_saved">已保存到服务器</string>
+    <string name="note_too_long">已输入 %1$d 个字符，最多 %2$d 个</string>
+    <string name="save_failed">保存结果尚未确认，已保留你的修改。</string>
+
+    <!-- Requests and confirmations -->
+    <string name="busy">正在连接服务器…</string>
+    <string name="error_title">操作未完成</string>
+    <string name="error_save">连接中断，暂时无法确认是否保存成功。请重试原请求，核对保存结果。</string>
+    <string name="error_network">请检查网络连接后重试。</string>
+    <string name="error_login">请核对账号和密码后重新登录。</string>
+    <string name="error_denied">当前账号没有执行此操作的权限。</string>
+    <string name="error_locked">本设备暂时无法登录，请稍后重试或联系管理员解锁。</string>
+    <string name="error_expired">登录已失效，请重新登录。</string>
+    <string name="error_password">请核对当前密码，并按要求设置未使用过的新密码。</string>
+    <string name="error_conflict">服务器上的记录已更新，请重新加载后再修改。</string>
+    <string name="error_unavailable">服务暂时不可用，请稍后核对最新记录再重试。</string>
+    <string name="error_invalid">请核对填写的内容后重试。</string>
+    <string name="error_unknown">暂时无法确认结果，请核对最新记录后再重试。</string>
+    <string name="try_again">重试</string>
+    <string name="dismiss">关闭</string>
+    <string name="reload">重新加载</string>
+    <string name="reload_title">重新加载最新记录？</string>
+    <string name="reload_body">重新加载会放弃尚未保存的备注或圈选。</string>
+    <string name="reload_confirm">放弃修改并加载</string>
+    <string name="discard_title">放弃修改？</string>
+    <string name="discard_body">当前修改还没有保存。</string>
+    <string name="discard_keep">继续编辑</string>
+    <string name="discard_confirm">放弃修改</string>
+
+    <!-- Screen reader -->
+    <string name="spoken_drawing">包裹 %1$s 的示意图</string>
+    <string name="spoken_drawing_marked">包裹 %1$s 的示意图，已圈选区域</string>
+    <string name="spoken_enlarged">包裹 %1$s 示意图中的放大区域</string>
+    <string name="spoken_cell">第 %1$d 行，第 %2$d 列</string>
+    <string name="spoken_cell_mark">圈选</string>
+    <string name="spoken_cell_extend">扩大到这里</string>
+</resources>

@@ -27,7 +27,7 @@ async def parse(req):
     limit = (
         65536
         if req.url.path.startswith(
-            ("/identity/", "/hosting/", "/fleet/", "/network/", "/chain/", "/orders/", "/advice/")
+            ("/identity/", "/hosting/", "/fleet/", "/network/", "/chain/", "/orders/", "/advice/", "/mobile/")
         )
         else 12582912
     )
@@ -233,6 +233,10 @@ class Gateway:
             from pilot.dossier_api import handle as dossier
 
             return dossier(repo, req, user, data)
+        if repo and path.startswith("/mobile/"):
+            from pilot.mobile_api import handle as mobile
+
+            return reply(mobile(repo, req, user, data))
         if repo and path.startswith("/orders/"):
             from pilot.trade_api import handle as orders
 

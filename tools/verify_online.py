@@ -20,6 +20,16 @@ BROWSER = {
 }
 
 
+def verify_service_results(xml):
+    cases = list(ET.parse(xml).iter("testcase"))
+    online = [c for c in cases if c.get("classname") == "tests.test_online_service"]
+    mobile = [c.get("name") for c in cases if c.get("classname") == "tests.mobile_online"]
+    require(len(online) == 13 and len(online) + len(mobile) == len(cases), "Unexpected online service suite")
+    require(all(not list(c) for c in cases), "Failed or skipped service test")
+    require(sorted(mobile) == read(BASE / "tests/baseline/mobile-v1.json"), "Mobile API checks changed")
+    return len(online), len(mobile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reports", required=True, type=Path)
@@ -39,16 +49,16 @@ def main():
             desktop.append("--window-tests")
         run(out, "client", desktop, env)
         run(out, "online", [*PY, "pytest", "-q", "-W", "error", "-p", "no:cacheprovider",
-                            "tests/test_online_service.py", "--junitxml=" + str(xml)], env)
+                            "tests/test_online_service.py", "tests/mobile_online.py",
+                            "--basetemp=" + str(Path(folder) / "t"), "--junitxml=" + str(xml)], env)
         run(out, "online-ui", [*PY, "tools.hosting_walk", str(out / "browser"), "--online"], env)
-    cases = list(ET.parse(xml).iter("testcase"))
-    require(len(cases) == 13 and all(not list(c) for c in cases), "Missing or skipped online test")
+    service, mobile = verify_service_results(xml)
     ui = read(out / "browser/checks.json")
     require(ui["simulated"] is True and ui["provider"] == "stub", "Not an isolated provider")
     require(set(ui["notes"]) == BROWSER and len(ui["notes"]) == len(BROWSER), "Missing UI check")
     require("PASS 39 online client policy checks" in (out / "client.log").read_text("utf-8"),
             "Missing desktop check")
-    result = dict(desktop_policy=39, webview2=args.window_tests, service=len(cases), browser=len(BROWSER),
+    result = dict(desktop_policy=39, webview2=args.window_tests, service=service, mobile=mobile, browser=len(BROWSER),
                   simulated=True, provider="stub", live_login=False)
     (out / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
     print(json.dumps(result), flush=True)

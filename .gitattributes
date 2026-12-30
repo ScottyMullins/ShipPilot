@@ -25,3 +25,6 @@ console/english.json whitespace=cr-at-eol
 console/workbench.css whitespace=cr-at-eol
 pilot/hosted.py whitespace=cr-at-eol
 tools/hosting_walk.py whitespace=cr-at-eol
+# Preserve the Android checkout and the original third-party notices.
+android/** whitespace=cr-at-eol
+android/app/src/main/assets/Cronet-NOTICES.txt -whitespace
