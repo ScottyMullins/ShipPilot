@@ -1,7 +1,8 @@
 """Derive a bounded, raster-only evidence view from the two approved simulator layouts.
 
 A worker passes the bytes of a previously authenticated main camera segment. No
-paths, uploaded images, user text or metadata are passed through to the output.
+paths, uploaded images or metadata are passed through to the output. The only typed
+words are the names of the warehouse and the shop, which are checked again here.
 The fixed visibility windows below are specific to the simulation rig.
 """
 
@@ -13,6 +14,7 @@ import av
 from PIL import Image, ImageDraw
 
 from core.common import Problem, require
+from pilot import site_names
 from pilot.appeal_render import draw_summary
 from pilot.appeal_words import LANGUAGES
 
@@ -56,6 +58,7 @@ def _validate(spec, videos):
         and spec["mark"] in ("NONE", "SHIP", "SEAL", "RETURN")
         and spec["note"] in ("WEIGHT", "SEAL", "COUNT")
         and spec.get("language", "zh-CN") in LANGUAGES
+        and site_names.clean(spec.get("names", {})) == spec.get("names", {})
         and isinstance(spec["reference"], str)
         and re.fullmatch("[0-9A-F]{8}", spec["reference"])
         and isinstance(spec["positions"], (tuple, list))

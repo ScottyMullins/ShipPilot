@@ -20,7 +20,7 @@ from phase3.access import scope
 from pilot import appeal as flow
 from pilot import appeal_pack as pack
 from pilot import appeal_source as source
-from pilot import gate, watch
+from pilot import gate, site_names, watch
 from pilot.appeal_words import LANGUAGES
 from pilot.verify_report import sign
 
@@ -378,7 +378,7 @@ def install(env, key):
             trial = post(env, request, b, "actions", fp)
             if not isinstance(trial, tuple):
                 return trial
-            rendered = source.prepare(trial[0], {k: b[k] for k in flow.DEFAULT})
+            rendered = source.prepare(trial[0], {k: b[k] for k in flow.DEFAULT}, site_names.current(env))
             result = flow.prepare_build(env, b, rendered, b["revision"] + 1)
             return post(env, request, b, "actions", fp, result)
 

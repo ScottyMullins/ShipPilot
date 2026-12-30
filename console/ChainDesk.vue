@@ -4,6 +4,8 @@ import {request,type Lab} from './session'
 import {pollingAllowed} from './identity'
 import {desks} from './workbench'
 import ChainFiles from './ChainFiles.vue'
+import SiteName from './SiteName.vue'
+import {swap} from './names'
 import {
  conditions,stages,targets,weighing,formatTime,ongoing,attention,tone,describe,
  type ChainRow,type Mode,type Snapshot,type Command,type Action
@@ -23,7 +25,7 @@ const pending=computed(()=>rows.value.filter(attention))
 const visible=computed(()=>rows.value.filter(r=>{
  const q=query.value.toUpperCase().trim()
  const ok=filter.value==='attention'?attention(r):filter.value==='any'||r.state===filter.value
- return ok&&[r.station,r.parcel,r.actor,r.receipt].some(v=>v?.toUpperCase().includes(q))
+ return ok&&[r.station,swap(r.station),r.parcel,r.actor,r.receipt].some(v=>v?.toUpperCase().includes(q))
 }))
 const selected=computed(()=>rows.value.find(r=>r.attempt===chosen.value))
 watch(()=>selected.value?.state,state=>emit('synced',state==='SYNCED'))
@@ -261,7 +263,7 @@ onUnmounted(()=>{
        <h3 data-testid="chain-current">{{selected.parcel}}</h3>
        <span class="pill" :class="tone(selected)" data-testid="chain-state" :data-state="selected.state" role="status">{{stages[selected.state]}}</span>
       </div>
-      <p class="muted">{{selected.station}} · {{selected.actor}} · {{selected.mode==='HARDWARE'?'现场设备':'模拟设备'}} · {{formatTime(selected.at)}} 北京时间</p>
+      <p class="muted"><SiteName :code="selected.station"/> · {{selected.actor}} · {{selected.mode==='HARDWARE'?'现场设备':'模拟设备'}} · {{formatTime(selected.at)}} 北京时间</p>
       <p v-if="!central" :class="attention(selected)?'tip':'muted'">{{instructions[selected.state]}}</p>
       <p v-if="selected.issue" class="notice" data-testid="chain-issue">{{describe(selected.issue)}}</p>
       <p v-if="selected.state==='SYNCED'&&selected.receipt" class="success" data-testid="chain-receipt">签收回执　<code>{{selected.receipt}}</code></p>

@@ -14,7 +14,8 @@ from contextlib import suppress
 from hashlib import sha256
 from pathlib import Path
 
-from pilot import dr_archive, dr_runtime, net_hub, net_wire, persist_archive
+from core.common import Problem
+from pilot import dr_archive, dr_runtime, net_hub, net_wire, persist_archive, site_names
 from pilot.delivery_install import (
     BASE,
     changing,
@@ -32,6 +33,17 @@ ROLES = ("desk", "hub", "node")
 
 def _profile_path():
     return net_wire.private_path(settings() / "profile.json")
+
+
+def _names_path():
+    """Names typed before there was a workbench. It takes them over when it starts for the first time."""
+    return net_wire.private_path(settings() / site_names.FILE)
+
+
+def _keep_names(path, names):
+    # An interrupted attempt may have left other names behind.
+    if names or path.exists():
+        site_names.write(path, names or {})
 
 
 def _staging():
@@ -362,13 +374,16 @@ def _enroll(node, bundle):
     net_wire.enroll(node, Path(bundle))
 
 
-def _provision(role, host, port, bundle):
+def _provision(role, host, port, bundle, names=None):
+    if role != "node":
+        _keep_names(_names_path(), names)
     if role == "hub":
         home = stores()["hub"]
         if not home.exists():
             _new_hub(host, port)
         endpoint = net_hub.profile(home)
         require(endpoint["host"] == host and endpoint["port"] == port, "已有中央库地址不同，请核查原配置。")
+        _keep_names(net_wire.private_path(home / site_names.FILE), names)
         if not dr_archive.status(home)["enabled"]:
             dr_archive.configure(
                 home, settings() / "Copies", settings() / "Escrow.key", ledger=settings() / "Ledger"
@@ -390,7 +405,11 @@ def _provision(role, host, port, bundle):
     return profile()
 
 
-def deploy(role="desk", host="127.0.0.1", port=8743, bundle=""):
+def deploy(role="desk", host="127.0.0.1", port=8743, bundle="", names=None):
+    try:
+        names = site_names.clean(names or {})
+    except Problem as exc:
+        raise ValueError(site_names.explain(exc)) from exc
     try:
         with changing():
             version()
@@ -398,7 +417,7 @@ def deploy(role="desk", host="127.0.0.1", port=8743, bundle=""):
             report = check(role, host, port, bundle)
             for item in report["checks"]:
                 require(item["status"] != "FAIL", item["detail"])
-            return _provision(role, host, port, bundle)
+            return _provision(role, host, port, bundle, names)
     except Exception as exc:
         if type(exc) is ValueError and str(exc).endswith("。"):
             raise
@@ -443,6 +462,8 @@ def launch(role=None):
                 env["SHIP_HUB_HOME"] = data["hub"]
             if role == "desk" and data["role"] == "node":
                 env["SHIP_NODE_HOME"] = data["node"]
+            if role == "desk" and _names_path().is_file():
+                env["SHIP_NAMES"] = str(_names_path())
             args = {
                 "desk": ["pilot", "--panel"],
                 "hub": ["pilot.dr_runtime", "--home", data["hub"], "--console"],
@@ -495,6 +516,31 @@ def glance(saved):
                 central=dict(count=central["sequence"], last=central["last_success"], failed=bool(central["failures"]))
             )
     return copies, disk
+
+
+def kept_names():
+    """Names chosen in a workbench that was used here before the program, or None if there are none."""
+    from pilot.delivery_ops_view import naming as chosen
+
+    with suppress(Exception):
+        return chosen(stores()["business"])
+    return None
+
+
+def naming(saved):
+    """What people call this place, and on a networked station PC which station it is."""
+    from pilot.delivery_ops_view import naming as chosen
+
+    names, station = {}, ""
+    with suppress(Exception):
+        if saved["node"]:
+            home = net_wire.private_path(Path(saved["node"]))
+            station = net_wire.identity(home)["station"]
+            names = site_names.stored(home / site_names.FILE)
+        else:
+            found = chosen(saved["business"])
+            names = site_names.stored(_names_path()) if found is None else found
+    return dict(names=names, station=station)
 
 
 def attend(program):

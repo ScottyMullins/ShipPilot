@@ -12,7 +12,7 @@ from core.common import now, require, utc
 from core.evidence.register import uuid_text
 from edge.runtime import transaction
 from phase3.access import scope
-from pilot import gate, watch
+from pilot import gate, site_names, watch
 
 STAFF = ("SUPERVISOR",)
 SHOP = "SHOP-A"
@@ -22,6 +22,7 @@ FIELDS = {
     "GATE": {"revision", "enable", "reason"},
     "TEST": {"station", "checked_at"},
     "NOTICE": {"delivery_id", "reference"},
+    "NAMES": {"revision", "names"},
 }
 
 
@@ -114,6 +115,7 @@ def overview(env, c):
         sites=sites,
         gate=grants.gate(c, SHOP, "read"),
         storage=env.supervisor.storage(),
+        naming=site_names.state(env),
     )
 
 
@@ -140,6 +142,7 @@ def trail(env, c):
     events = []
     for row in reversed(rows):
         action, resource = row["action"], row["resource_id"]
+        extra = {}
         if action in ("PILOT_GATE", "MANAGEMENT_TEST") and resource == SHOP:
             payload = json.loads(bytes(row["canonical_body"]))["payload_json"]
             if action == "PILOT_GATE":
@@ -150,6 +153,9 @@ def trail(env, c):
                 )
             else:
                 detail = payload["station"] + " · " + ("自检异常" if payload["issues"] else "自检通过")
+        elif action == "SITE_NAMES" and resource == SHOP:
+            extra["names"] = json.loads(bytes(row["canonical_body"]))["payload_json"]["changes"]
+            detail = "修改了名称"
         elif action == "ORDER_APPLIED" and resource in orders:
             detail = "导入订单"
         elif (
@@ -172,6 +178,7 @@ def trail(env, c):
                 detail=detail,
                 at=utc(row["created_at"]),
                 request=str(row["request_id"]),
+                **extra,
             )
         )
     return dict(verified=True, events=events)
@@ -192,6 +199,10 @@ def validate(body):
             422,
             "FIELDS",
         )
+    elif action == "NAMES":
+        require(type(body["revision"]) is int and 0 <= body["revision"] < 2**53, 422, "FIELDS")
+        site_names.clean(body["names"])
+        return
     elif action == "TEST":
         require(isinstance(body["station"], str) and body["station"] in gate.OWNERS, 422, "STATION")
     else:
@@ -221,6 +232,8 @@ def command(env, c, x, b):
         )
         revision = switch_shop(env, b["revision"], b["enable"], b["reason"].strip(), x.actor)
         return dict(revision=revision)
+    if b["action"] == "NAMES":
+        return site_names.change(env, c, x, b["names"], b["revision"])
     if b["action"] == "TEST":
         station = b["station"]
         with env.local.lock:
@@ -283,7 +296,7 @@ def install(env):
     @env.app.post(ROOT + "/actions")
     def apply(request: Request, b: dict):
         # A supervisor must be able to check the hardware and restore a paused simulation.
-        with lock, scope(env, request, STAFF) as (c, x, _):
+        with lock, site_names.settled(env), scope(env, request, STAFF) as (c, x, _):
             validate(b)
             idem = uuid_text(request.headers.get("idempotency-key", ""))
             ident, fp = uow.command_key(x, "managePilot", idem, b)

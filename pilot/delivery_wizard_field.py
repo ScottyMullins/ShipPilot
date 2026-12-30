@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
+from pilot import site_names
 from pilot.delivery_wizard_paint import Course, Seal
 from pilot.delivery_wizard_ui import AMBER, EDGE, INK, RED, SUB, TEAL, Shell
 
@@ -23,6 +24,17 @@ def stamp():
 class FieldWindow(Shell):
     report: dict = {}
     field_home = None
+    names: dict = {}
+    station = ""
+
+    def own(self, text, mark=False):
+        """The text with the names people chose in place of the codes, or next to them."""
+        names = self.names
+        return (lambda tr: site_names.swap(names, tr(text), mark)) if names else text
+
+    def signpost(self):
+        """The warehouse at the head of the line."""
+        self.caption(self.place, self.own("本机 · WH1"))
 
     def save_digest(self, value):
         box = self.panel("交接包的指纹")
@@ -99,7 +111,7 @@ class FieldWindow(Shell):
         self.page("field", "开工前逐项走一遍", "一共 **21 项**，一个人录入、**另一个人复核**。全部通过才能签认。")
         Course(self, self.body, self.course([])).pack(fill="x", pady=(self.px(24), 0))
         box = self.panel("新建一份记录", top=14)
-        self.input(box, "site", "现场名称", "WH1")
+        self.input(box, "site", "现场名称", self.names.get("WH1", "WH1"))
         self.choice(box, "mode", (("demo", "模拟演练"), ("site", "现场实测")), "demo")
         self.note(box, "没接真实设备就选**模拟演练**。两种记录**不能互转**，也不会自动开通生产。", top=12, size=14)
         self.button(

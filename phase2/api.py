@@ -306,10 +306,10 @@ def install(env):
 
     @app.exception_handler(Problem)
     async def reject(request: Request, exc: Problem):
-        return JSONResponse(
-            {"code": exc.code, "request_id": getattr(request.state, "request_id", None)},
-            status_code=exc.status,
-        )
+        reason = {"code": exc.code, "request_id": getattr(request.state, "request_id", None)}
+        if exc.field and exc.code.startswith("NAME_"):
+            reason["field"] = exc.field
+        return JSONResponse(reason, status_code=exc.status)
 
     @contextmanager
     def scope(req, rid, roles=ALL, mutation=False, lock=True, vector=False):

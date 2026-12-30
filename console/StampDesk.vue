@@ -3,6 +3,7 @@ import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {request} from './session'
 import {stamp} from './storage'
 import type {Notice} from './fault'
+import SiteName from './SiteName.vue'
 
 const path='/v3/timeproof'
 const legacy='legacy-10'
@@ -105,7 +106,7 @@ onUnmounted(()=>{live=false;clearTimeout(timer)})
  <p v-if="paused&&!error" class="warning" data-testid="stamp-paused">签时服务暂不可用。请**保留原签收和请求号**，联系管理员核查。恢复后请刷新，已排队的任务**无需重新提交**。</p>
  <template v-if="current&&!error">
   <div class="times">
-   <div><span>工位采集 · 北京时间</span><strong>{{stamp(current.source.captured_at)}}</strong><span>{{current.source.station_id}}</span></div>
+   <div><span>工位采集 · 北京时间</span><strong>{{stamp(current.source.captured_at)}}</strong><SiteName :code="current.source.station_id"/></div>
    <div><span>服务端签收 · 北京时间</span><strong>{{stamp(current.source.received_at)}}</strong><span class="ok">原签收核验通过</span></div>
    <div><span>模拟签时 · 北京时间</span>
     <strong role="status" :class="current.proof?'ok':'amber'" data-testid="stamp-status">{{titles[current.state]}}</strong>

@@ -162,6 +162,10 @@ def freeze(c, x, b, deps):
         dispute_ref=digest(b["dispute"]),
         sources=[],
     )
+    names = deps.exports.names()
+    if names:
+        # The sheet keeps the names of this moment, even if somebody changes them later.
+        snap["names"] = names
     for eid in b["evidence_ids"]:
         e = group[eid]
         can_see(c, x, record(c, eid))
@@ -220,6 +224,7 @@ def freeze(c, x, b, deps):
                 ice=w["ice_g"],
                 other=w["other_tare_g"],
                 weight_version=w["weight_version"],
+                **({"station": m["station_id"]} if names else {}),
             )
         )
     snap["approval_input"] = digest([b, seal])

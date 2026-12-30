@@ -163,6 +163,7 @@ class Shell:
         name.pack(side="left")
         self.label(name, "发货留证", 18, INK, True).pack(anchor="w")
         self.place = self.label(name, "本机 · WH1", 13, SUB)
+        self.place.configure(wraplength=x(148))
         self.place.pack(anchor="w")
         foot = self.row(self.rail, bottom=16, pad=20, side="bottom")
         choices = self.row(foot, bottom=8)
@@ -228,7 +229,8 @@ class Shell:
             self.bar.place(in_=self.canvas, relx=1, rely=0, relheight=1, anchor="ne")
 
     def tr(self, value):
-        return desktop_locale.translate(value, self.language)
+        # Text with names in it arrives as a function. It translates the rest and leaves the names alone.
+        return value(self.tr) if callable(value) else desktop_locale.translate(value, self.language)
 
     def caption(self, widget, source):
         widget.source_text = source

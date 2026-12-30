@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import LanguagePicker from "./LanguagePicker.vue"
-import {pageTitle} from "./locale"
+import {pageTitle,ui} from "./locale"
 import {deferred} from "./deferred"
 import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
 import {request,type Lab} from './session'
+import {learn} from './names'
 import {desks,available,go,network,openMap,route,MAP,type Desk} from './workbench'
 import {clearLine,readLine,stripOf,type Tab} from './line'
 import LineStrip from './LineStrip.vue'
@@ -90,6 +91,7 @@ async function update(){
 async function renewIdentity(){
  try{
    const refreshed:Lab=await request('/lab/state')
+   learn(refreshed.names)
    for(const actor in props.lab.auth)Object.assign(props.lab.auth[actor],refreshed.auth[actor])
    await update()
  }catch{connection.value='会话更新失败，请核对启动窗口并刷新。'}
@@ -146,7 +148,7 @@ onUnmounted(()=>{serial++;clearLine();window.removeEventListener('online',linkSt
       <template v-else>
       <div class="mast">
         <h1>{{pageName}}</h1>
-        <span class="person">{{principal?.display||current.user}}<code v-if="desk==='shipping'||desk==='returns'">{{current.actor}}</code></span>
+        <span class="person">{{principal?.display||current.user}}<code v-if="desk==='shipping'||desk==='returns'">{{ui(current.actor)}}</code></span>
         <details v-if="can(desk)" :key="desk+panel" class="shift-tip" data-testid="wh-help" @keydown.esc="closeTip" @focusout="leaveTip">
           <summary>{{current.short}}岗操作提示</summary>
           <div class="tip-text" tabindex="-1">

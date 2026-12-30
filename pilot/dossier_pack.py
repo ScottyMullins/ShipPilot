@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from core.common import require
 from pilot import dossier_sheet as sheet
 from pilot import dossier_store as store
+from pilot import site_names
 from pilot.dossier_book import fact, relevant
 
 MAX_BYTES = 96 * 1024 * 1024
@@ -63,8 +64,9 @@ def render(c, env, scope, order, case, events):
     mock = source == "SIM"
     ticket = f"MO-{int(oid):08d}" if mock else oid
     label = f"MA-{int(cid):08d}" if mock else cid
+    names = site_names.current(env)
     lines = [
-        "WH1 订单与售后证据核对单",
+        (site_names.place(names) or "WH1") + " 订单与售后证据核对单",
         "仅供内部模拟演练，未提交平台，不作为现场签收或退款凭据。",
         f"订单号  {ticket}    售后号  {label}",
         f"来源  {source}    下单时间  {order['ordered']}",
@@ -93,7 +95,8 @@ def render(c, env, scope, order, case, events):
                 files[prefix + "/" + name] = v
         if action == "seal":
             lines.append(
-                label_at + f"{body['station']} 采集净重 {body['net_g']} 克  回执 {body['receipt']}"
+                label_at
+                + f"{site_names.checked(names, body['station'])} 采集净重 {body['net_g']} 克  回执 {body['receipt']}"
             )
             if body.get("weights"):
                 x = body["weights"]
@@ -115,7 +118,7 @@ def render(c, env, scope, order, case, events):
         if body.get("warnings"):
             lines.extend(body["warnings"])
     lines.append("模拟工位读数与订单账面值分别保存。明细、录像、照片及回执请按清单核对。")
-    files["review.html"] = sheet.build(ticket, label, order, case, history, files).encode()
+    files["review.html"] = sheet.build(ticket, label, order, case, history, files, names).encode()
     files["review.txt"] = ("\n".join(lines) + "\n").encode("utf-8-sig")
     files["case.json"] = json.dumps(
         dict(

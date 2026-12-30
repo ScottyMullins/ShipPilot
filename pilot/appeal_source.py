@@ -226,8 +226,11 @@ def source(env, c, x, cid, need_bytes=False):
         raise Problem(409, "SOURCE_CHANGED") from exc
 
 
-def prepare(src, options):
+def prepare(src, options, names=None):
     spec: dict = dict(src["weights"], **options, reference=uuid4().hex[:8].upper())
+    if names:
+        # The sheet keeps the names of this moment, even if somebody changes them before the approval.
+        spec["names"] = names
     videos = src["videos"]
     slots: list[dict | None] = [None, None, None]
     clips = {}
