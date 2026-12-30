@@ -113,6 +113,8 @@ case "$1" in
     echo 'ShipPilot service, HTTPS, certificate and disk OK'
     ;;
   switch)
+    exec 9>>/run/lock/shippilot-release.lock
+    flock -n 9 || exit 12
     [[ "$2" =~ ^[a-f0-9]{12,40}$ ]] || exit 26
     next="$app/releases/$2"
     [ -x "$next/.venv/bin/python" ] && [ -f "$next/pilot/hosted.py" ] || exit 27

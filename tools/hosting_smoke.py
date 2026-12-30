@@ -32,9 +32,12 @@ def smoke():
                     )
                     require(client.get("/readyz").json()["ready"], "HTTPS hosting check failed")
                     require(client.get("/").status_code == 200, "HTTPS hosting check failed")
+                    status = client.get("/identity/status").json()
                     require(
-                        client.get("/identity/status").json()["setup"] is False,
-                        "HTTPS hosting check failed",
+                        status.get("secure") is True and status.get("hosted") is True
+                        and status.get("setup") is False and status.get("user") is None
+                        and "names" not in status,
+                        "Invalid online sign-in status",
                     )
                     client.headers.update({"origin": "https://" + site.host, "x-workbench": "1"})
                     response = client.post(

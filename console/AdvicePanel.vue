@@ -2,21 +2,23 @@
 import {computed,onUnmounted,ref} from 'vue'
 import {request} from './session'
 import {principal} from './identity'
+import {hosted} from './workbench'
 import {formatTime} from './chain'
 import {preview,names,explain,type Overview,type Scope,type Shot} from './advice'
 
 const props=defineProps<{scope:Scope}>()
 const scope={...props.scope}
 const data=ref<Overview>(),busy=ref(false),error=ref(''),notice=ref(''),expanded=ref(false)
-const mode=ref('DEMO'),agree=ref(false),picks=ref<Shot[]>([]),focus=ref(''),reveal=ref(false)
+const mode=ref(hosted.value?'CLOUD':'DEMO'),agree=ref(false),picks=ref<Shot[]>([]),focus=ref(''),reveal=ref(false)
 const choice=ref(''),area=ref([0,0,100,100]),note=ref(''),opinion=ref(''),selected=ref('')
 const pending=ref<{command_id:string,action:string,[k:string]:unknown}>()
 const entry=computed(()=>data.value?.jobs.find(row=>row.id===selected.value)||data.value?.jobs[0])
 const reading=computed(()=>data.value?.jobs.some(row=>row.pending))
 const measures=computed(()=>data.value?.measures)
 const locked=computed(()=>busy.value||!!pending.value)
+const cloudReady=computed(()=>data.value?.policy.authorized&&data.value.policy.enabled&&data.value.policy.used<data.value.policy.limit)
 const canStart=computed(()=>data.value?.available&&picks.value.length&&!locked.value&&!reading.value&&
- (mode.value==='DEMO'||(agree.value&&data.value.policy.authorized&&data.value.policy.enabled&&data.value.policy.used<data.value.policy.limit)))
+ ((mode.value==='DEMO'&&!hosted.value)||(mode.value==='CLOUD'&&agree.value&&cloudReady.value)))
 const gm=(n:number|null)=>n==null?'暂无':n+' 克'
 const img=(i:number)=>picks.value[i]
 const visible=computed(()=>entry.value?.phase==='DONE'||(entry.value?.phase==='TIMEOUT'&&reveal.value))
@@ -101,7 +103,7 @@ async function add(){
  }catch(e){fail(e)}finally{busy.value=false}
 }
 function submit(action:string){
- if(!data.value||locked.value)return
+ if(!data.value||locked.value||(action==='start'&&!canStart.value))return
  const body=action==='start'?{mode:mode.value,confirm:mode.value==='CLOUD'&&agree.value,
   selection:picks.value.map(p=>({id:p.photo.id,area:p.area})),hashes:picks.value.map(p=>p.hash)}
   :{job:entry.value?.id,...(action==='feedback'?{opinion:opinion.value,note:note.value}:{})}
@@ -134,7 +136,7 @@ onUnmounted(()=>{live=false;clearTimeout(timer);clearPhotos()})
  <p v-if="pending&&!busy">提交待确认。<button @click="send">原编号重试</button></p>
  <p v-if="!data&&busy" role="status">读取本单材料…</p>
  <div v-if="data&&measures" class="vision-box" data-testid="ai-body">
-  <div class="vision-row"><h3>本机核对 · {{measures.priority}}</h3><button :disabled="locked" data-testid="ai-refresh" @click="refresh()">刷新记录</button></div>
+  <div class="vision-row"><h3>{{hosted?'服务器核对':'本机核对'}} · {{measures.priority}}</h3><button :disabled="locked" data-testid="ai-refresh" @click="refresh()">刷新记录</button></div>
   <p data-testid="ai-weight">账面发货 {{gm(measures.sent)}}　退回 {{measures.physical?gm(measures.received):'无需收件'}}
    <strong v-if="measures.delta!=null">　{{measures.delta>0?'少':measures.delta<0?'多':'相差'}} {{Math.abs(measures.delta)}} 克</strong>
   </p>
@@ -146,9 +148,12 @@ onUnmounted(()=>{live=false;clearTimeout(timer);clearPhotos()})
   <p class="origin">提示**仅供人工查验**。识别和反馈**不会触发退款、判责或写入申诉包**。</p>
   <p v-if="!data.available" class="gaps">分析已暂停，原人工流程仍可使用。</p>
   <p v-else-if="!data.photos.length" data-testid="ai-empty">暂时没有可核对的图片。请**补交售后附图**，或由有权限的主管核对已归档的工位照片。</p>
+  <p v-else-if="hosted&&!data.policy.authorized" class="origin" data-testid="ai-review-only">此岗位可以复核识别记录。需要发送图片时，请联系有审批权限的主管。</p>
+  <p v-else-if="hosted&&!cloudReady" class="gaps" data-testid="ai-unavailable">云端识别未启用或额度不足。请继续人工复核，系统不会改用模拟结果。</p>
   <template v-else>
    <div class="vision-row">
-    <label>识别方式<select v-model="mode" data-testid="ai-mode" :disabled="locked||reading" @change="agree=false">
+    <strong v-if="hosted" data-testid="ai-online">云端识别 · 6.3 Astra</strong>
+    <label v-else>识别方式<select v-model="mode" data-testid="ai-mode" :disabled="locked||reading" @change="agree=false">
      <option value="DEMO">本机模拟</option>
      <option v-if="data.policy.authorized" value="CLOUD" :disabled="!data.policy.enabled">云端识别 · 6.3Astra</option>
     </select></label>

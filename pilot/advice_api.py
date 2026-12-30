@@ -248,6 +248,8 @@ def start_job(c, repo, ctx, events, rights, data):
     mode = data["mode"]
     check(mode in ("CLOUD", "DEMO") and type(data["confirm"]) is bool)
     check(mode != "DEMO" or not data["confirm"])
+    # A shared workstation can read earlier exercises, but must never create a simulated answer.
+    require(mode == "CLOUD" or getattr(repo, "site", None) is None, 409, "AI_ONLINE_ONLY")
     if not hasattr(repo, "advice_active"):
         repo.advice_active = {}
     if mode == "CLOUD":

@@ -1,0 +1,83 @@
+#!/bin/bash
+# Activate a staged, schema-compatible update. Never initialize a site or edit another vhost.
+set -euo pipefail
+umask 077
+app=/opt/shippilot
+data=/var/lib/shippilot
+cfg=/etc/shippilot
+[[ "$EUID" == 0 && $# == 2 && "$1" =~ ^[0-9a-f]{12,40}$ ]] || exit 10
+id=$1
+candidate=$app/releases/$id
+[[ -L "$app/current" && -d "$data/business" && -d "$cfg" && ! -L "$data" ]] || exit 11
+exec 9>>/run/lock/shippilot-release.lock
+flock -n 9 || exit 12
+previous=$(readlink -f "$app/current")
+[[ "$previous" =~ ^/opt/shippilot/releases/[0-9a-f]{12,40}$ && "$previous" != "$candidate" ]] || exit 13
+[[ "$(readlink -f "$candidate")" == "$candidate" && -x "$candidate/.venv/bin/python" ]] || exit 14
+[[ "$(stat -c %u "$candidate")" == 0 && ! -L "$candidate/.venv" ]] || exit 15
+unsafe=$(find "$candidate" \( ! -user root -o \( ! -type l -perm /022 \) \) -print -quit)
+[[ -z "$unsafe" ]] || exit 16
+echo 'Upgrade: checked candidate and acquired lock'
+ctl=$previous/deploy/hosting/control
+py=$previous/.venv/bin/python
+cd "$previous"
+domain=$("$py" -B -c 'from pilot.hosted import domain; import json; print(domain(json.load(open("/etc/shippilot/site.json"))["domain"]))')
+[[ "$domain" == "$2" ]] || exit 17
+for f in pilot/persist_pg_schema.py requirements.lock; do
+    cmp --silent "$previous/$f" "$candidate/$f" || { echo "Requires a separate migration plan" >&2; exit 18; }
+done
+systemctl is-active --quiet shippilot.service
+"$ctl" health
+# A restricted site must allow the local HTTPS check before any outage is attempted.
+curl --disable -fsS --noproxy '*' --max-time 12 --resolve "$domain:443:127.0.0.1" "https://$domain/identity/status" -o /dev/null
+cd "$candidate"
+.venv/bin/python -B -m pilot.hosted check
+[[ -x deploy/hosting/control && -s public/index.html && -f tools/online_site.py ]] || exit 19
+# Copy the entire stopped state, including the AI ledger. Do not replace live data on code rollback.
+backup=/var/backups/shippilot
+[[ ! -L "$backup" ]] || exit 20
+install -d -m 0700 -o root -g root "$backup"
+available=$(df -PB1 "$backup" | awk 'NR==2 {print $4}')
+size=$(du -sb "$data" "$cfg" | awk '{s+=$1} END {printf "%.0f\n",s}')
+(( available > size + 2147483648 )) || exit 21
+dir=$(mktemp -d "$backup/$id.XXXXXXXX")
+printf '%s\n' "$previous" > "$dir/previous"
+point_to(){
+    ln -s "$1" "$app/.online.$$" && mv -T "$app/.online.$$" "$app/current"
+}
+ready(){
+    for n in $(seq 1 48); do
+        if "$1/deploy/hosting/control" health >/dev/null 2>&1; then return 0; fi
+        if systemctl is-failed --quiet shippilot.service; then break; fi
+        sleep 3
+    done
+    return 1
+}
+resume(){
+    trap - EXIT INT TERM
+    # The candidate's Python or imports may be broken. Restore the pointer before invoking any code.
+    echo "Restoring previous ShipPilot release" >&2
+    point_to "$previous" || { echo "Could not restore application link" >&2; exit 32; }
+    if ! systemctl restart shippilot.service || ! ready "$previous"; then
+        echo "Old release selected but unhealthy. Check the service before resuming work." >&2
+        exit 33
+    fi
+    echo "Previous release healthy" >&2
+    exit 31
+}
+trap resume EXIT
+trap 'exit 30' INT TERM
+echo 'Upgrade: preflight passed'
+systemctl stop shippilot.service
+[[ "$(systemctl show -p ActiveState --value shippilot.service)" == inactive ]]
+tar --numeric-owner -C / -cf "$dir/state.tar" var/lib/shippilot etc/shippilot etc/systemd/system/shippilot.service etc/nginx/conf.d/shippilot.conf
+tar -tf "$dir/state.tar" >/dev/null
+(cd "$dir" && sha256sum state.tar > SHA256SUMS && sha256sum -c SHA256SUMS)
+echo 'Upgrade: snapshot verified'
+point_to "$candidate"
+systemctl start shippilot.service
+ready "$candidate"
+echo 'Upgrade: checking web build'
+.venv/bin/python -B -m tools.online_site
+trap - EXIT INT TERM
+printf 'Activated %s. Private snapshot %s. Previous release %s.\n' "$id" "$dir" "$(basename "$previous")"

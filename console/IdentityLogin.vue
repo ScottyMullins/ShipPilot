@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import LanguagePicker from "./LanguagePicker.vue"
+import OnlineStatus from './OnlineStatus.vue'
 import {computed} from 'vue'
 import {type Principal} from './identity'
 import IdentityCredentials from './IdentityCredentials.vue'
 import IdentityParcel from './IdentityParcel.vue'
 
-const props=defineProps<{setup:boolean,user?:Principal,message?:string}>()
+const props=defineProps<{online?:boolean,setup:boolean,user?:Principal,message?:string}>()
 const emit=defineEmits<{signed:[user:Principal],logout:[]}>()
 const flow=computed(()=>props.setup?'setup':props.user?.must_change?'password':'login')
 const headings={setup:'创建首个管理员',password:'设置个人密码',login:'登录工作台'}
@@ -20,7 +21,8 @@ const headings={setup:'创建首个管理员',password:'设置个人密码',logi
      <div class="location"><span>WH1 仓</span><span>{{'SHOP-A'}}</span></div></div>
    </div>
    <div class="entry">
-     <LanguagePicker/>
+     <div v-if="online" class="server"><OnlineStatus/><LanguagePicker/></div>
+     <LanguagePicker v-else/>
      <h1>{{headings[flow]}}</h1>
      <p v-if="setup">输入**初始化码**，它就在启动程序的窗口里。管理员可以创建账号、分配岗位和查阅安全记录。</p>
      <p v-else-if="flow==='password'">账号 <b>{{user?.username}}</b> 正在使用临时密码。修改后才能进入工作台。</p>
@@ -43,6 +45,8 @@ const headings={setup:'创建首个管理员',password:'设置个人密码',logi
 .location{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:14px;color:var(--rail-sub)}
 .location span+span{padding-left:14px;border-left:1px solid var(--rail-edge)}
 .entry{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;padding:clamp(32px,4vw,58px) clamp(32px,4.5vw,69px);min-width:0;min-height:534px}
+.server{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-bottom:16px}
+.entry .server .language-picker{margin-bottom:0;margin-left:auto}
 .entry h1{font-size:28px;line-height:1.3;margin:0}
 .entry .forgot{font-size:13px;margin-top:16px}
 .footnote{text-align:center;font-size:13px;margin:0}

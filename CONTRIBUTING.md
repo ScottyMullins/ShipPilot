@@ -19,6 +19,14 @@
 5. **Run** `.\verify-baseline.cmd --mode fast`.
 6. **Open a pull request** and fill in the template.
 
+## Credit contributors
+
+Keep the human contributor as the primary author. For commits developed with Codex, add a blank line before this trailer and retain it when squashing. Use it only on changes Codex helped write.
+
+```text
+Co-authored-by: Codex <noreply@openai.com>
+```
+
 ## House rules
 
 | Rule | Why |
