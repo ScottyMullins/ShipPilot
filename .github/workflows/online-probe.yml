@@ -1,0 +1,52 @@
+name: Verify iOS release connectivity
+on:
+  push:
+    branches: [qa/online-verification]
+    paths: ['.github/workflows/online-probe.yml', 'tools/ios-probe/**']
+permissions:
+  contents: read
+jobs:
+  live:
+    if: github.repository == 'ScottyMullins/ShipPilot'
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - name: Check the released configuration
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL \
+            https://github.com/ScottyMullins/ShipPilot/releases/download/v2.2.0/ShipPilot-2.2.0-iOS-unsigned.ipa -o "$RUNNER_TEMP/release.ipa"
+          echo "090cd89433c2e5baa6e7f114bba024d905ec46fbe2166c945c482b46cdf29d62  $RUNNER_TEMP/release.ipa" | shasum -a 256 -c -
+          python3 - "$RUNNER_TEMP/release.ipa" <<'PY'
+          import sys, plistlib, zipfile, pathlib, re
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              bundle = plistlib.loads(z.read("Payload/InspectionDemo.app/Info.plist"))
+          origin = bundle["ShipPilotOrigin"]
+          assert re.fullmatch(r"https://[a-z0-9.-]+\.[a-z]{2,63}", origin)
+          print("::add-mask::"+origin)
+          print("::add-mask::"+origin[8:])
+          target = pathlib.Path("ios/Config/Info.plist")
+          info = plistlib.loads(target.read_bytes())
+          assert bundle.get("NSAppTransportSecurity") == info.get("NSAppTransportSecurity")
+          info["ShipPilotOrigin"] = origin
+          target.write_bytes(plistlib.dumps(info))
+          PY
+          cp tools/ios-probe/LiveNetworkTests.swift ios/InspectionDemoTests/
+          cp tools/ios-probe/LiveButtonTests.swift ios/InspectionDemoUITests/
+      - name: Test the native client and sign-in screen without credentials
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          device=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS-" in k for d in v if d["name"].startswith("iPhone") and "SE" not in d["name"]))')
+          log="$RUNNER_TEMP/test.log"
+          rc=0
+          xcodebuild test -project ios/InspectionDemo.xcodeproj -scheme InspectionDemo \
+            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/tests" -parallel-testing-enabled NO \
+            -only-testing:InspectionDemoTests/LiveNetworkTests -only-testing:InspectionDemoUITests/LiveButtonTests \
+            COMPILER_INDEX_STORE_ENABLE=NO >"$log" 2>&1 || rc=$?
+          grep -E 'NETCHECK|^Test Case |^Test Suite |Executed [0-9]+ tests|: error:|TEST (SUCCEEDED|FAILED)' "$log" | tail -50 || true
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          grep -q "LiveNetworkTests.*passed" "$log"
+          grep -q "LiveButtonTests.*passed" "$log"
