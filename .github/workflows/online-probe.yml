@@ -1,0 +1,80 @@
+name: Verify iOS release connectivity
+on:
+  push:
+    branches: [qa/online-verification]
+    paths: ['.github/workflows/online-probe.yml', 'tools/ios-probe/**']
+permissions:
+  contents: read
+jobs:
+  live:
+    if: github.repository == 'ScottyMullins/ShipPilot' && github.actor == 'ScottyMullins' && github.ref == 'refs/heads/qa/online-verification'
+    environment: ios-net-22-52942535
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - name: Check the released configuration
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL \
+            https://github.com/ScottyMullins/ShipPilot/releases/download/v2.2.0/ShipPilot-2.2.0-iOS-unsigned.ipa -o "$RUNNER_TEMP/release.ipa"
+          echo "090cd89433c2e5baa6e7f114bba024d905ec46fbe2166c945c482b46cdf29d62  $RUNNER_TEMP/release.ipa" | shasum -a 256 -c -
+          python3 - "$RUNNER_TEMP/release.ipa" <<'PY'
+          import sys, plistlib, zipfile, pathlib, re
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              bundle = plistlib.loads(z.read("Payload/InspectionDemo.app/Info.plist"))
+          origin = bundle["ShipPilotOrigin"]
+          assert re.fullmatch(r"https://[a-z0-9.-]+\.[a-z]{2,63}", origin)
+          print("::add-mask::"+origin)
+          print("::add-mask::"+origin[8:])
+          target = pathlib.Path("ios/Config/Info.plist")
+          info = plistlib.loads(target.read_bytes())
+          assert bundle.get("NSAppTransportSecurity") == info.get("NSAppTransportSecurity")
+          info["ShipPilotOrigin"] = origin
+          target.write_bytes(plistlib.dumps(info))
+          PY
+      - name: Build the isolated reviewer test
+        run: |
+          set -euo pipefail
+          cp tools/ios-probe/LiveReviewTests.swift ios/InspectionDemoTests/
+          device=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS-" in k for d in v if d["name"].startswith("iPhone") and "SE" not in d["name"]))')
+          echo "SIMULATOR_ID=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcodebuild build-for-testing -quiet -project ios/InspectionDemo.xcodeproj -scheme InspectionDemo \
+            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/tests" \
+            -only-testing:InspectionDemoTests/LiveReviewTests COMPILER_INDEX_STORE_ENABLE=NO
+      - name: Check a single synthetic record with an expiring reviewer
+        env:
+          QA_LOGIN: ${{ secrets.QA_LOGIN }}
+          QA_PASS: ${{ secrets.QA_PASS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/tests/Build/Products/reviewer.xctestrun" "$RUNNER_TEMP/reviewer.log"' EXIT
+          python3 - <<'PY'
+          import os, pathlib, plistlib
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          plan, = (temp / "tests/Build/Products").glob("*.xctestrun")
+          doc = plistlib.loads(plan.read_bytes())
+          groups = doc.get("TestConfigurations", [])
+          targets = [t for group in groups for t in group["TestTargets"]] if groups else [t for t in doc.values() if isinstance(t, dict)]
+          target, = [t for t in targets if t.get("BlueprintName") == "InspectionDemoTests" or t.get("TestBundlePath","").endswith("/InspectionDemoTests.xctest")]
+          for k in ("QA_LOGIN", "QA_PASS"):
+              assert os.environ[k]
+              target.setdefault("EnvironmentVariables", {})[k] = os.environ[k].strip()
+          # Keep the plan beside the built products for Xcode's __TESTROOT__ paths.
+          out = plan.with_name("reviewer.xctestrun")
+          out.write_bytes(plistlib.dumps(doc))
+          PY
+          unset QA_LOGIN QA_PASS
+          plan="$RUNNER_TEMP/tests/Build/Products/reviewer.xctestrun"
+          log="$RUNNER_TEMP/reviewer.log"
+          trap 'rm -f "$plan" "$log"' EXIT
+          rc=0
+          xcodebuild test-without-building -xctestrun "$plan" -destination "id=$SIMULATOR_ID" \
+            -parallel-testing-enabled NO -only-testing:InspectionDemoTests/LiveReviewTests \
+            >"$log" 2>&1 || rc=$?
+          grep -E 'NETCHECK|^Test Case |Executed [0-9]+ tests|^xcodebuild: error:|TEST (SUCCEEDED|FAILED)' "$log" | tail -20 || true
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          grep -q "LiveReviewTests.*passed" "$log"
