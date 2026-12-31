@@ -1,118 +1,110 @@
-# ShipPilot
+![ShipPilot](docs/images/shippilot.svg)
 
-**Film it. Weigh it. Seal it.** ShipPilot records a parcel on the way out and again on the way back, so a disputed return is settled by **footage and weight**, not by argument.
+**English** · [简体中文](README.zh-CN.md) · [Get started](#try-shippilot) · [Docs](docs/README.md)
 
-[![Checks](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml/badge.svg)](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-0f7a6c)](LICENSE)
+# Evidence for shipping and returns
 
-[简体中文](README.zh-CN.md) · [Windows online client](docs/ONLINE.md) · [Roadmap](docs/ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Report a security problem](SECURITY.md)
+**ShipPilot** gives warehouse and customer service teams a shared record of each disputed return. Compare packing footage with the return inspection, trace a weight difference and export the evidence behind a decision.
 
-> [!IMPORTANT]
-> **ShipPilot is a software trial.** Orders, devices and images are **simulated**. No real camera, scale, shop or refund is connected yet. **Keep personal information out of it.**
+> **Software trial.** Use simulated orders, devices and images only. Keep customer data out of the trial. Live stores, physical warehouse equipment and refund processing are outside this release.
 
-![The line map: parcels go out on the green line and come back on the blue one](docs/images/line-map.png)
+## Try ShipPilot
 
-**The whole system is one line map.** Every page is a stop, and the squares are the parcels waiting there. **Pick a stop to work on that step.** Orange means due soon.
+Use an assigned account and an internet connection for the hosted service. **[Run from source](#run-from-source)** to try it on your own PC without a hosted account.
+
+- **[Web console](docs/role-workstations.md)** — Open the HTTPS address from your administrator. Choose a station to see the parcels waiting for your team.
+- **[Windows 2.0 EXE](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0)** — Work with the same records on a Windows x64 PC with .NET Framework 4.8 and Edge WebView2. [Windows guide](docs/ONLINE.md)
+- **[Android 2.1 APK](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)** — Mark a parcel diagram, compare weights and share a review note on Android 8 or later. The app does not take photos. [Android guide](android/README.md)
+
+<details>
+<summary>Verify a download or move from version 1.9</summary>
+
+Compare the file's SHA-256 hash with the checksum on its release page. The Android APK is signed. The Windows EXE has no publisher signature.
+
+The online workstation does not migrate data from [standalone 1.9](https://github.com/ScottyMullins/ShipPilot/releases/tag/v1.9.0). Keep the original installation and backups until you have verified the migration.
+
+</details>
+
+## Investigate a 1 kg discrepancy
+
+After a supervisor generates the [practice orders](docs/order-center-and-simulation.md), search for `MO-00000001` in the order center. The shipment weighed **2,500 g**. The return weighed **1,500 g**.
+
+![Order MO-00000001 shows a 1,000 g difference and awaits manual review](docs/images/balance.png)
+
+1. **Match the claim.** Open the return under that order. Two claims can share the same packing footage. Each has its own return records, attachments and review history.
+2. **Account for the weight.** Compare the packing and unpacking records. Check the goods, packaging and any ice packs separately before drawing a conclusion.
+3. **Record the review.** Ask for missing evidence or explain the finding. If after-sales requests a signed export, a different supervisor checks the originals and approves the package. The recipient can [verify it offline](docs/order-evidence.md).
+
+**Optional AI review.** An authorized supervisor can crop a synthetic image, check the preview and approve a [cloud analysis](docs/cloud-recognition-and-review.md). Each request may incur a charge. Reviewers compare the result with the original and can continue manually if the service is unavailable. AI cannot issue a refund or assign fault.
+
+<details>
+<summary>See how the five teams share the work queue</summary>
+
+Shipping follows the green line. Returns, after-sales and risk review follow the blue line. Supervisors use the management row. Each square represents a parcel. Orange marks work that is blocked or due soon.
+
+![Station map showing outbound work, returns, management and the next action for each parcel](docs/images/line-map.png)
+
+</details>
 
 ## Choose a region
 
-ShipPilot starts in English with Los Angeles time and USD. Supervisors can choose from 12 regional presets under **Stations & devices → Regional settings**. Each preset supplies a local date and number format, warehouse and factory examples, carriers, sales platforms and a sample product catalog. The language selector includes Simplified Chinese.
+New workspaces start in **English**, with **Los Angeles time** and **USD**. Choose **中文** on the sign-in page or in the top bar. Changing the interface language leaves the warehouse settings intact.
 
-[Regional settings](docs/regional-settings.md) · [Engineering guides](docs/README.md)
+A supervisor can open **Stations & devices → Regional settings** to select a preset, adjust the time zone and currency, and choose a warehouse, factory, sales platforms and carriers.
 
-## One parcel, start to finish
+- **North America** — United States, Canada
+- **Europe** — United Kingdom, France, Germany, Russia
+- **Asia Pacific** — Australia, Japan, Singapore, South Korea, China, Hong Kong
 
-```mermaid
-flowchart LR
-  A[Order] --> B[Pack and film] --> C[Weigh] --> D[Seal] --> E((Customer))
-  E --> F[Receive] --> G[Unpack and reweigh] --> H[Risk review] --> I[Second approval] --> J[Signed evidence]
-```
+The [12 presets](docs/regional-settings.md) include local date and number formats and sample products. The simulation directory covers **106 example facilities**, **54 sales platforms** and **47 carriers**. Selecting a name does not connect a store or book a shipment.
 
-| Who | Does what | What it leaves behind |
-| --- | --- | --- |
-| **Shipping** | Matches the order, films, weighs and seals | **Two camera angles and a locked weight** |
-| **Returns** | Films the unpacking and weighs each part | **Itemised weights and an inspection result** |
-| **After-sales** | Links the case and asks for what is missing | **One case for each dispute** |
-| **Risk review** | Compares both sides and decides | **An opinion with its reason** |
-| **Management** | Approves, audits and hands over shifts | **A second person behind every approval** |
-
-![A balance that leans: 2,500 g went out and 1,500 g came back](docs/images/balance.png)
-
-**You see a problem before you read a number.** The balance leans as far as the two weights differ.
-
-## Why the record can be trusted
-
-- **Originals are never overwritten.** A correction is added next to the first record.
-- **Two people decide.** Nobody approves their own request.
-- **Evidence travels.** An exported package is signed and can be **checked offline**.
-- **AI only assists.** It can point at a damaged item. It **cannot refund or judge**.
-
-## Android online client
-
-[Download Android 2.1.0](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0) · [Install, use or build the app](android/README.md)
-
-Inspectors mark a parcel diagram. Reviewers open the same case to compare weights and save notes. Each operator needs an authorized account and a network connection. The trial uses simulated orders and does not capture photos.
-
-## Use the online workstation
-
-1. **Get the program.** Download `ShipPilot-Online-x64.exe` from the [Windows 2.0 release](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0) or build it as shown below.
-2. **Open it** on a connected Windows x64 PC with WebView2. Sign in with your assigned account. English is the default. Choose **中文** at the top to switch.
-3. **Look up the same order** from another authorized station. Both work with the same server records. Old standalone data stays on the original PC until separately migrated.
-4. **Ask for a cloud check.** A supervisor with approval rights can check a cropped preview and authorize a cloud request. Risk reviewers can verify the result against the original. If the cloud is unavailable, continue manual review.
-
-**To build it yourself**, you need Windows x64, Python 3.12 and a network connection. Clone this repository, or download it as a ZIP and unpack it. Open PowerShell in its folder and run:
-
-```powershell
-py -3.12 -B -m tools.build_online
-```
-
-The finished program is in `artifacts\online`. The **[online workstation guide](docs/ONLINE.md)** explains how to check the file, how server versions differ and what to do after a lost connection.
-
-> **No account?** The program opens one managed site only. To try ShipPilot on your own PC, use the [1.9.0 installer](https://github.com/ScottyMullins/ShipPilot/releases) with the earlier standalone workflow, or [run it from source](#run-from-source).
+For a Vancouver warehouse, choose Canada and change the time zone to `America/Vancouver`. The order center then shows Vancouver time. Existing orders retain their original currency.
 
 ## Run from source
 
-You need **Windows x64, Python 3.12, Node.js 24, Git and Chrome**. Use a short local path. Stop if a step fails.
+Use a short local path on **Windows x64** with Git, Python 3.12, Node.js 24 and a browser. The first launch downloads dependencies. In PowerShell, run each command in order and stop if one fails.
 
 ```powershell
 git clone https://github.com/ScottyMullins/ShipPilot.git
 Set-Location ShipPilot
-.\prepare.cmd
-npm.cmd install --prefix .local --ignore-scripts --no-audit --no-fund --no-save playwright@1.62.1
-npm.cmd run build
 .\start.cmd
 ```
 
-**Keep the launch window open.** It shows the local address and the setup code.
+Keep the launch window open. On first use, enter the setup code at the local address shown there. Create an [account administrator and a separate supervisor](docs/authentication-and-roles.md), then sign in as the supervisor to generate practice orders.
 
-| If this happens | Do this |
-| --- | --- |
-| Python 3.12 is not found | Set `P1_PYTHON` to its `python.exe` |
-| `P1_PG_BIN` is already set | Run `npm.cmd ci --ignore-scripts --no-audit --no-fund` before the build |
-| You want it on a Linux server | Follow the [hosting guide](docs/server-operations.md) |
+<details>
+<summary>Setup, builds and hosting</summary>
+
+- If Windows cannot find Python 3.12, set `P1_PYTHON` to the full path of its `python.exe`.
+- If you already set `P1_PG_BIN`, run `npm.cmd ci --ignore-scripts --no-audit --no-fund` before building or testing.
+- Run `npm.cmd run build` after editing the web console. The repository includes the built interface for a first launch.
+- To build the online EXE, run `py -3.12 -B -m tools.build_online` at the repository root. See the [Windows build guide](docs/ONLINE.md#build-and-verify) for prerequisites and output files.
+- For a shared installation, follow the [Linux server guide](docs/server-operations.md).
+
+</details>
 
 ## Check your changes
 
-| When | Command |
-| --- | --- |
-| **Every change** | `.\verify-baseline.cmd --mode fast` |
-| **Before a release** | `.\verify-baseline.cmd --mode full` |
-| **One area** | `.\verify-orders.cmd`, `.\verify-dossier.cmd`, `.\verify-advice.cmd` or `.\verify-hosting.cmd` |
-| **Recognition, samples, languages, sign-in** | `.\.venv\Scripts\python.exe -B -u -m tools.verify_languages --reports artifacts/languages` (or `verify_recognition`, `verify_samples`, `verify_access`) |
+After setup, close the local workbench. With Chrome installed, run these commands from the repository root in PowerShell.
 
-Pull requests run the Windows application suites, the fast baseline and a clean Linux install. Select **full** in the manual acceptance workflow for the complete baseline. The [1.9.0 results](docs/acceptance/1.9.0/README.md) list each check.
+```powershell
+npm.cmd install --prefix .local `
+  --ignore-scripts --no-audit `
+  --no-fund --no-save playwright@1.62.1
+.\verify-baseline.cmd --mode fast
+```
+
+Use `.\verify-baseline.cmd --mode full` for the complete historical baseline. For a release, select **full** in [GitHub Actions](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml) to include the application suites on Windows and the Linux install and restart checks. See [testing by feature](docs/development-and-regression.md) and [Android checks](android/README.md).
 
 ## Find your way around
 
-| Folder | What is inside |
+| Area | Source |
 | --- | --- |
-| [console](console) | The web app, written in Vue and TypeScript |
-| [public](public) | The **built** web app. Rebuild it whenever `console` changes |
-| [pilot](pilot) | Accounts, evidence, approvals and the Windows program |
-| [edge](edge) and [adapters](adapters) | Capture, weighing and the order source |
-| [db](db) and [contracts](contracts) | Database migrations and interface contracts |
-| [deploy](deploy) | Windows installer and Linux hosting |
-| [tests](tests) and [tools](tools) | Simulated days, browser checks and release gates |
+| Clients | [Web console](console) · [Built assets](public) · [Android](android) |
+| Warehouse operations | [Workstations and approvals](pilot) · [Capture](edge) · [Adapters](adapters) |
+| Data and deployment | [Database](db) · [API contracts](contracts) · [Deployment](deploy) |
+| Verification | [Tests](tests) · [Tools](tools) · [Acceptance archive](docs/README.md#acceptance-archive) |
 
-## License
+[Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Release notes](CHANGELOG.md)
 
-ShipPilot is released under the [MIT License](LICENSE). The Windows installer also carries Python, PostgreSQL, ffprobe and other components **under their own licenses**, which are listed in the `licenses` folder of an installation.
+ShipPilot is available under the [MIT License](LICENSE). Third-party components retain their own licenses. Keep the WebView2 and Cronet notices with the respective client distributions.

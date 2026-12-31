@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 304" width="1280" height="304" role="img" aria-labelledby="brand">
+  <title id="brand">ShipPilot</title>
+  <defs>
+    <linearGradient id="navy" x2="1" y2=".4">
+      <stop stop-color="#101e33"/>
+      <stop offset="1" stop-color="#192f4a"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#12baaa" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#12baaa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="side" x2=".15" y2="1">
+      <stop stop-color="#a9eada"/>
+      <stop offset="1" stop-color="#68beae"/>
+    </linearGradient>
+    <linearGradient id="front" x2="1" y2="1">
+      <stop stop-color="#fafdfd"/>
+      <stop offset="1" stop-color="#c5e6e6"/>
+    </linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.25" fill="#b9ddea" opacity=".2"/>
+    </pattern>
+    <g id="stop" fill="#10233b">
+      <circle r="11" stroke-width="5"/>
+      <circle r="3.6" stroke="none" fill="#f7ffff"/>
+    </g>
+    <path id="up" d="M0 0v-20m-6 6 6-6 6 6" fill="none" stroke="#14545a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+
+  <rect width="1280" height="304" rx="18" fill="url(#navy)"/>
+  <ellipse cx="955" cy="165" rx="356" ry="170" fill="url(#glow)"/>
+  <rect x="632" y="9" width="644" height="284" fill="url(#dots)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M82 110h71a34 34 0 0 1 0 68h-32" stroke="#49d9b5" stroke-width="24"/>
+    <circle cx="95" cy="178" r="23" stroke="#80aaff" stroke-width="18" fill="#fff"/>
+  </g>
+  <text x="225" y="185" fill="#fff" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="104" font-weight="700" letter-spacing="-4">ShipPilot</text>
+
+  <!-- The two tracks follow the outbound and return lines in the workbench. -->
+  <g fill="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M702 87h55q19 0 34 14l25 24q15 14 34 14h226q20 0 35-15l23-23q14-14 34-14h34" stroke="#42d7b2"/>
+    <path d="M1202 87a63 63 0 0 1 0 126" stroke="#a1b6c5" stroke-dasharray="1 14.2"/>
+    <path d="M1202 213h-76q-19 0-34-12l-21-17H862l-21 17q-15 12-34 12H702" stroke="#82aaff"/>
+    <use href="#stop" x="702" y="87" stroke="#42d7b2"/>
+    <use href="#stop" x="1202" y="87" stroke="#42d7b2"/>
+    <use href="#stop" x="1202" y="213" stroke="#82aaff"/>
+    <use href="#stop" x="702" y="213" stroke="#82aaff"/>
+    <path d="m747 77 11 10-11 10" stroke="#42d7b2"/>
+    <path d="m768 203-11 10 11 10" stroke="#82aaff"/>
+  </g>
+
+  <!-- Isometric parcel and recording platform. -->
+  <path d="m817 216 142 74 142-74-142-70Z" fill="#092033" opacity=".52"/>
+  <path d="m817 193 142-70 142 70v13l-142 71-142-71Z" fill="#345882" stroke="#75ade7" stroke-width="2"/>
+  <path d="m817 193 142-71 142 71-142 71Z" fill="#233e5c" stroke="#a5cdf2" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="m839 192 120 60 120-60" fill="none" stroke="#53e4cd" stroke-width="3.5"/>
+  <path d="m852 82 107-54 107 54-107 54Z" fill="#f6fffd"/>
+  <path d="m852 82 107 54v99l-107-54Z" fill="url(#front)"/>
+  <path d="m1066 82-107 54v99l107-54Z" fill="url(#side)"/>
+  <path d="m892 62 27-14 107 54-27 14Z" fill="#32c6a1"/>
+  <path d="M999 116v40l13-12 14-2v-40Z" fill="#098f7d"/>
+  <path d="m906 109 107-54" stroke="#17495b" opacity=".4" stroke-width="2"/>
+  <g transform="matrix(1 .505 0 1 869 119)">
+    <rect width="65" height="44" rx="3" fill="#fff" stroke="#b4cdce"/>
+    <path d="M8 9h27m6 0h15" stroke="#93b7c6" stroke-width="4"/>
+    <path d="M9 17v19m7-19v19m5-19v19m9-19v19m8-19v19m7-19v19m5-19v19m6-19v19" stroke="#193550" stroke-width="3"/>
+    <path d="M13 17v19m12-19v19m9-19v19m8-19v19m11-19v19" stroke="#193550" stroke-width="1.2"/>
+  </g>
+  <g transform="matrix(1 -.505 0 1 1020 184)">
+    <use href="#up"/>
+    <use href="#up" x="20"/>
+    <path d="M-7 6h34" stroke="#14545a" stroke-width="3.5"/>
+  </g>
+  <path d="M847 53h-18v19m242-19h18v19" fill="none" stroke="#95e8db" stroke-width="3" stroke-linecap="round"/>
+</svg>

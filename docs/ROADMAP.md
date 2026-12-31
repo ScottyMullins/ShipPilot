@@ -8,14 +8,16 @@
 
 ```mermaid
 flowchart LR
-  N[Now: 1.9 trial] --> A[Stage 1: ready to use without hardware] --> B[Stage 2: real devices] --> C[Stage 3: real business]
+  A[Online trial] --> B[Warehouse equipment] --> C[Live commerce]
 ```
 
 ## Stage 1 · No hardware needed
 
 The [online Windows client](ONLINE.md) opens the managed site over HTTPS. The server holds the records and sends confirmed image previews to 6.3 Astra. A live provider check and a warehouse trial are separate from the automated checks with simulated images.
 
-### Done, waiting for the 2.0 release
+### Available in the online trial
+
+[Windows 2.0](ONLINE.md) and [Android 2.1](../android/README.md) connect to the hosted service. Supervisors can configure [regional settings](regional-settings.md) in the web console or Windows workstation.
 
 | Work | Done when |
 | --- | --- |

@@ -1,128 +1,110 @@
-# ShipPilot 发货留证
+![ShipPilot](docs/images/shippilot.svg)
 
-**拍下来，称清楚，封起来。** 包裹发出时留一次证，退回时再留一次。退货有争议，**看录像和重量说话**，不用扯皮。
+[English](README.md) · **简体中文** · [开始试用](#选择试用方式) · [文档](docs/README.md)
 
-[![自动测试](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml/badge.svg)](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml) [![许可证：MIT](https://img.shields.io/badge/license-MIT-0f7a6c)](LICENSE)
+# 发货留证与退货复核
 
-[English](README.md) · [Windows 在线版](docs/ONLINE.zh-CN.md) · [开发路线](docs/ROADMAP.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [报告安全问题](SECURITY.md)
+**ShipPilot** 让仓库和售后团队在同一张售后单里核查退货争议。双方可以对照装箱录像和退货验收记录，查明重量差在哪里，再把处理依据导出为签名证据包。
 
-> [!IMPORTANT]
-> **现在是软件演练版。** 订单、设备和图片都是**模拟的**，还没有接真实的摄像头、电子秤、店铺和退款。**请不要录入个人信息。**
+> **当前版本用于软件演练。** 请只使用模拟订单、设备和图片，勿录入客户信息。真实店铺、仓库硬件和退款业务尚未接入。
 
-![线路图：绿线出库，蓝线退回](docs/images/line-map.zh-CN.png)
+## 选择试用方式
 
-**整个系统就是一张线路图。** 每个页面是一站，方块是停在那里等处理的包裹。**点哪一站，就进哪一步。** 橙色表示快到期。
+在线使用需要联网，并用管理员分配的账号登录。没有线上账号，也可以[从源码运行](#从源码运行)，在自己的电脑上演练。
+
+- **[网页工作台](docs/role-workstations.zh-CN.md)**　打开管理员提供的 HTTPS 地址，选择岗位，查看待处理的包裹。
+- **[Windows 2.0 在线版](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0)**　需要 64 位 Windows、.NET Framework 4.8 和 Edge WebView2。客户端与网页共用业务记录。[Windows 使用说明](docs/ONLINE.zh-CN.md)
+- **[Android 2.1 安装包](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)**　支持 Android 8.0 及以上版本。可以在包裹示意图上标记位置、核对重量并共享复核备注。手机端暂不拍照。[Android 使用说明](android/README.zh-CN.md)
+
+<details>
+<summary>如何校验下载文件、保留 1.9 单机版数据</summary>
+
+下载后，请将文件的 SHA-256 值与发布页提供的校验值进行比对。Android 安装包已签名，Windows 在线版 EXE 尚无发布者签名。
+
+在线版不会自动迁移 [1.9 单机版](https://github.com/ScottyMullins/ShipPilot/releases/tag/v1.9.0)的数据。在确认迁移成功前，请保留原电脑上的程序和备份。
+
+</details>
+
+## 退货少了 1 千克，怎么查？
+
+主管生成[演练订单](docs/order-center-and-simulation.zh-CN.md)后，在订单中心搜索 `MO-00000001`。这笔订单的发货净重为 **2,500 克**，退回净重为 **1,500 克**。
+
+![订单 MO-00000001 的发货和退回净重相差 1,000 克，等待人工复核](docs/images/balance.zh-CN.png)
+
+1. **找对售后单。** 同一订单下的多次售后申请可以共用发货录像。每张售后单的退货记录、补充材料和复核意见分开保存。
+2. **查清重量差在哪里。** 对照装箱和拆包记录，分别核对商品、包装和冰袋等物品的重量，再判断差异的原因。
+3. **记录复核意见。** 证据不足时要求补充材料，证据齐全后写明判断依据。售后人员申请导出证据包，由另一名有审批权限的主管核对原片并批准。接收方可[离线核验证据包](docs/order-evidence.zh-CN.md)。
+
+**需要 AI 辅助时**，有审批权限的主管可以裁剪合成图片，检查预览图并逐次授权[云端识别](docs/cloud-recognition-and-review.zh-CN.md)。每次请求都可能产生费用。风控人员对照原图复核并给出处理意见，云端服务不可用时仍可继续人工核查。AI 无权判定责任或退款。
+
+<details>
+<summary>查看五个岗位如何在工作台上交接</summary>
+
+发货人员沿绿线处理出库，退货、售后和风控人员沿蓝线处理退回的包裹，主管在管理区查看进度。每个方块代表一个包裹，橙色表示即将到期或遇到阻碍。
+
+![工作台线路图展示出库、退货、管理三个区域，以及包裹当前所在的环节和下一步操作](docs/images/line-map.zh-CN.png)
+
+</details>
 
 ## 选择仓库所在地区
 
-首次打开工作台时，界面显示英文，采用洛杉矶时间和美元。选择「中文」即可切换界面语言。主管可以在「工位与设备」的「区域设置」中选择 12 个地区预设，核对当地日期、金额格式和示例商品，并指定仓库、工厂、销售平台及物流承运商。详见[地区设置说明](docs/regional-settings.zh-CN.md)。
+新工作台默认使用**英语、洛杉矶时间和美元**。在登录页或顶部栏选择「中文」即可切换界面语言，仓库设置保持不变。
 
-## 一个包裹怎么走完全程
+主管在「工位与设备」中打开「区域设置」，可以选择地区预设，调整时区和货币，并指定仓库、工厂、销售平台和物流承运商。
 
-```mermaid
-flowchart LR
-  A[接单] --> B[装箱录像] --> C[称重] --> D[封存] --> E((客户))
-  E --> F[收件] --> G[拆包复称] --> H[风控复核] --> I[第二人审批] --> J[签名证据包]
-```
+- **北美**　美国、加拿大
+- **欧洲**　英国、法国、德国、俄罗斯
+- **亚太**　澳大利亚、日本、新加坡、韩国、中国、中国香港
 
-| 谁 | 做什么 | 留下什么 |
-| --- | --- | --- |
-| **发货** | 核对订单、录像、称重、封存 | **两个机位的录像和锁定的重量** |
-| **退货** | 拍下拆包过程，分项称重 | **分项重量和验货结果** |
-| **售后** | 关联案件，催补缺少的材料 | **一起争议对应一个案件** |
-| **风控** | 对比发出和退回，给出判断 | **写明理由的处理意见** |
-| **主管** | 审批、查账、交接班 | **每次审批都有第二个人** |
+[12 个地区预设](docs/regional-settings.zh-CN.md)提供当地的日期和数字格式以及示例商品。演练目录收录了 **106 个仓库和工厂示例**、**54 个销售平台**和 **47 家物流承运商**。选择名称不会连接真实店铺或向物流公司下单。
 
-![会歪的天平：发出 2,500 克，退回 1,500 克](docs/images/balance.zh-CN.png)
-
-**不用读数字，也看得出问题。** 两边差多少，天平就歪多少。
-
-## 这些记录为什么可信
-
-- **原件不会被覆盖。** 更正另存一条，和原记录放在一起。
-- **两个人才能定。** 谁都不能批准自己提交的申请。
-- **证据可以带走。** 导出的证据包带签名，**断网也能核验**。
-- **AI 只帮忙看。** 它能指出哪里破损，**不能退款，也不能定责**。
-
-## 安卓在线版
-
-[下载 Android 2.1.0](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0) · [安装、使用与构建](android/README.zh-CN.md)
-
-验货员在包裹示意图上圈选位置，复核员打开同一笔退货核对重量并记录意见。两人需要联网并使用各自的岗位账号。当前使用模拟订单，不采集现场照片。
-
-## 打开在线工作台
-
-1. 从 [Windows 2.0 发布页](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0) 下载 `ShipPilot-Online-x64.exe`，也可以按下文说明自行构建。
-2. **打开并登录**：电脑要能联网，是 64 位 Windows，并装有 WebView2。登录页默认显示英文，点上方的「中文」，使用管理员分配的个人账号登录。
-3. **换个岗位查同一单**：用另一个获得授权的岗位账号查询同一笔订单。两台电脑共用服务器上的记录。旧单机版的本地数据不会自动迁移。
-4. **送去云端识别**：有审批权限的主管核实裁剪后的预览图，逐次授权发送。风控人员对照原图复核。云端不可用时，继续人工处理。
-
-**自己构建**需要 64 位 Windows、Python 3.12 和网络。克隆这个仓库，或者下载 ZIP 后解压。在它的文件夹里打开 PowerShell，运行：
-
-```powershell
-py -3.12 -B -m tools.build_online
-```
-
-做好的程序在 `artifacts\online` 里。怎么核对文件、不同服务器版本有什么区别、断网后怎么办，都写在[**在线工作台使用说明**](docs/ONLINE.zh-CN.md)里。
-
-> **没有账号？** 这个程序只连接一个指定的站点。想在自己的电脑上试，可以用 [1.9.0 安装包](https://github.com/ScottyMullins/ShipPilot/releases)（原来的单机流程），或者[从源码运行](#从源码运行)。
+例如，温哥华的仓库可以先选择加拿大，再把时区改成 `America/Vancouver`。工作台会按温哥华当地时间显示，历史订单仍保留原币种。
 
 ## 从源码运行
 
-需要 **64 位 Windows、Python 3.12、Node.js 24、Git 和 Chrome**。放在较短的本地路径下，哪一步报错就先停下来解决。
+准备一台装有 Git、Python 3.12、Node.js 24 和浏览器的 64 位 Windows 电脑。首次启动需要联网下载依赖。请在路径较短的本地目录打开 PowerShell，逐条执行以下命令。若某一步报错，先解决问题再继续。
 
 ```powershell
 git clone https://github.com/ScottyMullins/ShipPilot.git
 Set-Location ShipPilot
-.\prepare.cmd
-npm.cmd install --prefix .local --ignore-scripts --no-audit --no-fund --no-save playwright@1.62.1
-npm.cmd run build
 .\start.cmd
 ```
 
-**启动窗口不要关**，本机地址和初始化码都在里面。
+请保持启动窗口打开。首次使用时，打开窗口中显示的本机地址，输入初始化码。先[创建账号管理员，再单独建立主管账号](docs/authentication-and-roles.zh-CN.md)，然后以主管身份登录，生成演练订单。
 
-| 遇到的情况 | 处理办法 |
-| --- | --- |
-| 找不到 Python 3.12 | 把 `P1_PYTHON` 设为它的 `python.exe` |
-| 已经设置过 `P1_PG_BIN` | 构建前先运行 `npm.cmd ci --ignore-scripts --no-audit --no-fund` |
-| 想装在 Linux 服务器上 | 看[服务器部署与运维](docs/server-operations.zh-CN.md) |
+<details>
+<summary>查看环境配置、客户端构建和服务器部署说明</summary>
+
+- 找不到 Python 3.12 时，将 `P1_PYTHON` 设为对应 `python.exe` 的完整路径。
+- 已设置 `P1_PG_BIN` 时，在构建或测试前运行 `npm.cmd ci --ignore-scripts --no-audit --no-fund`。
+- 仓库已包含首次启动所需的网页文件。修改网页源码后，运行 `npm.cmd run build` 重新构建。
+- 在仓库根目录运行 `py -3.12 -B -m tools.build_online` 可构建 Windows 在线版。所需环境和输出文件见 [Windows 构建说明](docs/ONLINE.zh-CN.md)。
+- 多人共用一套服务时，参阅 [Linux 服务器部署说明](docs/server-operations.zh-CN.md)。
+
+</details>
 
 ## 改完怎么检查
 
-| 什么时候 | 运行什么 |
-| --- | --- |
-| **每次改动** | `.\verify-baseline.cmd --mode fast` |
-| **发版之前** | `.\verify-baseline.cmd --mode full` |
-| **只查一块** | `.\verify-orders.cmd`、`.\verify-dossier.cmd`、`.\verify-advice.cmd` 或 `.\verify-hosting.cmd` |
-| **识别、样本库、语言、登录** | `.\.venv\Scripts\python.exe -B -u -m tools.verify_languages --reports artifacts/languages`（或换成 `verify_recognition`、`verify_samples`、`verify_access`） |
+完成本机环境配置后，关闭工作台。确认电脑已安装 Chrome，在仓库根目录打开 PowerShell 并执行以下命令。
 
-合并请求会运行 Windows 应用测试和快速基线检查，并在 Linux 上验证全新安装。完整基线需要手动启动验收流程并选择 `full`。逐项结果见 [1.9.0 验收记录](docs/acceptance/1.9.0/README.md)。
+```powershell
+npm.cmd install --prefix .local `
+  --ignore-scripts --no-audit `
+  --no-fund --no-save playwright@1.62.1
+.\verify-baseline.cmd --mode fast
+```
+
+运行 `.\verify-baseline.cmd --mode full` 可核对完整的历史测试清单。发版前，在 [GitHub Actions](https://github.com/ScottyMullins/ShipPilot/actions/workflows/acceptance.yml) 中选择 **full**，同时检查 Windows 的各项业务功能和 Linux 的安装、重启流程。另见[分项回归说明](docs/development-and-regression.zh-CN.md)和 [Android 测试说明](android/README.zh-CN.md)。
 
 ## 代码在哪里
 
-| 目录 | 内容 |
+| 模块 | 相关目录 |
 | --- | --- |
-| [console](console) | 网页工作台，用 Vue 和 TypeScript 编写 |
-| [public](public) | **构建好的**网页。改了 `console` 就要重新构建 |
-| [pilot](pilot) | 账号、证据、审批，以及 Windows 程序 |
-| [edge](edge) 和 [adapters](adapters) | 录像采集、称重和订单来源 |
-| [db](db) 和 [contracts](contracts) | 数据库迁移和接口约定 |
-| [deploy](deploy) | Windows 安装包和 Linux 部署 |
-| [tests](tests) 和 [tools](tools) | 模拟作业、浏览器检查和发版关卡 |
+| 客户端 | [网页源码](console) · [构建产物](public) · [Android](android) |
+| 仓库业务 | [工作台与审批](pilot) · [采集](edge) · [适配器](adapters) |
+| 数据与部署 | [数据库](db) · [接口约定](contracts) · [安装部署](deploy) |
+| 测试验收 | [测试](tests) · [工具](tools) · [验收归档](docs/README.md#acceptance-archive) |
 
-## 操作手册
+[开发路线](docs/ROADMAP.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [报告安全问题](SECURITY.md) · [版本说明](CHANGELOG.zh-CN.md)
 
-| 想做的事 | 看哪一篇 |
-| --- | --- |
-| **生成订单、核对重量** | [订单中心与模拟经营](docs/order-center-and-simulation.zh-CN.md) |
-| **找原片、核对证据** | [订单原片与售后证据](docs/order-evidence.zh-CN.md) |
-| **用 AI 识别、人工复核** | [云端识别与人工复核](docs/cloud-recognition-and-review.zh-CN.md) |
-| **管理样本、双人标注** | [第七阶段样本库与客户端](docs/sample-library-and-client.zh-CN.md) |
-| **追溯早期版本** | [历史版本说明](HISTORY.md) |
-
-旧手册保留了当时的截图和版本号，界面以现在的程序为准。
-
-## 许可证
-
-ShipPilot 使用 [MIT 许可证](LICENSE)。Windows 安装包里还带有 Python、PostgreSQL、ffprobe 等组件，它们**各自适用自己的许可证**，安装后可在 `licenses` 目录查看。
+ShipPilot 采用 [MIT 许可证](LICENSE)。第三方组件各自适用原有许可证。分发 Windows 和 Android 客户端时，请分别保留 WebView2 和 Cronet 的许可声明。
