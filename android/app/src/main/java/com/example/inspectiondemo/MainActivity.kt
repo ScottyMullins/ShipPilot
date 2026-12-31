@@ -1,5 +1,7 @@
 package com.example.inspectiondemo
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
@@ -22,7 +24,7 @@ class MainActivity : ComponentActivity() {
     private val model: DemoViewModel by viewModels {
         viewModelFactory {
             initializer {
-                DemoViewModel()
+                DemoViewModel().also { it.vault=DraftStore(applicationContext) }
             }
         }
     }
@@ -46,6 +48,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             DemoApp(model = model, language = languages.current, onLanguage = ::changeLanguage)
         }
+    }
+
+    private var monitor: kotlinx.coroutines.Job? = null
+    override fun onStart() {
+        super.onStart()
+        monitor = lifecycleScope.launch { model.observeLink() }
+    }
+    override fun onStop() {
+        monitor?.cancel()
+        super.onStop()
     }
 
     private fun changeLanguage(chosen: AppLanguage) {

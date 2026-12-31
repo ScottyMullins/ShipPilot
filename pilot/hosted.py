@@ -4,6 +4,9 @@ import ipaddress
 import os
 import re
 import secrets
+from time import monotonic
+
+from pilot.link_health import LinkHealth
 import sqlite3
 from contextlib import contextmanager
 from datetime import timedelta
@@ -16,7 +19,7 @@ from core.common import Problem, decode, now, require, utc
 from pilot import advice_model as model
 from pilot.hosting_cost import Ledger
 
-RELEASE = "2.0.0-online.1"
+RELEASE = "2.3.0"
 LISTEN = 17651
 DOMAIN = re.compile(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
 LOCKED = ("/fault/", "/switch/", "/storage/", "/continuity/", "/network/", "/fleet/", "/trial/", "/bucket/")
@@ -80,6 +83,7 @@ class Site:
         self.guard = guard.encode()
         self.tariff = settings["tariff"]
         self.started = now()
+        self.links = LinkHealth()
         self.requests = 0
         self.denied = 0
         self.errors = 0
@@ -173,8 +177,14 @@ class Boundary:
         if req.headers.get("origin"):
             headers.append((b"origin", b"http://" + local))
 
+        began = monotonic()
+        probe = req.headers.get("x-link-client") if req.url.path == "/identity/status" else None
+        outcome = 500
+
         async def secure(message):
+            nonlocal outcome
             if message["type"] == "http.response.start":
+                outcome = message["status"]
                 items = []
                 for k, v in message["headers"]:
                     if k.lower() == b"set-cookie":
@@ -203,7 +213,11 @@ class Boundary:
             await send(message)
 
         inner = dict(scope, headers=headers, scheme="http", server=("127.0.0.1", LISTEN))
-        await self.app(inner, receive, secure)
+        try:
+            await self.app(inner, receive, secure)
+        finally:
+            if probe:
+                site.links.observe(probe, outcome, monotonic() - began)
 
 
 def report(repo, site):
@@ -228,6 +242,7 @@ def report(repo, site):
         at=utc(now()),
         started=utc(site.started),
         requests=site.requests,
+        connectivity=site.links.report(),
         denied=site.denied,
         errors=site.errors,
         restricted=bool(site.networks),

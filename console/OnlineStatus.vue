@@ -4,6 +4,7 @@ let unreachable=false
 </script>
 <script setup lang="ts">
 import {onMounted,onUnmounted,ref} from 'vue'
+import {recordProbe,observations} from './link'
 import {language} from './locale'
 import {invalidate,principal,pollingAllowed} from './identity'
 
@@ -11,7 +12,11 @@ import {invalidate,principal,pollingAllowed} from './identity'
 // Only the read-only identity handshake may clear the offline warning.
 const state=ref<'up'|'checking'|'down'>(navigator.onLine&&!unreachable?'up':'down')
 let active:AbortController|undefined
-let timer=0
+let timer=0,misses=0
+function schedule(){
+ window.clearTimeout(timer)
+ timer=window.setTimeout(check,state.value==='up'?45000:Math.min(60000,2000*2**Math.min(5,misses++))+Math.random()*450)
+}
 function stop(){
   window.clearTimeout(timer)
   active?.abort()
@@ -21,41 +26,52 @@ function disconnected(){
   stop()
   unreachable=true
   state.value='down'
-  timer=window.setTimeout(check,12000)
+  recordProbe('offline',0)
+  schedule()
 }
 async function check(){
-  if(active)return
+  if(active||document.hidden)return
   if(!navigator.onLine){disconnected();return}
   const owner=principal.value
+  const start=performance.now()
+  let cause='network'
   if(state.value!=='up')state.value='checking'
   const current=active=new AbortController()
   const timeout=window.setTimeout(()=>current.abort(),8000)
   try {
-    const response=await fetch('/identity/status',{cache:'no-store',redirect:'error',signal:current.signal})
+    const response=await fetch('/identity/status',{headers:{'X-Link-Client':'windows'},cache:'no-store',redirect:'error',signal:current.signal})
+    cause=response.ok?'invalid':String(response.status)
     const info=response.ok&&await response.json()
     if(current!==active)return
     if(info.hosted!==true||info.secure!==true||info.setup!==false)throw Error()
+    recordProbe('',performance.now()-start)
+    misses=0
     unreachable=false
     state.value='up'
     if(owner&&owner===principal.value&&pollingAllowed()&&info.user?.username!==owner.username)invalidate()
   } catch {
-    if(current===active){unreachable=true;state.value='down'}
+    if(current===active){recordProbe(current.signal.aborted?'timeout':cause,performance.now()-start);unreachable=true;state.value='down'}
   } finally {
     window.clearTimeout(timeout)
     if(current===active){
       active=undefined
       window.clearTimeout(timer)
-      timer=window.setTimeout(check,state.value==='up'?45000:12000)
+      schedule()
     }
   }
 }
+function visibility(){if(document.hidden)stop();else void check()}
 onMounted(()=>{
+  document.addEventListener('visibilitychange',visibility)
+  window.addEventListener('ship-network-check',check)
   window.addEventListener('offline',disconnected)
   window.addEventListener('online',check)
-  if(state.value==='down'){unreachable=true;void check()}
-  else timer=window.setTimeout(check,45000)
+  if(state.value==='down')unreachable=true
+  void check()
 })
 onUnmounted(()=>{
+  window.removeEventListener('ship-network-check',check)
+  document.removeEventListener('visibilitychange',visibility)
   stop()
   window.removeEventListener('offline',disconnected)
   window.removeEventListener('online',check)
@@ -69,10 +85,17 @@ onUnmounted(()=>{
      <span>{{language==='en'?'Connection lost. Check the last save before resubmitting.':'连接中断。请先核对上次保存结果，再决定是否重新提交。'}}</span>
      <button type="button" data-testid="online-check" :disabled="state==='checking'" @click="check">{{state==='checking'?(language==='en'?'Checking…':'正在检查…'):(language==='en'?'Check connection':'检查连接')}}</button>
    </template>
+   <details class="link-detail" data-testid="link-details">
+    <summary>{{language==='en'?'Network':'网络诊断'}}</summary>
+    <div>{{language==='en'?'Successful checks':'检查通过'}} {{observations.ok}} / {{observations.tried}} · {{observations.elapsed}} ms</div>
+    <div v-if="observations.issue">{{language==='en'?({offline:'Device offline',timeout:'Timed out',network:'Network or secure connection failed',invalid:'Unexpected reply'} as Record<string,string>)[observations.issue]||'HTTP '+observations.issue:({offline:'设备离线',timeout:'连接超时',network:'网络或安全连接失败',invalid:'响应格式异常'} as Record<string,string>)[observations.issue]||'HTTP '+observations.issue}}</div>
+    <button type="button" @click="check">{{language==='en'?'Check now':'立即检查'}}</button>
+   </details>
  </div>
 </template>
 <style scoped>
 .link-status{display:flex;align-items:center;gap:7px;color:var(--teal);font-size:13px;font-weight:600;line-height:1.4;margin-right:auto;min-width:0}
+.link-detail{font-weight:400;overflow-wrap:anywhere}.link-detail summary{cursor:pointer}.link-detail[open]{flex:1 0 100%}.link-status:has(details[open]){flex-wrap:wrap}
 .link-dot{width:8px;height:8px;flex:none;border-radius:50%;background:currentColor}
 .link-status:not([data-state=up]){color:var(--wait);background:var(--wait-bg);flex-wrap:wrap;padding:6px 10px;border-radius:6px;flex-basis:100%;margin-block:6px}
 .link-status span:not(.link-dot){flex:1 1 130px}

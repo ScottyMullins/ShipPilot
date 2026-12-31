@@ -91,14 +91,29 @@ async function signed(user:Principal){
    chainEnabled.value=!!snapshot.chain
  chainStation.value=snapshot.chain_station||''
    stampEnabled.value=!!snapshot.faults&&!!snapshot.storage
+   attempts=0
    lab.value=snapshot
    if(!profileChange)enter()
  }catch(error){
    if(batch!==serial)return
+   if(!(error instanceof Error&&error.message==='REGION_ZONE_UNSUPPORTED'))scheduleReconnect()
    failure.value=error instanceof Error&&error.message==='REGION_ZONE_UNSUPPORTED'
      ?'当前浏览器不支持仓库时区。请更新浏览器，或请主管在其他设备上选择兼容的时区，然后重新连接。'
      :online.value?'无法确认登录状态，请检查工作台连接。':'工作台未加载，请检查启动窗口后重试。'
  }
+}
+let reconnectTimer=0, attempts=0
+function reconnect(){
+ if(failure.value&&!logoutFailed.value&&navigator.onLine&&!document.hidden)retry()
+}
+function scheduleReconnect(){
+ window.clearTimeout(reconnectTimer)
+ if(location.protocol!=='https:'||logoutFailed.value)return
+ reconnectTimer=window.setTimeout(()=>{
+   if(!failure.value||logoutFailed.value)return
+   if(!navigator.onLine||document.hidden)scheduleReconnect()
+   else reconnect()
+ },Math.min(60,2**Math.min(6,++attempts))*1000+Math.random()*450)
 }
 async function boot(){
  failure.value=''
@@ -118,7 +133,7 @@ async function boot(){
      if(status.user)await signed(status.user)
    }
    loaded.value=true
- }catch{failure.value='无法确认登录状态，请检查工作台连接。'}
+ }catch{failure.value='无法确认登录状态，请检查工作台连接。';scheduleReconnect()}
 }
 function expired(){reset('登录状态已变化，请重新登录。')}
 async function logout(){
@@ -133,8 +148,9 @@ function activity(event:Event){
  void request('/lab/state',{'X-Active':'1'}).catch(()=>{})
 }
 function pop(){if(secure.value)enter()}
-function retry(){if(principal.value)void signed(principal.value);else void boot()}
+function retry(){window.clearTimeout(reconnectTimer);if(principal.value)void signed(principal.value);else void boot()}
 onMounted(()=>{
+ window.addEventListener('online',reconnect)
  window.addEventListener('identity-ended',expired)
  window.addEventListener('popstate',pop)
  window.addEventListener('pointerdown',activity)
@@ -143,6 +159,8 @@ onMounted(()=>{
  void boot()
 })
 onUnmounted(()=>{
+ window.clearTimeout(reconnectTimer)
+ window.removeEventListener('online',reconnect)
  window.removeEventListener('identity-ended',expired)
  window.removeEventListener('popstate',pop)
  window.removeEventListener('pointerdown',activity)

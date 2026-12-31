@@ -113,6 +113,10 @@ struct OnlineStatus: View {
 
     var body: some View {
         VStack(spacing: 8) {
+            Text(texts(model.link.label) + "  ·  \(model.link.successful)/\(model.link.attempted)  ·  \(model.link.latency) ms")
+                .font(.caption).accessibilityIdentifier("network.status")
+            if model.online.storageIssue { Text(texts(.linkStorage)).foregroundStyle(Palette.brick) }
+            else if model.online.recovered { Text(texts(.linkRecovered)) }
             if model.online.busy {
                 ProgressView(texts(.working))
             } else if model.online.pending != nil {

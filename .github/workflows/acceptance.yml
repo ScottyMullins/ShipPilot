@@ -64,7 +64,7 @@ jobs:
         run: |
           python -B -m tools.client_versions
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -B -m pytest -q -W error tests/client_release.py
+          python -B -m pytest -q -W error tests/client_release.py tests/network_resilience.py
       - name: Exercise initdb with a fresh loopback cluster
         run: python -B -m tools.runner_postgres
       - name: Build the online client and verify two HTTPS workstations

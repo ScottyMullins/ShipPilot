@@ -11,6 +11,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,6 +78,8 @@ fun DemoApp(model: DemoViewModel, language: AppLanguage, onLanguage: (AppLanguag
         DemoTheme(state.role) {
             Surface(modifier = Modifier.fillMaxSize(), color = Palette.Paper, contentColor = Palette.Ink) {
                 BackHandler(enabled = state.busy || state.screen != Screen.Start) { if (!state.busy) back() }
+                Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
                 AnimatedContent(
                     targetState = state,
                     transitionSpec = { slideTo(forward = targetState.screen > initialState.screen) },
@@ -93,6 +98,25 @@ fun DemoApp(model: DemoViewModel, language: AppLanguage, onLanguage: (AppLanguag
                             }
                         }
                     }
+                }
+                }
+                val link=model.link
+                val indicator=when(link.signal){
+                    "CHECKING" -> R.string.link_wait
+                    "UP" -> R.string.link_up
+                    "SLOW" -> R.string.link_slow
+                    "DNS" -> R.string.link_dns
+                    "TLS" -> R.string.link_tls
+                    "TIMEOUT" -> R.string.link_timeout
+                    "NETWORK" -> R.string.link_lost
+                    else -> R.string.link_busy
+                }
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=16.dp,vertical=4.dp)) {
+                    Text(stringResource(indicator)+"  ·  ${link.ok}/${link.sent}  ·  ${link.latency} ms",
+                        Modifier.testTag("network.status"), style=MaterialTheme.typography.labelMedium)
+                    if(model.draftWarning) Text(stringResource(R.string.link_storage))
+                    else if(model.recovered && state.open!=null) Text(stringResource(R.string.link_recovered))
+                }
                 }
                 when {
                     state.busy -> BusyDialog()
@@ -150,6 +174,11 @@ private fun BusyDialog() {
 private fun ErrorDialog(state: DemoState, model: DemoViewModel, requestReload: () -> Unit) {
     val message = when (state.error) {
         "NETWORK" -> if (state.open?.saveFailed == true) R.string.error_save else R.string.error_network
+        "STORAGE" -> R.string.link_storage
+        "DNS" -> R.string.link_dns
+        "TLS" -> R.string.link_tls
+        "TIMEOUT" -> R.string.link_timeout
+        "TEMPORARY" -> R.string.link_busy
         "LOGIN" -> R.string.error_login
         "DENIED" -> R.string.error_denied
         "LOCKED" -> R.string.error_locked
@@ -170,7 +199,7 @@ private fun ErrorDialog(state: DemoState, model: DemoViewModel, requestReload: (
                     Button(requestReload, Modifier.testTag("error.reload")) {
                         Text(stringResource(R.string.reload))
                     }
-                state.error == "NETWORK" && state.screen != Screen.Start ->
+                state.error in setOf("NETWORK","TIMEOUT","TEMPORARY","DNS") && state.screen != Screen.Start ->
                     Button(model::retry, Modifier.testTag("error.retry")) {
                         Text(stringResource(R.string.try_again))
                     }

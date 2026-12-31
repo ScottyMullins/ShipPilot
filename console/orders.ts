@@ -60,4 +60,13 @@ export function get<T>(path:string,params:Record<string,string>={}):Promise<T>{
   const qs=new URLSearchParams(Object.entries(params).filter(([,v])=>!!v)).toString()
   return request('/orders/'+path+(qs?'?'+qs:''))
 }
-export const post=(data:Input):Promise<{oid?:number,replayed:boolean}>=>request('/orders/actions',{},data,data.command_id)
+export async function post(data:Input):Promise<{oid?:number,replayed:boolean}>{
+  const result=await request('/orders/actions',{},data,data.command_id)
+  // A successful HTTP status alone does not identify a committed order.
+  if(typeof result?.replayed!=='boolean')throw Error('RECEIPT_UNKNOWN')
+  if(data.action==='generate'){
+    if(result.volume!==100000||result.seed!==data.seed||result.end_day!==data.end_day)throw Error('RECEIPT_UNKNOWN')
+  }else if(!Number.isSafeInteger(result.oid)||result.oid<=0||
+           (data.action!=='create'&&result.oid!==data.oid))throw Error('RECEIPT_UNKNOWN')
+  return result
+}

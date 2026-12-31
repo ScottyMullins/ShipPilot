@@ -121,3 +121,14 @@
 "uncertain" = "保存结果尚未确认。请重试同一次保存，或返回列表核实最新记录。";
 "logoutError" = "本机已退出，无法确认服务器是否已退出。";
 "working" = "正在连接服务…";
+
+"linkUp" = "已连接";
+"linkWait" = "正在检查服务…";
+"linkSlow" = "连接较慢";
+"linkLost" = "离线 · 正在重连";
+"linkTLS" = "安全连接失败";
+"linkDNS" = "域名解析失败";
+"linkTimeout" = "连接超时";
+"linkBusy" = "服务暂不可用";
+"linkRecovered" = "已恢复草稿，请核对后保存。";
+"linkStorage" = "草稿无法保存到本机，请勿关闭此页面。";

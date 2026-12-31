@@ -215,7 +215,7 @@ class Gateway:
         if path == "/lab/state" and req.method == "GET":
             state = snapshot(self.env, user)
             if hosted:
-                state.update(hosted=True, continuity=False, switching=False, trial=False, faults=False)
+                state.update(recovery=True, hosted=True, continuity=False, switching=False, trial=False, faults=False)
             return reply(state)
         if path == "/region":
             from pilot import region
@@ -224,6 +224,10 @@ class Gateway:
             if req.method == "POST":
                 self.dirty = True
             return reply(result)
+        if hosted and path == "/hosting/recovery":
+            from pilot.recovery import pending
+
+            return reply(pending(repo, req, user, data))
         if hosted and path == "/hosting/state":
             from pilot.hosted import operations
 

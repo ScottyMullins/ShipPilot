@@ -9,6 +9,7 @@ struct InspectionDemoApp: App {
     var body: some Scene {
         WindowGroup {
             DemoView(model: model, language: language)
+                .task(id: phase) { if phase == .active { await model.monitor() } }
                 .overlay {
                     if phase != .active { Palette.paper.ignoresSafeArea() }
                 }

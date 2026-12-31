@@ -30,7 +30,7 @@ export async function iam<T=any>(op:string,body:object={}):Promise<T>{
    snapshots=new AbortController()
  }
  try{
-   const r=await fetch('/identity/'+op,{method:'POST',headers:{...client(),'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
+   const r=await fetch('/identity/'+op,{signal:AbortSignal.timeout(25000),redirect:'error',method:'POST',headers:{...client(),'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
    const reply=await r.json()
    if(!r.ok){
      if(reply.code==='LOGIN_REQUIRED'&&owner===principal.value&&(changesSession||!sessionChange))invalidate()

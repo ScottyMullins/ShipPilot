@@ -74,6 +74,31 @@ async function run(){
  }
  try{
    const manager=await station('manage'),risk=await station('risk')
+   const recovered = await manager.evaluate(async username => {
+     const headers={'X-Workbench':'1','X-User':username}
+     const key=crypto.randomUUID()
+     async function request(path,body){
+       const reply=await fetch(path,{method:body?'POST':'GET',cache:'no-store',headers:body?
+         {...headers,'Idempotency-Key':crypto.randomUUID(),'Content-Type':'application/json'}:headers,
+         body:body?JSON.stringify(body):undefined})
+       const value=await reply.json()
+       if(!reply.ok)throw Error('Recovery check '+reply.status+' '+value.code)
+       return value
+     }
+     const path='/hosting/recovery', slot='orders'
+     const stage={op:'stage',slot,key,ref:'',body:{command_id:key,action:'sign',oid:1,revision:1}}
+     await request(path,stage)
+     const again=await request(path,stage)
+     const current=await request(path+'?slot=orders')
+     await request(path,{op:'clear',slot,key})
+     const empty=await request(path+'?slot=orders')
+     const health=await request('/hosting/state')
+     return [again.pending?.key===key&&current.pending?.body.command_id===key,
+       empty.pending===null,health.connectivity?.windows?.successful>0]
+   },users.manage.username)
+   check('same-command-restored',recovered[0])
+   check('receipt-clears-intent',recovered[1])
+   check('service-probes',recovered[2])
    check('supervisor-cloud',await ai(manager,'online').isVisible()&&!await ai(manager,'mode').count())
    check('risk-review-only',await ai(risk,'review-only').isVisible()&&!await ai(risk,'start').count())
    check('no-simulation',!await ai(manager,'demo').count()&&!await ai(risk,'demo').count())
@@ -130,6 +155,50 @@ async function run(){
    await id(manager,'online-check').click()
    await connected(manager,'up')
    check('read-only-recovery',writes.length===2)
+   // Deliver the write once but replace the response with an incomplete JSON envelope.
+   await manager.goto(url+'/?desk=manage&panel=orders',{waitUntil:'domcontentloaded'})
+   await manager.locator('[data-testid=orders][aria-busy=false]').waitFor()
+   await id(manager,'trade-new').click()
+   await id(manager,'trade-buyer').fill('1')
+   const countOrders=()=>manager.evaluate(async username=>{
+     const response=await fetch('/orders/summary',{headers:{'X-Workbench':'1','X-User':username},cache:'no-store'})
+     return (await response.json()).orders
+   },users.manage.username)
+   const before=await countOrders()
+   const receipts=[]
+   manager.on('request',req=>{
+     if(req.method()==='POST'&&new URL(req.url()).pathname==='/orders/actions')receipts.push({key:req.headers()['idempotency-key'],body:req.postDataJSON()})
+   })
+   await manager.evaluate(()=>{
+     const original=window.fetch.bind(window)
+     window.fetch=async(input,init)=>{
+       const response=await original(input,init)
+       if(input==='/orders/actions'&&response.ok){
+         const json=await response.json()
+         if(json.replayed===false&&json.oid)window.committedOid=json.oid
+         return new Response('{}',{status:200,headers:{'Content-Type':'application/json'}})
+       }
+       return response
+     }
+   })
+   await id(manager,'trade-create').click()
+   await manager.locator('[data-testid=orders][aria-busy=false]').waitFor()
+   const oid=await manager.evaluate(()=>window.committedOid)
+   check('partial-receipt-held',oid>0&&await id(manager,'trade-retry').isVisible()&&receipts.length===1)
+   await manager.reload({waitUntil:'domcontentloaded'})
+   await id(manager,'trade-retry').waitFor()
+   check('restart-no-resubmit',receipts.length===1&&await id(manager,'trade-new').isDisabled())
+   const replay=manager.waitForResponse(r=>r.url()===url+'/orders/actions')
+   await id(manager,'trade-retry').click()
+   const result=await (await replay).json()
+   await id(manager,'trade-ok').waitFor()
+   assert.equal(receipts.length,2)
+   assert.equal(receipts[0].key,receipts[0].body.command_id)
+   assert.deepEqual(receipts[0],receipts[1])
+   assert.equal(result.replayed,true)
+   assert.equal(result.oid,oid)
+   assert.equal(await countOrders(),before+1)
+   check('exactly-one-order',true)
    await manager.goto(url+'/?desk=manage&panel=stations',{waitUntil:'domcontentloaded'})
    const setting=name=>id(manager,'region-'+name)
    await setting('panel').waitFor()

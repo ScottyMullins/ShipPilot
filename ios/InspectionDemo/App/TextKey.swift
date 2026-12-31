@@ -123,4 +123,14 @@ enum TextKey: String, CaseIterable {
     case uncertain
     case logoutError
     case working
+    case linkUp
+    case linkWait
+    case linkSlow
+    case linkLost
+    case linkTLS
+    case linkDNS
+    case linkTimeout
+    case linkBusy
+    case linkRecovered
+    case linkStorage
 }

@@ -16,11 +16,74 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 class DemoViewModel(private val service: MobileService = OnlineApi()) : ViewModel() {
     var state by mutableStateOf(DemoState())
         private set
+    internal var vault: DraftStore? = null
+    private var saveJob: Job? = null
+    var link by mutableStateOf(Link())
+        private set
+    var draftWarning by mutableStateOf(false)
+        private set
+    var recovered by mutableStateOf(false)
+        private set
+
+    suspend fun observeLink() {
+        if (service !is OnlineApi) return
+        while (kotlin.coroutines.coroutineContext.isActive) {
+            val start=android.os.SystemClock.elapsedRealtime()
+            val problem = try {
+                withContext(Dispatchers.IO) { OnlineApi().checkConnection() }
+                null
+            } catch (e: CancellationException) { throw e }
+              catch (e: Exception) { failureCode(e) }
+            val wasDown=link.failures>0
+            link=link.next(problem,android.os.SystemClock.elapsedRealtime()-start)
+            if (problem==null && wasDown && !state.busy && state.screen==Screen.Cases &&
+                !state.listReady && state.query==state.listedQuery && state.error?.let(::transient)!=false) refresh()
+            delay(link.delayMs()+kotlin.random.Random.nextLong(350))
+        }
+    }
+
+    private fun keep(draft: Draft?) {
+        val store=vault ?: return
+        val who=state.username
+        val scope=draftScope(who,state.role ?: return,state.open?.record ?: return)
+        val before=saveJob
+        saveJob=viewModelScope.launch {
+            before?.join()
+            val failed=withContext(Dispatchers.IO) { runCatching { store.save(scope,draft) }.isFailure }
+            if (who==state.username) draftWarning=failed
+        }
+    }
+    private fun rememberEdit() {
+        val open=state.open ?: return
+        keep(if(open.noteChanged || open.mark!=null) Draft(open.record.version,null,
+            if(open.noteChanged) open.noteText else "",open.mark?.portion) else null)
+    }
+    private var staleDraft = false
+    private fun restore(row: CaseRecord, draft: Draft?) {
+        staleDraft = false
+        val inspect=state.role==DemoRole.Inspector
+        if (draft==null) return
+        val area=draft.portion
+        val saved=if(inspect) row.portion==area else row.note==draft.note.trim()
+        if(saved){ keep(null);return }
+        val change=if(inspect) row.copy(portion=area) else row.copy(note=draft.note.trim())
+        val stale=row.version!=draft.version
+        staleDraft = stale
+        if (!stale && draft.id!=null) attempted=change to draft.id
+        recovered=true
+        state=state.copy(open=OpenCase(row,
+            if(inspect && area!=null) Mark(Cell(area.left,area.top),Cell(area.right,area.bottom)) else null,
+            if(inspect) row.note else draft.note, draft.id!=null),
+            error=if(stale) "CONFLICT" else null)
+    }
     private var retryAction: (() -> Unit)? = null
     private var attempted: Pair<CaseRecord, String>? = null
 
@@ -34,6 +97,8 @@ class DemoViewModel(private val service: MobileService = OnlineApi()) : ViewMode
         state = state.copy(busy = true, error = null)
         viewModelScope.launch {
             try {
+                if (saving || state.screen==Screen.Cases) saveJob?.join()
+                if (saving && draftWarning) throw ServiceFailure("STORAGE")
                 val value = withContext(Dispatchers.IO) { call() }
                 state = state.copy(busy = false)
                 accept(value)
@@ -45,7 +110,7 @@ class DemoViewModel(private val service: MobileService = OnlineApi()) : ViewMode
                     clear()
                     state = DemoState(error = message)
                 } else {
-                    if (message == "NETWORK") retryAction = again
+                    if (transient(message)) retryAction = again
                     val current = if (saving) state.open?.copy(saveFailed = true) else state.open
                     state = state.copy(busy = false, error = message, open = current)
                 }
@@ -79,6 +144,8 @@ class DemoViewModel(private val service: MobileService = OnlineApi()) : ViewMode
 
     private fun clear() {
         service.forget()
+        recovered=false
+        draftWarning=false
         retryAction = null
         attempted = null
     }
@@ -132,13 +199,22 @@ class DemoViewModel(private val service: MobileService = OnlineApi()) : ViewMode
         fetch(item)
     }
 
-    fun reloadCase() { state.open?.let { fetch(it.record) } }
+    fun reloadCase() { state.open?.let { fetch(it.record,true) } }
 
-    private fun fetch(item: CaseRecord) {
-        request(again = { fetch(item) }, call = { service.detail(item) }) { found ->
+    private fun fetch(item: CaseRecord, discard: Boolean=false) {
+        val scope=draftScope(state.username,state.role ?: return,item)
+        request(again = { fetch(item, discard) }, call = {
+            val row=service.detail(item)
+            val read=runCatching { if(discard) null else vault?.read(scope) }
+            row to read
+        }) { (found, read) ->
+            recovered=false
+            draftWarning=read.isFailure
+            if(discard)keep(null)
             attempted = null
             state = state.copy(screen = Screen.Case, open = OpenCase(found), advice = null, adviceMode = null)
-            if (state.role == DemoRole.Reviewer && state.canReadAdvice) refreshAdvice()
+            restore(found,read.getOrNull())
+            if (state.role == DemoRole.Reviewer && state.canReadAdvice && state.error==null) refreshAdvice()
         }
     }
 
@@ -164,6 +240,8 @@ class DemoViewModel(private val service: MobileService = OnlineApi()) : ViewMode
     fun stay() { state = state.copy(question = null) }
     fun discardNote() {
         if (state.busy) return
+        keep(null)
+        recovered=false
         attempted = null
         state = state.copy(screen = Screen.Cases, open = null, advice = null, adviceMode = null, question = null)
         refresh()
@@ -180,8 +258,10 @@ class DemoViewModel(private val service: MobileService = OnlineApi()) : ViewMode
 
     private fun inspection() = state.open?.takeIf { state.role == DemoRole.Inspector && !state.busy }
     private fun mark(value: Mark?) {
+        if (staleDraft) { state = state.copy(error = "CONFLICT"); return }
         val open = inspection() ?: return
         state = state.copy(open = open.copy(mark = value, saveFailed = false))
+        rememberEdit()
     }
     fun startMark(cell: Cell) = mark(Mark(cell, cell))
     fun extendMark(cell: Cell) = mark(Mark(inspection()?.mark?.start ?: cell, cell))
@@ -196,7 +276,9 @@ class DemoViewModel(private val service: MobileService = OnlineApi()) : ViewMode
     fun editNote(text: String) {
         val open = state.open ?: return
         if (state.role != DemoRole.Reviewer || state.busy) return
+        if (staleDraft) { state = state.copy(error = "CONFLICT"); return }
         state = state.copy(open = open.copy(noteText = text, saveFailed = false))
+        rememberEdit()
     }
     fun saveNote() {
         val open = state.open ?: return
@@ -205,9 +287,13 @@ class DemoViewModel(private val service: MobileService = OnlineApi()) : ViewMode
     }
     private fun save(record: CaseRecord, action: String) {
         if (state.busy) return
+        if (staleDraft) { state = state.copy(error = "CONFLICT"); return }
         val id = attempted?.takeIf { it.first == record }?.second ?: UUID.randomUUID().toString()
         attempted = record to id
+        keep(Draft(record.version,id,if(action=="note") record.note else "",if(action=="mark") record.portion else null))
         request(again = { save(record, action) }, saving = true, call = { service.save(record, action, id) }) {
+            keep(null)
+            recovered=false
             attempted = null
             state = state.copy(open = OpenCase(it))
         }
