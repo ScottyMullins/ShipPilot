@@ -36,6 +36,6 @@ export async function intent(slot:string,op:'load'|'stage'|'clear',item?:Unconfi
  const body=op==='load'?undefined:op==='clear'?{op,slot,key:item!.key}:{op,slot,...item}
  const reply=await request('/hosting/recovery'+(body?'':'?slot='+encodeURIComponent(slot)),{},body)
  if(!('pending' in reply))throw Error('RECOVERY_UNCONFIRMED')
- if(op==='stage'&&reply.pending?.key!==item!.key)throw Error('RECOVERY_UNCONFIRMED')
+ if((op==='stage'&&reply.pending?.key!==item!.key)||(op==='clear'&&reply.pending!==null))throw Error('RECOVERY_UNCONFIRMED')
  return (reply.pending??undefined) as Unconfirmed|undefined
 }

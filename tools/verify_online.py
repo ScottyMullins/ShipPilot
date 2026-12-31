@@ -11,6 +11,7 @@ from tools.baseline_report import BASE, read, require
 from tools.verify_baseline import PY, external_temp, run, settings
 
 BROWSER = {
+    "partial-receipt-held", "restart-no-resubmit", "exactly-one-order",
     "same-command-restored", "receipt-clears-intent", "service-probes",
     "manage-english", "chinese-status", "offline-warning", "no-automatic-login",
     "manage-shared-weight", "risk-english", "risk-shared-weight", "supervisor-cloud",
