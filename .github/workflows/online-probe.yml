@@ -38,6 +38,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/client_versions.py --tag v2.3.0
+          printf '\n' >> ios/InspectionDemoTests/OnlineTests.swift
+          cat tools/ios-probe/InterruptedWriteTests.swift >> ios/InspectionDemoTests/OnlineTests.swift
           cp tools/ios-probe/LiveNetworkTests.swift ios/InspectionDemoTests/
           cp tools/ios-probe/LiveButtonTests.swift ios/InspectionDemoUITests/
           device=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS-" in k for d in v if "iPhone" in d["name"] and "SE" not in d["name"]))')
@@ -46,10 +48,12 @@ jobs:
           xcodebuild test -project ios/InspectionDemo.xcodeproj -scheme InspectionDemo \
             -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/verification" \
             -parallel-testing-enabled NO -only-testing:InspectionDemoTests/LiveNetworkTests \
+            -only-testing:InspectionDemoTests/OnlineTests/testRestartAndReplayAfterTimeout \
+            -only-testing:InspectionDemoTests/OnlineTests/testStaleDraftCannotBeResubmitted \
             -only-testing:InspectionDemoUITests/LiveButtonTests COMPILER_INDEX_STORE_ENABLE=NO \
             >"$log" 2>&1 || rc=$?
           grep -E 'NETCHECK|^Test Case |Executed [0-9]+ tests|^xcodebuild: error:|TEST (SUCCEEDED|FAILED)' "$log" | tail -28 || true
           if [ "$rc" -ne 0 ]; then exit "$rc"; fi
-          for t in testNativeSession testAnonymousCaseBoundary testLiveButton; do
+          for t in testNativeSession testAnonymousCaseBoundary testLiveButton testRestartAndReplayAfterTimeout testStaleDraftCannotBeResubmitted; do
             grep -q "$t.*passed" "$log"
           done
