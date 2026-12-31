@@ -29,7 +29,7 @@ final class OnlineTests: XCTestCase {
             }
             XCTAssertEqual(req.value(forHTTPHeaderField: "Cookie"), self.cookie)
             XCTAssertEqual(req.value(forHTTPHeaderField: "X-User"), "test")
-            return try call(req)
+            return try await call(req)
         }
         _ = try await api.authenticate(name: "test", password: "fixture")
         return api
