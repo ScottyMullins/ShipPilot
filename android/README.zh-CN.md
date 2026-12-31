@@ -1,14 +1,14 @@
-# ShipPilot 安卓在线版 2.1.0
+# ShipPilot 安卓在线版 2.2.0
 
-[English guide](README.md) · [下载和验收记录](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)
+[English guide](README.md) · [下载和验收记录](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)
 
 验货员在包裹示意图上圈出需要复核的位置。复核员用自己的账号打开同一笔退货，就能查看圈选、核对重量并保存备注。两人要选同一个数据来源，手机需要联网。
 
-[下载签名 APK 和校验文件](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)
+[下载签名 APK 和校验文件](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)
 
 ## 安装和登录
 
-1. 在电脑上执行 `Get-FileHash .\ShipPilot-2.1.0-Android.apk -Algorithm SHA256`，将结果与同名 `.sha256` 文件中的摘要核对。两者不同就先停止安装。
+1. 在电脑上执行 `Get-FileHash .\ShipPilot-2.2.0-Android.apk -Algorithm SHA256`，将结果与同名 `.sha256` 文件中的摘要核对。两者不同就先停止安装。
 2. 在 Android 8.0 或更高版本的手机上打开 APK。如系统要求授权，只给当前打开文件的应用授予安装权限，安装后可关闭。在线版可以与原来的离线演示版共存。
 3. 打开 **ShipPilot**，点首页的 **中文**。选择**测试连接**可检查 HTTPS 登录服务能否访问，输入框里的账号和密码不会随检查发出。检查通过后，用现有 ShipPilot 账号登录。首次登录如需改密，按提示输入当前密码和新密码。
 4. 登录后按岗位进入。退货岗可以验货，售后岗和风控岗可以复核，主管可以执行两项操作。仅有账号管理权限时看不到这两个入口。

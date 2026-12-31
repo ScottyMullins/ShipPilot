@@ -2,7 +2,7 @@
 
 [English](ONLINE.md)
 
-在能联网的 64 位 Windows 电脑上打开 **ShipPilot-Online-x64.exe**。电脑需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行时。看到登录页后，点右上方的 **中文**，用管理员分配的个人账号登录。进入工作台后，顶部也可以切换语言。
+在能联网的 64 位 Windows 电脑上打开 **ShipPilot-2.2.0-Windows-x64.exe**。电脑需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行时。看到登录页后，点右上方的 **中文**，用管理员分配的个人账号登录。进入工作台后，顶部也可以切换语言。
 
 客户端和网页共用服务器上的账号、订单、原片、售后证据和识别记录。换一台电脑登录后，仍可按岗位权限查询。旧单机版的历史数据不会自动上传，需要保留这些记录时，请保管好原安装目录和备份。
 
@@ -31,8 +31,10 @@
 
 在仓库根目录打开 PowerShell，使用 Python 3.12 和 Windows 自带的 .NET Framework 编译器。首次构建从 NuGet 下载固定版本的 WebView2 开发包，校验文件摘要后再编译。
 
+请先把管理员提供的 HTTPS 站点地址写入当前终端的 `SHIPPILOT_ORIGIN` 环境变量（不带末尾斜杠）。本地构建沿用下方文件名，发布时加上版本号。
+
 ```powershell
-py -3.12 -B -m tools.build_online
+py -3.12 -B -m tools.build_online --origin $env:SHIPPILOT_ORIGIN
 Get-FileHash .\artifacts\online\ShipPilot-Online-x64.exe -Algorithm SHA256
 ```
 

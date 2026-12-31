@@ -13,8 +13,9 @@
 Use an assigned account and an internet connection for the hosted service. **[Run from source](#run-from-source)** to try it on your own PC without a hosted account.
 
 - **[Web console](docs/role-workstations.md)** — Open the HTTPS address from your administrator. Choose a station to see the parcels waiting for your team.
-- **[Windows 2.0 EXE](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0)** — Work with the same records on a Windows x64 PC with .NET Framework 4.8 and Edge WebView2. [Windows guide](docs/ONLINE.md)
-- **[Android 2.1 APK](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)** — Mark a parcel diagram, compare weights and share a review note on Android 8 or later. The app does not take photos. [Android guide](android/README.md)
+- **[Windows 2.2.0 EXE](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)** — Work with the same records on a Windows x64 PC with .NET Framework 4.8 and Edge WebView2. [Windows guide](docs/ONLINE.md)
+- **[Android 2.2.0 APK](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)** — Mark a parcel diagram, compare weights and share a review note on Android 8 or later. The app does not take photos. [Android guide](android/README.md)
+- **[iOS 2.2.0 unsigned IPA](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)** — Use the same inspection records and notes on iOS 16 or later. Sign the app for your device before installation. [iOS guide](ios/README.md)
 
 <details>
 <summary>Verify a download or move from version 1.9</summary>
@@ -78,7 +79,7 @@ Keep the launch window open. On first use, enter the setup code at the local add
 - If Windows cannot find Python 3.12, set `P1_PYTHON` to the full path of its `python.exe`.
 - If you already set `P1_PG_BIN`, run `npm.cmd ci --ignore-scripts --no-audit --no-fund` before building or testing.
 - Run `npm.cmd run build` after editing the web console. The repository includes the built interface for a first launch.
-- To build the online EXE, run `py -3.12 -B -m tools.build_online` at the repository root. See the [Windows build guide](docs/ONLINE.md#build-and-verify) for prerequisites and output files.
+- To build the online EXE, run `py -3.12 -B -m tools.build_online --origin $env:SHIPPILOT_ORIGIN` at the repository root. See the [Windows build guide](docs/ONLINE.md#build-and-verify) for prerequisites and output files.
 - For a shared installation, follow the [Linux server guide](docs/server-operations.md).
 
 </details>

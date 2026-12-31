@@ -9,7 +9,9 @@ Use the managed site for shared online work. Use a separate Windows lab for simu
 | Task | Start here | Check before proceeding |
 | --- | --- | --- |
 | Connect a Windows PC | [Online workstation](ONLINE.md) | Managed site, authorized account and WebView2 |
-| Connect a phone | [Android client](../android/README.md) | Authorized account and network access |
+| Connect an Android phone | [Android client](../android/README.md) | Authorized account and network access |
+| Connect an iPhone | [iOS client](../ios/README.md) | Sign and provision the IPA before installation |
+| Publish all three clients | [Release procedure](client-release.md) | One verified revision and one version |
 | Set up a warehouse | [Account setup and permissions](authentication-and-roles.md) | [Regional settings](regional-settings.md) and separate operator identities |
 | Run a local rehearsal | [Isolated deployment](../deploy/README.md) | [Install and hand over a Windows workstation](deployment-and-handover.md) |
 | Host a new site | [Install and operate a hosted site](server-operations.md) | Existing websites, DNS, access policy and TLS |

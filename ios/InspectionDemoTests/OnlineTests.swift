@@ -164,6 +164,58 @@ final class OnlineTests: XCTestCase {
         return model
     }
 
+    func testRotationInvalidatesOldCookieAndLogoutForgetsNewCookie() async throws {
+        let fresh = "ship_session=" + String(repeating: "b", count: 43)
+        var sent = [String]()
+        let api = OnlineAPI(origin: origin) { req in
+            sent.append(req.value(forHTTPHeaderField: "Cookie") ?? "")
+            if req.url?.path == "/identity/logout" { throw URLError(.timedOut) }
+            let first = req.url?.path == "/identity/login"
+            return try self.reply(req, ["username": "test", "permissions": ["manage"], "must_change": first],
+                                  cookie: first ? self.cookie : fresh)
+        }
+        let first = try await api.authenticate(name: "test", password: "fixture")
+        XCTAssertTrue(first.must_change)
+        let changed = try await api.authenticate(name: "test", password: "changed", current: "fixture")
+        XCTAssertFalse(changed.must_change)
+        do { try await api.logout(); XCTFail() } catch { XCTAssertTrue(error is URLError) }
+        do { _ = try await api.list("SIM", page: 1, search: ""); XCTFail() }
+        catch { XCTAssertEqual(error as? ServiceError, .expired) }
+        XCTAssertEqual(sent, ["", cookie, fresh])
+    }
+
+    func testInspectorMarkUsesInclusiveBoundsAndReviewerGetsAdvice() async throws {
+        let api = try await makeAPI { req in
+            if req.url?.path == "/advice/state" {
+                XCTAssertEqual(req.httpMethod, "GET")
+                let job: [String: Any] = ["mode": "CLOUD", "phase": "DONE", "result": ["frames": [["confidence": "HIGH"]]]]
+                return try self.reply(req, ["jobs": [job]])
+            }
+            let body = try XCTUnwrap(req.httpBody)
+            let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertEqual(fields["portion"] as? [Int], [0, 0, 3, 2])
+            XCTAssertNil(fields["note"])
+            var saved = self.row
+            saved["portion"] = [0, 0, 3, 2]
+            saved["version"] = String(repeating: "b", count: 64)
+            saved["replayed"] = false
+            return try self.reply(req, saved)
+        }
+        let model = try editor(api)
+        model.state.role = .inspector
+        model.startMark(Cell(column: 3, row: 2))
+        model.extendMark(Cell(column: 0, row: 0))
+        model.confirmMark()
+        try await settle(model)
+        XCTAssertEqual(model.state.open?.record.portion, .whole)
+        model.showAdvice()
+        XCTAssertNil(model.online.advice)
+        model.state.role = .reviewer
+        model.showAdvice()
+        try await settle(model)
+        XCTAssertTrue(model.online.advice?.contains("HIGH") == true)
+    }
+
     func testConflictKeepsDraftExpiryClearsSession() async throws {
         for code in [409, 401] {
             let api = try await makeAPI { req in try self.reply(req, [:], code) }

@@ -2,9 +2,16 @@
 
 [简体中文](CHANGELOG.zh-CN.md)
 
-## Unreleased
+## [2.2.0 · Unified online clients](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)
+
+Windows, Android and iOS share one version and download page. iOS adds role-based sign-in, parcel marks, weight comparison and shared notes. Sign the unsigned IPA before installation.
+
+## [2.1.0 · Android](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)
 
 - **Review returns on Android.** Inspectors mark a diagram and reviewers check weights and save notes. Mobile records are created on first use and included in backup and restore. [Android guide](android/README.md)
+
+## [2.0.0 · Windows](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0)
+
 - **Windows online workstation.** Several PCs can share orders, evidence and reviews on one server. [Download Windows 2.0](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0).
 - **A new look built on one line map.** Every page is a stop, squares show what is waiting, and orange marks what is due soon. The map is the only menu, so each page has one way in.
 - **Weights as a balance.** It leans as far as shipped and returned weights differ. On the evidence page the two recordings hang from it, and every order in the list has a small one.

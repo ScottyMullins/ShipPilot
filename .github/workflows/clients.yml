@@ -1,7 +1,5 @@
 name: ShipPilot client builds
 on:
-  push:
-    branches: ["release/**"]
   pull_request:
     paths: ["ios/**", "android/**", "deploy/online/**", "CLIENT_VERSION", "tools/client_versions.py", ".github/workflows/clients.yml"]
   workflow_dispatch:
@@ -11,7 +9,7 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: ${{ github.event_name == 'pull_request' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -26,9 +24,9 @@ jobs:
           xcodebuild test -project ios/InspectionDemo.xcodeproj -scheme InspectionDemo \
             -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/tests" -parallel-testing-enabled NO \
             -only-testing:InspectionDemoTests -only-testing:InspectionDemoUITests/OnlineLaunchTests \
-            COMPILER_INDEX_STORE_ENABLE=NO | tee "$RUNNER_TEMP/tests.log"
-          grep -q "Test Suite 'OnlineTests' passed" "$RUNNER_TEMP/tests.log"
-          grep -q "testOnlineEntryHasNoOfflineBypass.*passed" "$RUNNER_TEMP/tests.log"
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" COMPILER_INDEX_STORE_ENABLE=NO
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/tests.xcresult" --compact > "$RUNNER_TEMP/results.json"
+          python3 ios/scripts/check-tests.py "$RUNNER_TEMP/results.json"
       - name: Build and validate unsigned device template
         run: |
           set -euo pipefail

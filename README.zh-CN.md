@@ -13,8 +13,9 @@
 在线使用需要联网，并用管理员分配的账号登录。没有线上账号，也可以[从源码运行](#从源码运行)，在自己的电脑上演练。
 
 - **[网页工作台](docs/role-workstations.zh-CN.md)**　打开管理员提供的 HTTPS 地址，选择岗位，查看待处理的包裹。
-- **[Windows 2.0 在线版](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0)**　需要 64 位 Windows、.NET Framework 4.8 和 Edge WebView2。客户端与网页共用业务记录。[Windows 使用说明](docs/ONLINE.zh-CN.md)
-- **[Android 2.1 安装包](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)**　支持 Android 8.0 及以上版本。可以在包裹示意图上标记位置、核对重量并共享复核备注。手机端暂不拍照。[Android 使用说明](android/README.zh-CN.md)
+- **[Windows 2.2.0 在线版](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)**　需要 64 位 Windows、.NET Framework 4.8 和 Edge WebView2。客户端与网页共用业务记录。[Windows 使用说明](docs/ONLINE.zh-CN.md)
+- **[Android 2.2.0 安装包](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)**　支持 Android 8.0 及以上版本。可以在包裹示意图上标记位置、核对重量并共享复核备注。手机端暂不拍照。[Android 使用说明](android/README.zh-CN.md)
+- **[iOS 2.2.0 未签名 IPA](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)** — 支持 iOS 16 及以上版本。安装前需要为设备签名。移动端与 Android 共用验货记录和复核备注。[iOS 使用说明](ios/README.zh-CN.md)
 
 <details>
 <summary>如何校验下载文件、保留 1.9 单机版数据</summary>
@@ -78,7 +79,7 @@ Set-Location ShipPilot
 - 找不到 Python 3.12 时，将 `P1_PYTHON` 设为对应 `python.exe` 的完整路径。
 - 已设置 `P1_PG_BIN` 时，在构建或测试前运行 `npm.cmd ci --ignore-scripts --no-audit --no-fund`。
 - 仓库已包含首次启动所需的网页文件。修改网页源码后，运行 `npm.cmd run build` 重新构建。
-- 在仓库根目录运行 `py -3.12 -B -m tools.build_online` 可构建 Windows 在线版。所需环境和输出文件见 [Windows 构建说明](docs/ONLINE.zh-CN.md)。
+- 在仓库根目录运行 `py -3.12 -B -m tools.build_online --origin $env:SHIPPILOT_ORIGIN` 可构建 Windows 在线版。所需环境和输出文件见 [Windows 构建说明](docs/ONLINE.zh-CN.md)。
 - 多人共用一套服务时，参阅 [Linux 服务器部署说明](docs/server-operations.zh-CN.md)。
 
 </details>

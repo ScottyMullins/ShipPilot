@@ -2,7 +2,7 @@
 
 [简体中文](ONLINE.zh-CN.md)
 
-Open **ShipPilot-Online-x64.exe** on a connected Windows x64 PC with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The client opens the managed ShipPilot site over HTTPS. Sign in with the account your administrator assigned. Use **中文** on the sign-in page or in the top bar to switch languages.
+Open **ShipPilot-2.2.0-Windows-x64.exe** on a connected Windows x64 PC with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The client opens the managed ShipPilot site over HTTPS. Sign in with the account your administrator assigned. Use **中文** on the sign-in page or in the top bar to switch languages.
 
 The desktop window and the web console use the same server accounts, orders, original media, case history and recognition records. A new PC can open existing server records after sign-in. Opening the EXE does not migrate data from a standalone installation. Keep that installation and its backups if you still need its records.
 
@@ -31,8 +31,10 @@ The app uses a private WebView2 session. Runtime files live under `%LOCALAPPDATA
 
 In PowerShell at the repository root, use Python 3.12 and the Windows .NET Framework compiler. The build fetches a checksum-pinned WebView2 SDK from NuGet on first use. It runs the navigation and sign-in contract checks before writing the EXE, notices and SHA-256 file to `artifacts\online`.
 
+Set `SHIPPILOT_ORIGIN` in this terminal to the managed HTTPS origin without a trailing slash. Local builds use the name below. Published builds include the version in the filename.
+
 ```powershell
-py -3.12 -B -m tools.build_online
+py -3.12 -B -m tools.build_online --origin $env:SHIPPILOT_ORIGIN
 Get-FileHash .\artifacts\online\ShipPilot-Online-x64.exe -Algorithm SHA256
 ```
 
