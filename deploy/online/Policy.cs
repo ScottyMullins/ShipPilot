@@ -4,7 +4,7 @@ using System.Web.Script.Serialization;
 
 internal static class Policy
 {
-    internal const string Home = "https://api.hazelsight.work/";
+    internal const string Home = "https://service.example.invalid/";
     private static readonly Uri Origin = new Uri(Home);
 
     private static bool Site(string value, out Uri uri)

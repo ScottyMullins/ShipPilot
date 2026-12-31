@@ -10,6 +10,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+from core.origin import site_host
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "deploy" / "online"
 PRODUCT = ROOT / "deploy" / "product"
@@ -42,7 +44,8 @@ def sdk(cache):
     return path
 
 
-def build(out, cache, window_tests=False):
+def build(out, cache, window_tests=False, origin="https://service.example.invalid"):
+    host = site_host(origin)
     csc = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     out.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(prefix="ship-online-") as work:
@@ -56,17 +59,28 @@ def build(out, cache, window_tests=False):
                     "/r:System.Drawing.dll", "/r:System.Windows.Forms.dll", "/r:System.Web.Extensions.dll"]
         window = ["/target:winexe", "/win32icon:" + str(PRODUCT / "app.ico"),
                   "/win32manifest:" + str(PRODUCT / "app.manifest")]
-        policy = str(SOURCE / "Policy.cs")
+        # Pin both the binary and its test fixture to the same origin outside the checkout.
+        def configured(source):
+            text = source.read_text(encoding="utf-8")
+            marker = "service.example.invalid"
+            if marker not in text:
+                raise ValueError(f"Missing origin marker in {source.name}")
+            dest = folder / source.name
+            dest.write_text(text.replace(marker, host).replace(marker.upper(), host.upper()), encoding="utf-8")
+            return str(dest)
+
+        policy = configured(SOURCE / "Policy.cs")
+        view = configured(SOURCE / "Window.cs")
 
         def compile_app(*args):
             subprocess.run([*compiler, *args], cwd=folder, check=True, timeout=100)
 
-        compile_app("/out:PolicyTests.exe", policy, str(ROOT / "tests" / "online_policy.cs"))
+        compile_app("/out:PolicyTests.exe", policy, configured(ROOT / "tests" / "online_policy.cs"))
         subprocess.run([str(folder / "PolicyTests.exe")], cwd=folder, timeout=30, check=True)
-        compile_app(*window, "/out:" + HOST, "/r:" + CORE, "/r:" + FORMS, policy, str(SOURCE / "Window.cs"))
+        compile_app(*window, "/out:" + HOST, "/r:" + CORE, "/r:" + FORMS, policy, view)
         if window_tests:
             compile_app(*window, "/out:Fixture.exe", "/r:" + CORE, "/r:" + FORMS, policy,
-                        str(SOURCE / "Window.cs"), str(ROOT / "tests/online_window.cs"))
+                        view, str(ROOT / "tests/online_window.cs"))
             shutil.copytree(ROOT / "public", folder / "public")
             startup = subprocess.STARTUPINFO()
             startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
@@ -97,5 +111,6 @@ if __name__ == "__main__":
     parser.add_argument("--out", default=ROOT / "artifacts/online", type=Path)
     parser.add_argument("--cache", default=ROOT / ".local/wv2", type=Path)
     parser.add_argument("--window-tests", action="store_true", help="Exercise WebView2 with isolated fixtures")
+    parser.add_argument("--origin", default="https://service.example.invalid", help="Pin a managed HTTPS origin")
     options = parser.parse_args()
-    build(options.out.resolve(), options.cache.resolve(), options.window_tests)
+    build(options.out.resolve(), options.cache.resolve(), options.window_tests, options.origin)

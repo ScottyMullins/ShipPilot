@@ -1,0 +1,41 @@
+name: ShipPilot client builds
+on:
+  pull_request:
+    paths: ["ios/**", "android/**", "deploy/online/**", "CLIENT_VERSION", "tools/client_versions.py", ".github/workflows/clients.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: ${{ github.event_name == 'pull_request' && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - name: Check all client versions
+        run: python3 tools/client_versions.py
+      - name: Exercise native app and online sign-in
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          device=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS-" in k for d in v if d["name"].startswith("iPhone") and "SE" not in d["name"]))')
+          xcodebuild test -project ios/InspectionDemo.xcodeproj -scheme InspectionDemo \
+            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/tests" -parallel-testing-enabled NO \
+            -only-testing:InspectionDemoTests -only-testing:InspectionDemoUITests/OnlineLaunchTests \
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" COMPILER_INDEX_STORE_ENABLE=NO
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/tests.xcresult" --compact > "$RUNNER_TEMP/results.json"
+          python3 ios/scripts/check-tests.py "$RUNNER_TEMP/results.json"
+      - name: Build and validate unsigned device template
+        run: |
+          set -euo pipefail
+          bash ios/scripts/build-unsigned.sh out
+          bash ios/scripts/check-ipa.sh out/InspectionDemo-unsigned.ipa
+          shasum -a 256 out/InspectionDemo-unsigned.ipa
+      - uses: actions/upload-artifact@v6
+        with:
+          name: unsigned-device-template
+          path: out/InspectionDemo-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

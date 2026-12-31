@@ -1,0 +1,123 @@
+/* Same in every language, so the launcher always shows the English name */
+"app_name" = "Inspection Demo";
+"language_english" = "English";
+"language_chinese" = "中文";
+
+/* Start */
+"demo_label" = "DEMO";
+"demo_promise" = "Sample data only. No network needed.";
+"start_title" = "Choose a role";
+"role_inspector" = "Inspector";
+"role_inspector_hint" = "Mark part of a parcel";
+"role_reviewer" = "Reviewer";
+"role_reviewer_hint" = "Compare and add a note";
+"tools_title" = "Demo tools";
+"tools_fail_read" = "Next read fails";
+"tools_fail_save" = "Next save fails";
+"reset_demo" = "Reset demo";
+"reset_done" = "Bundled cases restored";
+
+/* Cases */
+"cases_title" = "Cases";
+"change_role" = "Switch role";
+"search_label" = "Find by reference";
+"search_clear" = "Clear search";
+"search_empty" = "No case matches “%1$@”";
+"read_failed" = "The cases could not be read";
+"open_failed" = "%1$@ could not be opened";
+"read_failed_hint" = "Your search is still here.";
+"try_again" = "Try again";
+"marker_preview" = "Preview confirmed";
+"marker_note" = "Note saved";
+
+/* Weight */
+"back_to_cases" = "Back to cases";
+"weight_title" = "Weight";
+"weight_sent" = "Sent";
+"weight_returned" = "Returned";
+"weight_grams" = "%1$lld g";
+"weight_no_reading" = "No reading";
+"result_less" = "%1$lld g less";
+"result_more" = "%1$lld g more";
+"result_equal" = "Same weight";
+"result_missing" = "Cannot compare";
+"detail_less" = "Returned is lighter than sent.";
+"detail_more" = "Returned is heavier than sent.";
+"detail_equal" = "Returned and sent match.";
+"detail_missing" = "A weight was not measured.";
+"detail_zero" = "The scale read 0 g. That is a real reading.";
+"detail_neutral" = "Weight alone does not show why.";
+
+/* Parcel */
+"parcel_title" = "Parcel";
+"mark_hint" = "Drag or tap to mark a part";
+"mark_range" = "Rows %1$lld–%2$lld, columns %3$lld–%4$lld";
+"mark_cancel" = "Cancel";
+"mark_confirm" = "Confirm preview";
+"mark_reset" = "Reset selection";
+"picture_original" = "Original";
+"picture_preview" = "Preview";
+"preview_none" = "No preview yet";
+
+/* Note */
+"note_title" = "Note";
+"note_placeholder" = "What do you see?";
+"note_save" = "Save note";
+"note_unsaved" = "Not saved yet";
+"note_saved" = "Saved until the app closes";
+"note_too_long" = "Too long: %1$lld of %2$lld characters";
+"save_failed" = "Not saved. Your input is still here.";
+
+/* Questions */
+"discard_title" = "Discard this note?";
+"discard_body" = "Your changes are not saved yet.";
+"discard_keep" = "Keep editing";
+"discard_confirm" = "Discard";
+"reset_title" = "Reset the demo?";
+"reset_body" = "Notes and previews will be removed.";
+"reset_cancel" = "Cancel";
+"reset_confirm" = "Reset";
+
+/* Screen reader */
+"spoken_drawing" = "Drawing of parcel %1$@";
+"spoken_drawing_marked" = "Drawing of parcel %1$@ with a marked part";
+"spoken_enlarged" = "Enlarged part of parcel %1$@";
+"spoken_cell" = "Row %1$lld, column %2$lld";
+"spoken_cell_mark" = "Mark";
+"spoken_cell_extend" = "Extend to here";
+
+/* Hosted service */
+"onlineHint" = "Sign in to review shared cases. An internet connection is required.";
+"account" = "Username";
+"passcode" = "Password";
+"newPass" = "New password";
+"confirmPass" = "Confirm new password";
+"signIn" = "Sign in";
+"signOut" = "Sign out";
+"testSite" = "Test connection";
+"connected" = "Connection verified";
+"changePass" = "Change password";
+"noRole" = "This account has no mobile role. Contact your supervisor.";
+"simulation" = "Practice";
+"desk" = "Workstation";
+"source" = "Case source";
+"findCases" = "Search or refresh";
+"noneFound" = "No cases found. Check the source and reference.";
+"previous" = "Previous";
+"next" = "Next";
+"sharedSaved" = "Saved to the shared case";
+"readAI" = "View AI suggestions";
+"noAI" = "No completed analysis for this case.";
+"assistOnly" = "For reference only. Verify against the original evidence.";
+"wrongSite" = "This build needs a configured HTTPS service.";
+"noService" = "Cannot verify the response. Check the connection and try again.";
+"loginError" = "Check your username and password.";
+"lockError" = "Too many attempts. Wait before trying again.";
+"passwordError" = "Check the current password and the new password requirements.";
+"expiredError" = "Your session expired. Sign in again.";
+"noAccess" = "Your account cannot perform this action.";
+"staleError" = "This case changed or is on hold. Copy your draft before going back and reopening it.";
+"invalidError" = "Check the input and try again.";
+"uncertain" = "Save unconfirmed. Retry the same change or go back and check the latest record.";
+"logoutError" = "Signed out locally. Server sign-out could not be confirmed.";
+"working" = "Contacting service…";

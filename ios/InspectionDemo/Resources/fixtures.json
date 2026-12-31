@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "weightUnit": "g",
+  "cases": [
+    {"reference": "DEMO-A", "sent": 840, "returned": 660, "expected": "less", "difference": 180},
+    {"reference": "DEMO-B", "sent": 375, "returned": 375, "expected": "equal", "difference": 0},
+    {"reference": "DEMO-C", "sent": 710, "returned": null, "expected": "missing", "difference": null},
+    {"reference": "DEMO-D", "sent": 420, "returned": 485, "expected": "more", "difference": 65},
+    {"reference": "DEMO-E", "sent": 260, "returned": 0, "expected": "less", "difference": 260}
+  ]
+}

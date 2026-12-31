@@ -17,7 +17,7 @@ from pilot.delivery_wizard_field import FieldWindow, stamp
 from pilot.delivery_wizard_paint import Card, Meter, Ring, Route, Timeline, amount
 from pilot.delivery_wizard_ui import AMBER, EDGE, INK, SUB, TEAL, problem
 
-HOSTED_URL = "https://api.hazelsight.work/"
+HOSTED_URL = os.environ.get("SHIPPILOT_ORIGIN", "")
 ROLES = {
     "desk": ("单机工作台", "只用这一台电脑，断网也能办理业务。", "启动工作台", "screen"),
     "hub": ("中央机", "管几台工位：派单、签收和备份都在这里。", "启动中央服务", "hub"),
@@ -205,8 +205,14 @@ class Wizard(FieldWindow):
         )
 
     def open_remote(self):
+        from core.origin import site_host
         try:
-            if not webbrowser.open_new_tab(HOSTED_URL):
+            site_host(HOSTED_URL)
+        except ValueError:
+            self.notice("Configure SHIPPILOT_ORIGIN with your managed HTTPS site.", True)
+            return
+        try:
+            if not webbrowser.open_new_tab(HOSTED_URL + "/"):
                 raise OSError()
         except (OSError, webbrowser.Error):
             self.notice("未能启动默认浏览器，请手动访问 " + HOSTED_URL, True)

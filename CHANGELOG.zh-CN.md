@@ -2,9 +2,18 @@
 
 [English](CHANGELOG.md) · [1.2.0 及更早的中文说明](HISTORY.md)
 
-## 未发布
+## [2.2.0 · 三端统一在线版](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)
+
+- **三端统一下载。** Windows、Android 和 iOS 共用一个版本号和校验清单。iOS 安装包需要先签名并配置描述文件。
+- **iOS 支持验货与复核。** 验货员在包裹示意图上标记位置，复核员核对重量并保存备注。两端手机可以查看同一笔退货。
+- **保存中断后可以重试。** iOS 会复用原请求编号。如果其他人已经修改记录，请先保留草稿，重新打开后核对最新内容。
+
+## [2.1.0 · Android](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)
 
 - **安卓在线版支持两人协作。** 验货员保存圈选后，复核员可以打开同一笔退货，核对重量并保存备注。首次写入时创建移动端记录表，备份和恢复会保留这些记录。[使用说明](android/README.zh-CN.md)
+
+## [2.0.0 · Windows](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0)
+
 - **Windows 在线工作台。** 多台电脑可使用同一台服务器上的订单、证据和复核记录。[下载 Windows 2.0](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.0.0)。
 - **新界面是一张线路图。** 每个页面是一站，方块表示等着处理的件数，橙色表示快到期。整张图就是唯一的菜单，每个页面只有一个入口。
 - **重量用天平表示。** 发出和退回差多少，天平就歪多少。证据页把两段录像挂在天平两边，订单列表里每一单也有一个小天平。
@@ -21,3 +30,7 @@
 - **服务器升级失败会自动退回。** 升级前先备份数据，检查不通过就换回旧版本。做法见[升级流程](docs/ONLINE-UPGRADE.md)（英文）。
 - **生成的文件有中英文两版。** 核对单和申诉材料跟着界面语言走，证据包里多了一张中英对照、可以打印的首页。
 - **改正 4,277 条英文误译**，新增 598 条。
+
+## [1.9.0 · Windows](https://github.com/ScottyMullins/ShipPilot/releases/tag/v1.9.0)
+
+保留原单机安装包和校验记录。升级到在线版前，请先备份本机数据。
