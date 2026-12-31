@@ -41,7 +41,7 @@ async function save(id:string,title:string,headers:Record<string,string>){
 async function view(m:Material,a:Asset){
  const auth=role()
  const grant=await request(path(props.item.return_id)+'/view-grants',auth,{case_version:props.item.version,evidence_id:m.evidence_id,asset_id:a.asset_id,asset_version:a.asset_version,purpose:'REVIEW'})
- await save(grant.grant_id,'原件-'+a.role+'-'+a.asset_id.slice(-6)+({VIDEO:'.ts',TRACE:'.json'}[a.role]||'.jpg'),auth)
+ await save(grant.grant_id,'original-'+a.role+'-'+a.asset_id.slice(-6)+({VIDEO:'.ts',TRACE:'.json'}[a.role]||'.jpg'),auth)
 }
 async function build(){
  job.value=await request('/v1/exports',props.lab.auth.lead,{return_id:props.item.return_id,case_version:props.item.version,purpose:'INTERNAL',platform:'GENERIC',template_version:language.value==='en'?'DEMO-PREVIEW-1-EN':'DEMO-PREVIEW-1',dispute:topic.value.trim(),evidence_ids:props.item.materials.items.map(m=>m.evidence_id),redaction_version:'DEMO-1',approval_id:null})
@@ -53,7 +53,7 @@ async function act(action:string){
  if(action==='revoke')job.value=await request(base+'/revocations',auth,body)
  if(action==='save'){
    const g=await request(base+'/grants',auth,{...body,purpose:'INTERNAL',recipient_ref:recipient.value.trim()})
-   await save(g.grant_id,'内部核对材料.zip',auth)
+   await save(g.grant_id,'internal-review.zip',auth)
  }
 }
 </script>

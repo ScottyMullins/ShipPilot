@@ -16,6 +16,7 @@ const FaultAdmin=deferred(()=>import('./FaultAdmin.vue'))
 import {principal,secure,can,iam,pollingAllowed,type Principal} from './identity'
 import {request,type Lab} from './session'
 import {central,learn} from './names'
+import {setRegion,type Region} from './region'
 import LineStrip from './LineStrip.vue'
 import {route,restore,allowed,go,openMap,trialEnabled,stampEnabled,chainEnabled,chainStation,hosted} from './workbench'
 const loaded=ref(false),failure=ref(''),setup=ref(false),message=ref(''),lab=ref<Lab>(),account=ref('')
@@ -55,6 +56,7 @@ function reset(msg=''){
  ++serial
  // A server shows its names only to people who have signed in.
  if(hosted.value)learn()
+ setRegion()
  trialEnabled.value=false
  hosted.value=false
  chainEnabled.value=false
@@ -80,8 +82,9 @@ async function signed(user:Principal){
  principal.value=user
  if(user.must_change)return
  try{
-   const snapshot:Lab=await request('/lab/state')
+   const [snapshot,settings]:[Lab,Region]=await Promise.all([request('/lab/state'),request('/region')])
    if(batch!==serial)return
+   setRegion(settings)
    learn(snapshot.names)
    trialEnabled.value=!!snapshot.trial&&!!snapshot.storage
    hosted.value=online.value=!!snapshot.hosted
@@ -90,8 +93,11 @@ async function signed(user:Principal){
    stampEnabled.value=!!snapshot.faults&&!!snapshot.storage
    lab.value=snapshot
    if(!profileChange)enter()
- }catch{
-   if(batch===serial)failure.value=online.value?'无法确认登录状态，请检查工作台连接。':'工作台未加载，请检查启动窗口后重试。'
+ }catch(error){
+   if(batch!==serial)return
+   failure.value=error instanceof Error&&error.message==='REGION_ZONE_UNSUPPORTED'
+     ?'当前浏览器不支持仓库时区。请更新浏览器，或请主管在其他设备上选择兼容的时区，然后重新连接。'
+     :online.value?'无法确认登录状态，请检查工作台连接。':'工作台未加载，请检查启动窗口后重试。'
  }
 }
 async function boot(){

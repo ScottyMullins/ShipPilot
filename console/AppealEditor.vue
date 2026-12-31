@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import {can} from './identity'
+import {can,secure} from './identity'
+import {region,platformName} from './region'
 import { computed, ref } from 'vue'
 import { bytes, keyframes, marks, materialLabels, topics, type Appeal, type Draft, type Index } from './appeal'
 import { moment, type Actor } from './shift'
@@ -12,6 +13,10 @@ defineEmits<{ build: [], send: [], print: [] }>()
 const file = ref('summary.png')
 const media = computed(() => props.record.files.filter(f => /\.(png|mp4)$/.test(f.name)))
 const editable = computed(() => can('appeal') && ['DRAFT', 'PREVIEW', 'REVOKED'].includes(props.record.status))
+// Simulation formats remain available. A name on the warehouse list never
+// grants permission to export an appeal under an unverified platform policy.
+const platforms=computed(()=>[...new Set(['SIM','IMAGES',...(secure.value?region.value.platforms:Object.keys(props.profiles)),props.record.platform])])
+const rule=(key:string)=>Object.hasOwn(props.profiles,key)?props.profiles[key as keyof Index['profiles']]:undefined
 const current = computed(() => props.profiles[props.draft.platform])
 const valid = computed(() => {
   const d = props.draft
@@ -22,7 +27,7 @@ const markFile = computed(() => keyframes.find(k => k.mark === props.draft.mark)
 const spec = computed(() => props.record.spec)
 const has = (name: string) => props.record.files.some(f => f.name === name)
 function weight(grams: number | null) {
-  return grams == null ? '待核对' : grams.toLocaleString('zh-CN') + ' g'
+  return grams == null ? '待核对' : grams.toLocaleString(region.value.locale) + ' g'
 }
 function place(x: number, y: number) {
   if (!editable.value || props.busy) return
@@ -78,7 +83,7 @@ function place(x: number, y: number) {
         <legend>生成设置</legend>
         <label>申诉平台
           <select data-testid="appeal-platform" v-model="draft.platform">
-            <option v-for="(p, key) in profiles" :key="key" :value="key">{{ p.label }}{{ p.allowed ? '' : ' · 仅预览' }}</option>
+            <option v-for="key in platforms" :key="key" :value="key" :disabled="!rule(key)">{{ rule(key)?.label || platformName(key) }}{{ !rule(key) ? ' · 规则未核实' : rule(key)?.allowed ? '' : ' · 仅预览' }}</option>
           </select>
         </label>
         <p v-if="!current.allowed" class="bad" data-testid="appeal-platform-block">{{ current.reason }}</p>

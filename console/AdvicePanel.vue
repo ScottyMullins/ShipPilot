@@ -157,7 +157,7 @@ onUnmounted(()=>{live=false;clearTimeout(timer);clearPhotos()})
      <option value="DEMO">本机模拟</option>
      <option v-if="data.policy.authorized" value="CLOUD" :disabled="!data.policy.enabled">云端识别 · 6.3Astra</option>
     </select></label>
-    <small v-if="data.policy.authorized">{{data.policy.enabled?'今日云端已受理 '+data.policy.used+' / '+data.policy.limit+' 次':'云端未启用或额度不足'}}</small>
+    <small v-if="data.policy.authorized">{{data.policy.enabled?'每日云端额度剩余 '+Math.max(0,data.policy.limit-data.policy.used)+' / '+data.policy.limit+' 次':'云端未启用或额度不足'}}</small>
    </div>
    <p v-if="mode==='DEMO'" class="origin" data-testid="ai-demo">仅核对亮度和演练条码，**不调用云端模型**，也不判断品类和瑕疵。</p>
    <p v-else class="origin">使用 {{data.policy.model}}，推理等级极高。仅发送下方预览图，云端调用可能产生费用。请裁掉姓名、电话、地址、人脸和真实面单。</p>

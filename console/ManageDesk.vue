@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone} from './region'
 import {principal,secure,can} from './identity'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { request, type Lab, type Site } from './session'
@@ -21,6 +22,7 @@ import {learn,swap} from './names'
 import SiteHandover from './SiteHandover.vue'
 import SiteName from './SiteName.vue'
 import SiteNames from './SiteNames.vue'
+import RegionSettings from './RegionSettings.vue'
 import FieldRecord from './FieldRecord.vue'
 import LiveRecord from './LiveRecord.vue'
 import FleetDesk from './FleetDesk.vue'
@@ -185,7 +187,7 @@ function record(id:string) {
 <div class="management" data-testid="management" :aria-busy="busy">
   <div class="spread toolbar">
     <span v-if="data">{{ ui(data.shop) }} · {{ data.warehouse }}　{{ who(actor) }}　{{ localTime(data.at) }} 更新</span>
-    <span v-else>本店记录 · {{ who(actor) }} · 北京时间</span>
+    <span v-else>本店记录 · {{ who(actor) }} · {{zone}}</span>
     <div class="choices">
       <button v-if="panel==='overview' && data" :disabled="busy" class="solid" @click="download(data)">下载运营报表</button>
       <button :disabled="busy" @click="refresh()">{{ busy ? '正在核对…' : '刷新数据' }}</button>
@@ -262,6 +264,7 @@ function record(id:string) {
           <p class="sub trail-line"><span>参考件 <b>{{ post.device.calibration_mg.map(n=>n/1000+' g').join(' / ') }}</b></span><span>最近自检 <b>{{ localTime(post.device.at) }}</b></span><span>上次正常 <b>{{ localTime(post.device.last_good) }}</b></span><span>{{ post.device.firmware }}</span></p>
         </section>
       </div>
+      <RegionSettings v-if="secure && can('manage')" :auth="lab.auth[actor]||{}" :central="data.naming.central"/>
       <SiteNames v-if="secure" :naming="data.naming" :auth="lab.auth[actor]||{}" @done="refresh()"/>
       <FieldRecord v-if="!lab.hosted"/>
       <LiveRecord v-if="!lab.hosted && secure && can('manage')" />

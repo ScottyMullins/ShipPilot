@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {request,type Site,type Lab,type Status} from './session'
 type Tare = {packaging_g:number|null,ice_g:number|null,other_tare_g:number|null}
@@ -101,7 +102,7 @@ async function tare(ice:number|null){
   }
   return command('SET_TARE',{...fields,tare_record_id:ref})
 }
-const fmt=(n:number|null)=>n===null?'—':n.toLocaleString('en-US')+' g'
+const fmt=(n:number|null)=>n===null?'—':n.toLocaleString(region.value.locale)+' g'
 const stamp=ref(Date.now())
 const elapsed=computed(()=>Math.max(0,Math.floor((stamp.value-Date.parse(d.value?.started||""))/1000))||0)
 let gun:string|null=null

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,region} from './region'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { request, type Lab, type Site } from './session'
 import {
@@ -52,7 +53,7 @@ function update(data: ShiftState) {
   state.value = data
   left.value = data.incident?.remaining_s || 0
   deadline = performance.now() + left.value * 1000
-  now.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  now.value = siteStamp(Date.now(),'seconds')
 }
 async function load(id: number) {
   const data: ShiftState = await request('/shift/state?station=' + station.value, await auth())
@@ -201,7 +202,7 @@ onUnmounted(() => {
         <div><dt>已封存</dt><dd>{{ monitor.sealed }}</dd></div>
         <div><dt>已核验</dt><dd>{{ monitor.verified }}</dd></div>
         <div><dt>最久待核验</dt><dd>{{ monitor.pending ? duration(monitor.oldest_s) : '—' }}</dd></div>
-        <div><dt>剩余磁盘</dt><dd>{{ monitor.free_mb.toLocaleString() }} MB</dd></div>
+        <div><dt>剩余磁盘</dt><dd>{{ monitor.free_mb.toLocaleString(region.locale) }} MB</dd></div>
       </dl>
       <p>更新于 {{ now }} · 试点状态为{{ pilotModes[monitor.pilot_mode] || monitor.pilot_mode }}。开录还需有效工位许可及店铺、试点准入。备用台只作提示，未自动转单。</p>
       <p v-if="monitor.shop_paused" class="warning">**店铺已暂停新增**。可先登记告警，再到「值班台」核实原因。</p>

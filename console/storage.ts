@@ -1,3 +1,4 @@
+import {siteStamp,region} from './region'
 export type Drill = {
  at:string,seconds:number,orders:number,cases:number,evidence:number,receipts:number,files:number,holds:number,audit:number,anchored:number,consistent:boolean
 }
@@ -45,12 +46,12 @@ export function explain(message:string){
 }
 export function stamp(value:string|null){
  if(!value||!Number.isFinite(Date.parse(value)))return '暂无记录'
- return new Date(value).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hourCycle:'h23'})
+ return siteStamp(value)
 }
 export function bytes(value:number){
  if(!Number.isFinite(value)||value<0)return '未知'
  const units=['B','KiB','MiB','GiB','TiB']
  let i=0
  while(value>=1024&&i<units.length-1){value/=1024;i++}
- return value.toLocaleString('zh-CN',{maximumFractionDigits:i===0?0:2})+' '+units[i]
+ return value.toLocaleString(region.value.locale,{maximumFractionDigits:i===0?0:2})+' '+units[i]
 }

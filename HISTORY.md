@@ -2,21 +2,21 @@
 
 ## 原片归集与退货验货版 1.2.0
 
-先读[全链路试运行与交接](docs/全链路试运行与交接.md)。同一份 `ShipPilot-1.2.0-x64.exe` 可部署为单机工作台、中央机或联网工位。打包员与收件员在各自岗位打开「原片采集」，主管在「管理后台 → 中央原件」核对同编号的发货和退货原件。未接设备时使用模拟模式，正式平台交易与现场签认仍待验证。
+先读[全链路试运行与交接](docs/end-to-end-handover.zh-CN.md)。同一份 `ShipPilot-1.2.0-x64.exe` 可部署为单机工作台、中央机或联网工位。打包员与收件员在各自岗位打开「原片采集」，主管在「管理后台 → 中央原件」核对同编号的发货和退货原件。未接设备时使用模拟模式，正式平台交易与现场签认仍待验证。
 
-[开发与复验说明](docs/全链路开发与复验.md)列出数据位置、接口、断网续传和补测方法。升级前先保全旧库及独立工具的原件目录。已有新版原件时请保留可读取新版数据的程序和完整备份。
+[开发与复验说明](docs/end-to-end-testing.zh-CN.md)列出数据位置、接口、断网续传和补测方法。升级前先保全旧库及独立工具的原件目录。已有新版原件时请保留可读取新版数据的程序和完整备份。
 
 ## 历史版本 1.1.1 的仓库试运行准备
 
-先读[岗位走查与现场试运行手册](docs/仓库试运行与质量审查.md)。用单独交付的 `ShipPilot-1.1.1-x64.exe` 在隔离账户试装。现场核对可直接打开[离线逐单核对页](docs/交班逐单核对.html)，配合[班次记录表](docs/仓库试运行记录表.csv)和[安装复验表](docs/安装部署现场复验表.csv)使用。工作台仍按模拟业务运行。
+先读[岗位走查与现场试运行手册](docs/warehouse-pilot-and-quality.zh-CN.md)。用单独交付的 `ShipPilot-1.1.1-x64.exe` 在隔离账户试装。现场核对可直接打开[离线逐单核对页](docs/handover-checklist.zh-CN.html)，配合[班次记录表](docs/warehouse-pilot-log.csv)和[安装复验表](docs/deployment-field-checklist.csv)使用。工作台仍按模拟业务运行。
 
-开发人员可运行 [verify-warehouse.cmd](verify-warehouse.cmd)。[自动化验收](docs/仓库试运行验收明细.csv)、[浏览器走查](docs/仓库岗位界面走查明细.csv)和[交付摘要](docs/evidence-warehouse/summary.json)记录本轮结果。历史版本的源码哈希请在相应归档包中核验。
+开发人员可运行 [verify-warehouse.cmd](verify-warehouse.cmd)。[自动化验收](docs/warehouse-pilot-checks.csv)、[浏览器走查](docs/warehouse-ui-walkthrough.csv)和[交付摘要](docs/evidence-warehouse/summary.json)记录本轮结果。历史版本的源码哈希请在相应归档包中核验。
 
 ## 历史版本 1.1.0 的安装说明
 
-仓库试用请先读[安装、升级与现场交接手册](docs/安装部署与现场交接.md)。运行单独交付的 `ShipPilot-1.1.0-x64.exe`，选择单机工作台、中央机或联网工位。后续从 `%LOCALAPPDATA%\ShipPilotApp\ShipPilot.exe` 进入运维中心。安装版自带运行环境。首次安装、升级、回退和诊断均保留模拟业务范围，现场签认另行办理。
+仓库试用请先读[安装、升级与现场交接手册](docs/deployment-and-handover.zh-CN.md)。运行单独交付的 `ShipPilot-1.1.0-x64.exe`，选择单机工作台、中央机或联网工位。后续从 `%LOCALAPPDATA%\ShipPilotApp\ShipPilot.exe` 进入运维中心。安装版自带运行环境。首次安装、升级、回退和诊断均保留模拟业务范围，现场签认另行办理。
 
-维护人员可在源码目录执行 [verify-delivery.cmd](verify-delivery.cmd) 复验。参见[逐项记录](docs/安装部署验收明细.csv)、[运行结果](docs/evidence-delivery/summary.json)及[现场复验表](docs/安装部署现场复验表.csv)。旧版验收资料记录当时的源码和环境，历史哈希需在对应版本包中核验。
+维护人员可在源码目录执行 [verify-delivery.cmd](verify-delivery.cmd) 复验。参见[逐项记录](docs/deployment-checks.csv)、[运行结果](docs/evidence-delivery/summary.json)及[现场复验表](docs/deployment-field-checklist.csv)。旧版验收资料记录当时的源码和环境，历史哈希需在对应版本包中核验。
 
 ## 从源码启动与保留数据
 
@@ -28,23 +28,23 @@
 
 **正常启动会保留业务数据。** 订单、退件、交接、工位录像和签收凭证保存在当前 Windows 用户的 `%LOCALAPPDATA%\ShipPilot`。退出后旧登录会话失效。再次启动时，请使用原账号登录并重新领取工位许可。仍只使用模拟数据。
 
-**第一次启动前**，如需把备份写到另一块磁盘，请先按[备份目录设置](docs/业务持久化与恢复.md#备份放在哪里)指定绝对路径。默认备份和主库在同一台电脑，无法防范整机损坏。管理员可在「备份与恢复」中验证备份、执行隔离演练或办理双人审批。主库无法打开时请保留整个目录，按[离线恢复流程](docs/业务持久化与恢复.md#工作台无法启动时)处理。
+**第一次启动前**，如需把备份写到另一块磁盘，请先按[备份目录设置](docs/data-storage-and-recovery.zh-CN.md#备份放在哪里)指定绝对路径。默认备份和主库在同一台电脑，无法防范整机损坏。管理员可在「备份与恢复」中验证备份、执行隔离演练或办理双人审批。主库无法打开时请保留整个目录，按[离线恢复流程](docs/data-storage-and-recovery.zh-CN.md#工作台无法启动时)处理。
 
 ## 中央服务常驻运行和恢复
 
-从[部署与恢复手册](docs/中央服务与灾难恢复.md)开始。首次演练先用独立目录配置中央备份，再运行 [hub-runtime.cmd](hub-runtime.cmd)。有了首份可用备份，主管就能在「管理后台 → 工位与设备 → 打开中央调度台」查看服务、备份和证书，派发模拟包裹。
+从[部署与恢复手册](docs/hub-and-disaster-recovery.zh-CN.md)开始。首次演练先用独立目录配置中央备份，再运行 [hub-runtime.cmd](hub-runtime.cmd)。有了首份可用备份，主管就能在「管理后台 → 工位与设备 → 打开中央调度台」查看服务、备份和证书，派发模拟包裹。
 
 Windows 服务需要在目标机单独注册并授权。恢复后的新库保持隔离，须逐笔核对清单、确认原机停用，再启用和重新配对。本版完成了本机模拟演练，尚未在仓库安装服务或接入真实设备。
 
-[运行界面](docs/evidence-dr/browser/service-RUNNING-1360.png) · [验收汇总](docs/evidence-dr/summary.json) · [逐项明细](docs/中央服务与灾难恢复验收明细.csv) · [现场复验表](docs/中央服务现场复验表.csv)
+[运行界面](docs/evidence-dr/browser/service-RUNNING-1360.png) · [验收汇总](docs/evidence-dr/summary.json) · [逐项明细](docs/hub-and-disaster-recovery-checks.csv) · [现场复验表](docs/hub-field-checklist.csv)
 
 ## 跨计算机联网与中央服务
 
-要在不同电脑上做调度演练，请先按[联网部署手册](docs/跨计算机联网与中央服务部署.md)在中央机运行 [central-service.cmd](central-service.cmd)，再给每个工位分别签发配对文件。工位通过 [station-node.cmd](station-node.cmd) 注册后保持在线。主管从中央机打开工作台，在「管理后台 → 工位与设备 → 打开中央调度台」派发测试包裹。工作台页面只在中央机本地使用。
+要在不同电脑上做调度演练，请先按[联网部署手册](docs/networking-and-hub-deployment.zh-CN.md)在中央机运行 [central-service.cmd](central-service.cmd)，再给每个工位分别签发配对文件。工位通过 [station-node.cmd](station-node.cmd) 注册后保持在线。主管从中央机打开工作台，在「管理后台 → 工位与设备 → 打开中央调度台」派发测试包裹。工作台页面只在中央机本地使用。
 
 首次了解流程时，可以在同一台电脑上运行中央服务和独立工位进程。每台工位使用自己的目录。当前包裹、重量和双路录像来自模拟器，已在本机回环网络验证传输和恢复。尚未完成仓库跨机、真机或生产验收。
 
-[调度台预览](docs/evidence-network/browser/board-1360.png) · [告警处理](docs/evidence-network/browser/alerts-360.png) · [测试汇总](docs/evidence-network/summary.json) · [逐项验收](docs/联网与中央服务验收明细.csv) · [现场复验表](docs/联网现场复验记录表.csv)
+[调度台预览](docs/evidence-network/browser/board-1360.png) · [告警处理](docs/evidence-network/browser/alerts-360.png) · [测试汇总](docs/evidence-network/summary.json) · [逐项验收](docs/networking-and-hub-checks.csv) · [现场复验表](docs/networking-field-checklist.csv)
 
 ## 多工位值班台
 
@@ -52,7 +52,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 四台工位在本机演练，调度不会创建业务订单或控制设备。需要同时查看 ST-03 原片服务时，按手册配置两个启动窗口。每次启动都要核对页面上的「原片服务 ST-03」和最后报告时间。只看到工作台模拟自检时，无法判断原片服务是否在线。
 
-[操作与故障处置](docs/多工位协同与集中监控.md) · [值班台预览](docs/evidence-fleet/browser/board-1360.png) · [验收汇总](docs/evidence-fleet/summary.json) · [逐项明细](docs/多工位协同与集中监控验收明细.csv) · [现场复验表](docs/多工位现场复验记录表.csv)
+[操作与故障处置](docs/multi-station-monitoring.zh-CN.md) · [值班台预览](docs/evidence-fleet/browser/board-1360.png) · [验收汇总](docs/evidence-fleet/summary.json) · [逐项明细](docs/multi-station-monitoring-checks.csv) · [现场复验表](docs/multi-station-field-checklist.csv)
 
 ## ST-03 原片入链与工位常驻服务
 
@@ -60,21 +60,21 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 持续监测请使用 `serve`，保持窗口开启。设备重连后需由操作员发起新作业。合格录像会按原文件字节进入本机隔离测试订单，签收凭证和录像保留在指定目录。此入口不会修改日常业务库，也不会开通生产接单。
 
-[使用、故障处置与复验](docs/原片入链与工位常驻服务.md) · [测试汇总](docs/evidence-live/summary.json) · [逐项明细](docs/原片入链与工位常驻服务验收明细.csv) · [主管核对页](docs/evidence-live/browser/proof-1360.png)
+[使用、故障处置与复验](docs/original-media-and-station-service.zh-CN.md) · [测试汇总](docs/evidence-live/summary.json) · [逐项明细](docs/original-media-and-station-service-checks.csv) · [主管核对页](docs/evidence-live/browser/proof-1360.png)
 
 ## ST-03 单工位试运行（保留的单次入口）
 
 在 Windows x64 上双击 [field-station.cmd](field-station.cmd)，默认用模拟设备和一笔临时测试单，结果写入新目录。看到「试运行通过」后，单独保存窗口中的文件摘要。仓库主管可在「管理后台 → 工位与设备 → 单工位试运行记录」打开该目录的 `report.json` 核对结果。工作台不会读取串口、开启相机或接收录像。
 
-真机接入需要先在本机指定硬件配置。可单独接入串口设备组、双路相机组，或两组一起接入。请先看[设备配置、复验与异常处置](docs/单工位硬件接入与试运行.md)。现场片段只保存在本轮目录，业务演练始终使用测试账号、模拟订单和合成录像，试运行通过不会开放生产入口。
+真机接入需要先在本机指定硬件配置。可单独接入串口设备组、双路相机组，或两组一起接入。请先看[设备配置、复验与异常处置](docs/single-station-hardware.zh-CN.md)。现场片段只保存在本轮目录，业务演练始终使用测试账号、模拟订单和合成录像，试运行通过不会开放生产入口。
 
-[测试汇总](docs/evidence-field/summary.json) · [逐项验收明细](docs/单工位硬件接入与试运行验收明细.csv) · [现场记录表](docs/单工位现场复验记录表.csv)
+[测试汇总](docs/evidence-field/summary.json) · [逐项验收明细](docs/single-station-hardware-checks.csv) · [现场记录表](docs/single-station-field-checklist.csv)
 
 ## 交付前全系统审查版
 
 售后提交时连接中断，请留在当前页面，使用「按原请求查回」。看到「已受理」后核对原案，再决定是否同单另行申请。收到待分摊的平台回执时，先由风控人员登记数量，再由另一名主管确认，最后按原回执办结。
 
-[操作说明、测试范围和已知限制](docs/交付前全系统审查与复验.md) · [逐项验收明细](docs/交付前全系统审查验收明细.csv) · [验收汇总](docs/evidence-readiness/summary.json) · [查看中断提示](docs/evidence-readiness/browser/pending-360.png)
+[操作说明、测试范围和已知限制](docs/system-review-and-retesting.zh-CN.md) · [逐项验收明细](docs/system-review-checks.csv) · [验收汇总](docs/evidence-readiness/summary.json) · [查看中断提示](docs/evidence-readiness/browser/pending-360.png)
 
 ## H09　组件故障隔离与降级恢复
 
@@ -82,7 +82,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 主管在「管理后台 → 签收与签时」核对原签收与请求号。已排队的材料等候处理，超时的申请须在服务恢复后由主管确认重试。界面内的签时机构为本机模拟，凭证没有外部授时效力。
 
-[操作与异常处置](docs/H09组件故障隔离与降级恢复.md) · [接口与复跑方法](docs/H09逐项验收.md) · [逐项明细](docs/H09组件故障隔离与降级恢复验收明细.csv) · [现场复验记录表](docs/H09现场复验记录表.csv) · [查看隔离页](docs/evidence-fault/fault/browser/fault/isolate-1360.png)
+[操作与异常处置](docs/H09-fault-isolation-and-recovery.zh-CN.md) · [接口与复跑方法](docs/H09-acceptance.zh-CN.md) · [逐项明细](docs/H09-fault-isolation-and-recovery-checks.csv) · [现场复验记录表](docs/H09-field-checklist.csv) · [查看隔离页](docs/evidence-fault/fault/browser/fault/isolate-1360.png)
 
 ## H08　试点与班次管理
 
@@ -90,7 +90,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 **首次批准会让该工位持续受排班管控。** 即使批准的是明天的班次，从批准时起，空档期也不能接新单。请先排好当前班，再安排后续班次。旧版升级不会自动启用管控。批次批准仅用于本机模拟，现场签认和生产放行仍待办理。
 
-[操作与异常处置](docs/H08试点与班次管理.md) · [接口与复跑方法](docs/H08逐项验收.md) · [逐项明细](docs/H08试点与班次管理验收明细.csv) · [现场复验记录表](docs/H08现场复验记录表.csv) · [查看审批页](docs/evidence-trial/trial/browser/trial/approval-1360.png)
+[操作与异常处置](docs/H08-pilot-and-shifts.zh-CN.md) · [接口与复跑方法](docs/H08-acceptance.zh-CN.md) · [逐项明细](docs/H08-pilot-and-shifts-checks.csv) · [现场复验记录表](docs/H08-field-checklist.csv) · [查看审批页](docs/evidence-trial/trial/browser/trial/approval-1360.png)
 
 ## H07　服务停用、版本切换与安全回滚
 
@@ -98,7 +98,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 当前可切换的是本机签名服务组件和两处模拟工位组件。回滚保留当前业务库和新增凭证。现场设备、生产部署及放行签字仍待复验。
 
-[值班操作与异常处置](docs/H07服务停用与安全回滚.md) · [验收记录和复跑方法](docs/H07逐项验收.md) · [逐项明细](docs/H07服务停用与安全回滚验收明细.csv) · [查看版本选择页](docs/evidence-switch/switch/browser/switch/selection-1360.png)
+[值班操作与异常处置](docs/H07-service-shutdown-and-rollback.zh-CN.md) · [验收记录和复跑方法](docs/H07-acceptance.zh-CN.md) · [逐项明细](docs/H07-service-shutdown-and-rollback-checks.csv) · [查看版本选择页](docs/evidence-switch/switch/browser/switch/selection-1360.png)
 
 ## H06　逐件核对与隔离恢复
 
@@ -106,19 +106,19 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 首次使用本版前，如需单独保存核查清单，请先设置 `SHIP_WITNESS_DIR`。旧备份缺少独立清单时仍可沿用原有核验流程，需新建备份才能使用逐件核查。默认清单和备份在本机。现场跨域恢复和生产放行仍待验证。
 
-[核查操作与异常处置](docs/H06逐件对账与隔离恢复.md) · [本轮验收及复跑方法](docs/H06逐项验收.md) · [逐项明细](docs/H06逐件对账与隔离恢复验收明细.csv) · [查看核查页](docs/evidence-continuity/continuity/browser/continuity/inspection-1360.png)
+[核查操作与异常处置](docs/H06-reconciliation-and-isolated-recovery.zh-CN.md) · [本轮验收及复跑方法](docs/H06-acceptance.zh-CN.md) · [逐项明细](docs/H06-reconciliation-and-isolated-recovery-checks.csv) · [查看核查页](docs/evidence-continuity/continuity/browser/continuity/inspection-1360.png)
 
 ## 相关手册
 
-[数据与恢复手册](docs/业务持久化与恢复.md) · [迁移设计和验收记录](docs/业务持久化与恢复逐项验收.md) · [逐项明细](docs/业务持久化与恢复验收明细.csv) · [恢复演练截图](docs/evidence-storage/storage/browser/storage/drill-1360.png)
+[数据与恢复手册](docs/data-storage-and-recovery.zh-CN.md) · [迁移设计和验收记录](docs/data-storage-and-recovery-acceptance.zh-CN.md) · [逐项明细](docs/data-storage-and-recovery-checks.csv) · [恢复演练截图](docs/evidence-storage/storage/browser/storage/drill-1360.png)
 
-[登录与岗位操作手册](docs/独立登录与岗位权限.md) · [接口和逐项验收](docs/独立登录与岗位权限逐项验收.md) · [测试明细](docs/独立登录与岗位权限验收明细.csv) · [登录页截图](docs/evidence-identity/identity/browser/identity/iam-login-1360.png)
+[登录与岗位操作手册](docs/authentication-and-roles.zh-CN.md) · [接口和逐项验收](docs/authentication-and-roles-acceptance.zh-CN.md) · [测试明细](docs/authentication-and-roles-checks.csv) · [登录页截图](docs/evidence-identity/identity/browser/identity/iam-login-1360.png)
 
 ## 工程联调与历史版本
 
-需要联调原有模拟身份、设备故障和分阶段验收时，在项目目录打开 PowerShell，运行 `./start.cmd --engineering`。该入口使用独立的临时业务库，无法切换到默认实例的账号和业务会话。点页眉「岗位工作台」可在同一次联调中打开[五个模拟岗位](docs/五岗位工作台.md)。
+需要联调原有模拟身份、设备故障和分阶段验收时，在项目目录打开 PowerShell，运行 `./start.cmd --engineering`。该入口使用独立的临时业务库，无法切换到默认实例的账号和业务会话。点页眉「岗位工作台」可在同一次联调中打开[五个模拟岗位](docs/role-workstations.zh-CN.md)。
 
-以下历次说明描述工程联调模式。当前版全量业务验收和中央调度台页面检查命令为 `./verify-network.cmd --ui`，依赖和复跑范围见[验收说明](docs/跨计算机联网与中央服务部署.md)。历次验收保留各自交付时的文件摘要。核对本版源码与证据请使用 [本版交付检查脚本](docs/evidence-network/tests/check_delivery.py)。
+以下历次说明描述工程联调模式。当前版全量业务验收和中央调度台页面检查命令为 `./verify-network.cmd --ui`，依赖和复跑范围见[验收说明](docs/networking-and-hub-deployment.zh-CN.md)。历次验收保留各自交付时的文件摘要。核对本版源码与证据请使用 [本版交付检查脚本](docs/evidence-network/tests/check_delivery.py)。
 
 ## H04、H05　申诉材料与交付
 
@@ -128,7 +128,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 **仅在本机演练。** 两个模拟平台可走完整流程。淘宝、拼多多和抖店的规则尚未核实，只能内部预览。五秒读图提供练习统计，正式验收需要独立读者参加。
 
-[操作和故障处理](docs/申诉材料与交付.md) · [逐项验收记录](docs/申诉材料与交付逐项验收.md) · [761 项用例明细](docs/申诉材料与交付验收明细.csv) · [查看打印稿](docs/evidence-appeal/browser/summary.pdf)
+[操作和故障处理](docs/appeal-packages.zh-CN.md) · [逐项验收记录](docs/appeal-packages-acceptance.zh-CN.md) · [761 项用例明细](docs/appeal-packages-checks.csv) · [查看打印稿](docs/evidence-appeal/browser/summary.pdf)
 
 准备好下文的 Chrome 和 Playwright 后，在项目根目录用 PowerShell 执行 `./verify-appeal.cmd --ui` 可复跑全部阶段。只跑 H04、H05 用 `./verify-appeal.cmd --appeal-only --ui`。新结果写入 `artifacts/appeal`。
 
@@ -138,7 +138,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 先在「负载模拟」里查看断网三班后的积压，再到「采样核查」核对时间与字节收支。要看逐件结果，先在「工位作业」完成一单，分别在上传前和签收后执行「本机对账」。只有主管确认「转首班值守」才会因本次检查暂停该工位的新单。
 
-[操作与开发说明](docs/连续运行与断网恢复.md) · [连续运行验收记录](docs/连续运行逐项验收.md) · [612 项用例明细](docs/连续运行验收明细.csv) · [发货台演练截图](docs/evidence-endurance/browser/model-1360.png)
+[操作与开发说明](docs/continuity-and-offline-recovery.zh-CN.md) · [连续运行验收记录](docs/continuity-acceptance.zh-CN.md) · [612 项用例明细](docs/continuity-checks.csv) · [发货台演练截图](docs/evidence-endurance/browser/model-1360.png)
 
 准备好下文的 Chrome 和 Playwright 后，可在项目根目录用 PowerShell 执行 `./verify-endurance.cmd --ui` 复跑全部阶段。只复跑本阶段用 `./verify-endurance.cmd --endurance-only --ui`。新结果写入 `artifacts/endurance`，随包提供的历史报告保存在 `docs` 下。
 
@@ -148,7 +148,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 **本版只开放本机模拟。** 选择 3 路或 4 路会增加试录压力，订单作业仍使用主路与侧路。联调启动后会暂停所选工位的新单，原限量批次需重新申请。测试结束前请导出记录并单独保存指纹。
 
-[联调操作与开发说明](docs/设备联调与多路试录.md) · [设备阶段验收记录](docs/设备联调逐项验收.md) · [479 项用例明细](docs/设备联调验收明细.csv) · [双工位试录结果](docs/evidence-rig/series/profiles.csv)
+[联调操作与开发说明](docs/device-integration-and-recording.zh-CN.md) · [设备阶段验收记录](docs/device-integration-acceptance.zh-CN.md) · [479 项用例明细](docs/device-integration-checks.csv) · [双工位试录结果](docs/evidence-rig/series/profiles.csv)
 
 准备好 Chrome 和下文所列的 Playwright 依赖后，在 PowerShell 运行 `./verify-rig.cmd --ui` 可复跑全部阶段。只运行设备专项和浏览器检查用 `./verify-rig.cmd --rig-only --ui`。
 
@@ -156,9 +156,9 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 本版可在两台模拟工位处理停单、复测、双人复工与交接班。解压后按下方启动说明打开应用，在工程联调台第二行导航选择「首班值守」。可先用主管甲在 ST-03 模拟主路停写并认领，完成正常复测后切换主管乙确认复工。页面下方可展开一笔发货与退件的七岗位联调存档。
 
-**仅供本机模拟，现场放行保持关闭。** [操作与开发说明](docs/首班值守与跨岗联调.md) · [首班阶段验收记录](docs/首班值守逐项验收.md) · [376 项用例明细](docs/首班联调验收明细.csv)
+**仅供本机模拟，现场放行保持关闭。** [操作与开发说明](docs/first-shift-and-handoffs.zh-CN.md) · [首班阶段验收记录](docs/first-shift-acceptance.zh-CN.md) · [376 项用例明细](docs/first-shift-checks.csv)
 
-完成浏览器测试依赖准备后，在 PowerShell 运行 `./verify-shift.cmd --ui` 可依次复跑各阶段和首班联调。只跑本阶段用 `./verify-shift.cmd --shift-only --ui`。上一版的 [327 项测试报告](docs/全产品测试报告.md)和[测试明细](docs/全产品测试明细.csv)保留供对照。
+完成浏览器测试依赖准备后，在 PowerShell 运行 `./verify-shift.cmd --ui` 可依次复跑各阶段和首班联调。只跑本阶段用 `./verify-shift.cmd --shift-only --ui`。上一版的 [327 项测试报告](docs/system-test-report.zh-CN.md)和[测试明细](docs/system-test-cases.csv)保留供对照。
 
 ## 试点准备与首班演练
 
@@ -168,7 +168,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 退出前分别导出需要保留的工位记录，另存页面显示的公钥指纹。关掉启动窗口后，临时业务库和凭据不再可用。没有接入真实相机、秤、商户或外部申诉平台，九项模拟检查通过也不会改变现场签认状态。
 
-[操作与实现说明](docs/试点准备与演练.md) · [上轮试点验收与现场缺口](docs/试点逐项验收.md) · [上轮测试追溯表](docs/试点验收追溯.csv) · [接口合同](contracts/pilot.json) · [现场复验清单](docs/现场复验清单.csv)
+[操作与实现说明](docs/pilot-rehearsal.zh-CN.md) · [上轮试点验收与现场缺口](docs/pilot-acceptance.zh-CN.md) · [上轮测试追溯表](docs/pilot-traceability.csv) · [接口合同](contracts/pilot.json) · [现场复验清单](docs/field-checklist.csv)
 
 在 PowerShell 运行 `./verify-pilot.cmd --ui` 可复跑前三期和试点专项。只跑试点专项用 `./verify-pilot.cmd --pilot-only --ui`。浏览器测试依赖 Chrome、Playwright，安装方式见下文。若不传 `--ui`，验收脚本会跳过浏览器操作。首次启动只需使用 start.cmd。
 
@@ -182,7 +182,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 2. 在“离线对照”查看同一组图片的漏检和复核工作量。进入“影子评估”，以模拟评估岗运行离线对照。保留原有业务规则，当前合成数据未通过灰度门槛。
 3. 在“时间凭证”模拟机构超时后恢复重试，核对三种时间。最后在“升级与回退”模拟新版启动失败，确认旧读取器仍能读取待传队列。
 
-[三期开发与联调](docs/三期开发与联调.md) · [逐项验收与放行判断](docs/三期逐项验收.md) · [测试追溯表](docs/三期验收追溯.csv) · [接口清单](contracts/phase3.json) · [标注页截图](docs/evidence-p3/labels.png)
+[三期开发与联调](docs/phase-3-integration.zh-CN.md) · [逐项验收与放行判断](docs/phase-3-acceptance.zh-CN.md) · [测试追溯表](docs/phase-3-traceability.csv) · [接口清单](contracts/phase3.json) · [标注页截图](docs/evidence-p3/labels.png)
 
 首次启动后，在 PowerShell 中运行 `./verify3.cmd --ui` 可复测三期及前两期，运行 `./verify3.cmd --phase3-only --ui` 只测三期。浏览器依赖见下方环境说明。默认 pytest 只收集一期常规用例。三期模拟签发机构、合成商品图和本地队列不能代替真机、真实盲审或现场放行。
 
@@ -193,19 +193,19 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 3. 在「关联核查」查看地址和电话的来源，选择地址、标记公共节点并说明理由。页面会更新关系图，审核结论仍由一期人工流程处理。
 4. 点「暂停队列」后再提交，等待 5 秒检查超时和原图入口。点「关闭分析」后可以直接走人工核对。最后点「恢复分析」。
 
-[二期联调说明](docs/二期开发与联调.md)　·　[逐项验收](docs/二期逐项验收.md)　·　[测试追溯表](docs/二期验收追溯.csv)　·　[接口合同](contracts/assist.json)　·　[桌面截图](docs/evidence-p2/desktop.png)　·　[窄屏截图](docs/evidence-p2/mobile.png)
+[二期联调说明](docs/phase-2-integration.zh-CN.md)　·　[逐项验收](docs/phase-2-acceptance.zh-CN.md)　·　[测试追溯表](docs/phase-2-traceability.csv)　·　[接口合同](contracts/assist.json)　·　[桌面截图](docs/evidence-p2/desktop.png)　·　[窄屏截图](docs/evidence-p2/mobile.png)
 
 在 PowerShell 中执行 `./verify2.cmd --ui` 可运行两期完整验收。仅复测二期使用 `./verify2.cmd --phase2-only --ui`。单独运行原有 verify.cmd 或默认 pytest 不会收集二期专项测试。Chrome、Playwright 安装方式见下方环境说明。服务只在本机回环地址提供模拟资料，演练图像与关系均不用于生产判断。
 
 ## 一期 D01—D30　开发与联调
 
-以下内容沿用一期的操作顺序。若要从空白库演练，重新启动程序后先做「订单联调」，再进入其他页面。原有一期记录保留为历史依据，本版复测结果见[五岗位工作台逐项验收](docs/五岗位工作台逐项验收.md)。
+以下内容沿用一期的操作顺序。若要从空白库演练，重新启动程序后先做「订单联调」，再进入其他页面。原有一期记录保留为历史依据，本版复测结果见[五岗位工作台逐项验收](docs/role-workstations-acceptance.zh-CN.md)。
 
 打包台和收货台可以完成扫码、双路录像、称量、封存、上传与回执复验。打开「封存与签收」可以分别查看业务归属、材料完整性、本机验签和时间证明。售后台可以受理退货退款或仅退款，登记实物交接、拆箱检查与人工意见。主管可以冻结材料、审批归属变更和分派待办。订单和售后使用本机 PostgreSQL，工位用 SQLite。设备信号、身份、包裹、参考件和上游回执均为模拟数据。
 
 新增的「审核与导出」可核对发退分项、处理断线期间的版本变化、申请查看原件、生成内部材料和撤回。值班台可看积压，按店铺暂停模拟写入。**本包仅在本机演练，未放行真实外发。**
 
-[逐项验收](docs/D01-D30验收记录.md)　·　[开发与联调](docs/D25-D30开发与联调.md)　·　[60 条开发检查](docs/开发检查-D01-D30.csv)　·　[内部核对单示例](docs/evidence30/phase30/preview.pdf)　·　[断线重连回放](docs/evidence30/reconnect.mp4)
+[逐项验收](docs/D01-D30-acceptance.zh-CN.md)　·　[开发与联调](docs/D25-D30-integration.zh-CN.md)　·　[60 条开发检查](docs/D01-D30-development-checklist.csv)　·　[内部核对单示例](docs/evidence30/phase30/preview.pdf)　·　[断线重连回放](docs/evidence30/reconnect.mp4)
 
 **本节所述联调页请从工程入口启动。** 源码包中附有编译后的网页。首次启动会在项目目录准备 Python 虚拟环境和临时数据库程序。程序只监听本机随机端口，自动打开带临时凭据的页面。不安装系统数据库服务，不读取现有业务库。页面标注「模拟环境」。
 
@@ -232,7 +232,7 @@ Windows 服务需要在目标机单独注册并授权。恢复后的新库保持
 
 完成第 12 步后，可直接用同一笔待补证申请试验。先在「审核与导出」选「主管 · A 店」，核对发退两侧的重量和缺项，再点「生成内部材料」。待补证案件只显示「仅供内部预览」。点击「查看核对单 PDF」后检查摘要和限制，填写理由并撤回。查看另一种路径时，使用材料完整且已经签收的发货证据创建一笔仅退款，确认版本、归属和核验结果后再生成内部材料。出现「可内部下载」时才可填写接收方引用和理由申请 ZIP。
 
-在「值班台」填写原因，暂停 SHOP-A 的新增写入，检查版本变化和队列，再恢复模拟写入。恢复不会开启外发或回收。复验步骤见[值班与回退](ops/release.md)。上一阶段的[169 项验收](docs/D01-D24验收记录.md)保留用于版本对照。
+在「值班台」填写原因，暂停 SHOP-A 的新增写入，检查版本变化和队列，再恢复模拟写入。恢复不会开启外发或回收。复验步骤见[值班与回退](ops/release.md)。上一阶段的[169 项验收](docs/D01-D24-acceptance.zh-CN.md)保留用于版本对照。
 
 ### 2　源码包和新电脑
 
@@ -295,10 +295,10 @@ npm.cmd run build
 |[core/feed.py](core/feed.py)、[console/Review.vue](console/Review.vue)|D25 授权摘要、分页、断线补取与草稿冲突|
 |[worker/export.py](worker/export.py)、[templates/appeal](templates/appeal)、[worker/bundle.py](worker/bundle.py)|D26 快照、核对单、脱敏及解包复验|
 |[core/grants.py](core/grants.py)、[gateway/stream.py](gateway/stream.py)|D27 短时授权、按段复核、撤回和更正|
-|[部署预检](deploy/README.md)、[恢复流程](ops/recover.md)、[双工位与硬件验证](docs/双工位与硬件验证.md)|D28—D29 隔离还原、双台预演与现场采样|
+|[部署预检](deploy/README.md)、[恢复流程](ops/recover.md)、[双工位与硬件验证](docs/paired-stations-and-hardware.zh-CN.md)|D28—D29 隔离还原、双台预演与现场采样|
 |[console/Ops.vue](console/Ops.vue)、[ops/gates.py](ops/gates.py)、[ops/oncall.md](ops/oncall.md)|D30 值班、按店停用和旧版读取验证|
 |[core/app.py](core/app.py)、[lab](lab)、[console](console)|FastAPI 应用工厂、本地实验运行器、Vue 3 与 TypeScript 页面|
 
-[D19—D24 开发与联调](docs/D19-D24开发与联调.md)说明操作条件、离线恢复与回执对账。[D13—D18 开发与联调](docs/D13-D18开发与联调.md)包含数据表、复演入口、异常处理和现场替换条件。查看[退件签收材料](docs/evidence24/delivery/return)或[发货签收材料](docs/evidence24/delivery/outbound)，可以按文中命令独立验签。原有[基础接口说明](docs/接口与数据约束.md)、[试点配置](docs/试点配置与验收.md)和 [D07—D12 联调说明](docs/D07-D12开发与联调.md)保留作阶段记录。
+[D19—D24 开发与联调](docs/D19-D24-integration.zh-CN.md)说明操作条件、离线恢复与回执对账。[D13—D18 开发与联调](docs/D13-D18-integration.zh-CN.md)包含数据表、复演入口、异常处理和现场替换条件。查看[退件签收材料](docs/evidence24/delivery/return)或[发货签收材料](docs/evidence24/delivery/outbound)，可以按文中命令独立验签。原有[基础接口说明](docs/api-and-data-contracts.zh-CN.md)、[试点配置](docs/pilot-configuration.zh-CN.md)和 [D07—D12 联调说明](docs/D07-D12-integration.zh-CN.md)保留作阶段记录。
 
 本机环境使用临时目录和演示密钥。正常退出会清空本次数据，已有验收快照不会被删除。需要测试重启恢复时用专门的恢复演练命令，不能靠关闭并重开 start.cmd 恢复上一轮演示。请不要录入真实订单、实物面单或个人信息。

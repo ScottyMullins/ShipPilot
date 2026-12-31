@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp} from './region'
 import {ref,computed,onMounted} from 'vue'
 import {request,type Lab} from './session'
 
@@ -284,7 +285,7 @@ onMounted(()=>run(()=>refresh()))
  <article v-for="e in frame.history" :key="e.revision">
   <b>v{{e.revision}}　{{e.actor}} · {{states[e.state]}}</b>　{{e.reason}}
   <p v-if="e.proposal">当时的候选 {{e.proposal.model_version}} · {{e.proposal.boxes.map(b=>info!.classes[b.class_id]+' ['+b.bbox.join(', ')+']').join('、')||'无'}}</p>
-  <p>{{e.boxes.map(b=>info!.classes[b.class_id]+' ['+b.bbox.join(', ')+']').join('、')||(e.negative?'已核实整图无目标':'无框，未确认无目标')}} · {{new Date(e.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}}</p>
+  <p>{{e.boxes.map(b=>info!.classes[b.class_id]+' ['+b.bbox.join(', ')+']').join('、')||(e.negative?'已核实整图无目标':'无框，未确认无目标')}} · {{siteStamp(e.at)}}</p>
  </article>
 </section>
 <section class="label" v-if="lead&&info">

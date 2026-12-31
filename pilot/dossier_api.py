@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import Response
 
 from core.common import Problem, require
+from pilot import region
 from pilot import dossier_store as store
 from pilot.chain_api import PREVIEWS
 from pilot.chain_queue import enabled
@@ -128,7 +129,7 @@ def handle(repo, req, user, data):
         with psycopg.connect(repo.env.owner) as c:
             if req.method == "GET":
                 c.execute("set transaction isolation level repeatable read, read only")
-            c.execute("set local timezone='Asia/Shanghai'")
+            region.localize(c)
             c.execute("set local lock_timeout='5s'")
             c.execute("set local statement_timeout='90s'")
             if req.method == "POST":

@@ -56,7 +56,8 @@ def resolve(root, rel):
 
 
 class Archive:
-    def __init__(self, path, row, meta, hook=None):
+    def __init__(self, path, row, meta, hook=None, *, time_zone="UTC"):
+        self.time_zone = time_zone
         self.db = path
         self.row = row
         self.meta = meta
@@ -297,7 +298,7 @@ class Pair:
         )
         self.raw = Clip(path, view, live=True)
         self.stamped = Clip(out, view, live=True)
-        self.overlay = Overlay(archive.sid, view)
+        self.overlay = Overlay(archive.sid, view, archive.time_zone)
         self.prev = 0
         self.last = start
 

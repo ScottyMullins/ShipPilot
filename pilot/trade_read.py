@@ -1,13 +1,12 @@
 """Bounded, role-specific views of synthetic commerce and the existing WH1 order book."""
 
 import re
-from datetime import timedelta
 
 from psycopg.rows import dict_row
 
-from core.common import now, require
+from core.common import require
 from pilot import trade_schema
-from pilot.trade_write import SCENARIOS, SHANGHAI, valid
+from pilot.trade_write import SCENARIOS, valid
 
 SIZE = 20
 STATES = ("WAIT", "SHIPPED", "SIGNED", "AFTER", "PENDING", "MANUAL")
@@ -22,7 +21,7 @@ def summary(c, money, manager):
     count = c.execute("""select count(*) from ship_p1.sale_order
         where tenant_id='DEMO' and shop_id='SHOP-A'""").fetchone()[0]
     result = dict(
-        ready=trade_schema.exists(c), desk=count, day=now().astimezone(SHANGHAI).date() - timedelta(days=1)
+        ready=trade_schema.exists(c), desk=count, day=c.execute("select current_date - 1").fetchone()[0]
     )
     if not result["ready"]:
         return result
@@ -142,7 +141,7 @@ def listing(c, q, money):
         else:
             # Another language can stand for several product names at once: "蜜柚|蜜桃".
             clauses.append("""o.id in(select oid from trade_line l join trade_sku s on s.id=l.sku
-                        where exists(select from unnest(%s::text[]) n where strpos(s.name,n)>0) or l.batch=%s)""")
+                        where exists(select from unnest(%s::text[]) n where strpos(lower(s.name),lower(n))>0) or l.batch=%s)""")
             values.extend([[n for n in phrase.split("|") if n], phrase.upper()])
     base = " from trade_order o where " + " and ".join(clauses)
     total = c.execute("select count(*)" + base, values).fetchone()[0]

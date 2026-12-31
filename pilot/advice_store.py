@@ -34,12 +34,13 @@ def clock(c):
     return c.execute("select date_trunc('milliseconds',clock_timestamp())").fetchone()[0]
 
 
-def used(c):
+def used(c, billing_zone=None):
     if not exists(c):
         return 0
     return c.execute("""select count(*) from ship_advice.advice_event
       where action='start' and body->>'mode'='CLOUD'
-        and at >= date_trunc('day',clock_timestamp(),'Asia/Shanghai')""").fetchone()[0]
+        and at >= date_trunc('day',clock_timestamp(),coalesce(%s,current_setting('TimeZone')))""",
+        (billing_zone,)).fetchone()[0]
 
 
 def append(c, scope, events, job, cmd, actor, op, body):

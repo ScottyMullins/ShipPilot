@@ -13,6 +13,10 @@
 
 **整个系统就是一张线路图。** 每个页面是一站，方块是停在那里等处理的包裹。**点哪一站，就进哪一步。** 橙色表示快到期。
 
+## 选择仓库所在地区
+
+首次打开工作台时，界面显示英文，采用洛杉矶时间和美元。选择「中文」即可切换界面语言。主管可以在「工位与设备」的「区域设置」中选择 12 个地区预设，核对当地日期、金额格式和示例商品，并指定仓库、工厂、销售平台及物流承运商。详见[地区设置说明](docs/regional-settings.zh-CN.md)。
+
 ## 一个包裹怎么走完全程
 
 ```mermaid
@@ -82,7 +86,7 @@ npm.cmd run build
 | --- | --- |
 | 找不到 Python 3.12 | 把 `P1_PYTHON` 设为它的 `python.exe` |
 | 已经设置过 `P1_PG_BIN` | 构建前先运行 `npm.cmd ci --ignore-scripts --no-audit --no-fund` |
-| 想装在 Linux 服务器上 | 看[服务器部署与运维](docs/服务器部署与运维.md) |
+| 想装在 Linux 服务器上 | 看[服务器部署与运维](docs/server-operations.zh-CN.md) |
 
 ## 改完怎么检查
 
@@ -93,7 +97,7 @@ npm.cmd run build
 | **只查一块** | `.\verify-orders.cmd`、`.\verify-dossier.cmd`、`.\verify-advice.cmd` 或 `.\verify-hosting.cmd` |
 | **识别、样本库、语言、登录** | `.\.venv\Scripts\python.exe -B -u -m tools.verify_languages --reports artifacts/languages`（或换成 `verify_recognition`、`verify_samples`、`verify_access`） |
 
-每个合并请求都会在 **Windows** 上跑这些检查，并在 **Linux** 上做一次全新安装。逐项结果见 [1.9.0 验收记录](docs/acceptance/1.9.0/README.md)。
+合并请求会运行 Windows 应用测试和快速基线检查，并在 Linux 上验证全新安装。完整基线需要手动启动验收流程并选择 `full`。逐项结果见 [1.9.0 验收记录](docs/acceptance/1.9.0/README.md)。
 
 ## 代码在哪里
 
@@ -111,10 +115,10 @@ npm.cmd run build
 
 | 想做的事 | 看哪一篇 |
 | --- | --- |
-| **生成订单、核对重量** | [订单中心与模拟经营](docs/订单中心与模拟经营.md) |
-| **找原片、核对证据** | [订单原片与售后证据](docs/订单原片与售后证据.md) |
-| **用 AI 识别、人工复核** | [云端识别与人工复核](docs/云端识别与人工复核.md) |
-| **管理样本、双人标注** | [第七阶段样本库与客户端](docs/第七阶段样本库与客户端.md) |
+| **生成订单、核对重量** | [订单中心与模拟经营](docs/order-center-and-simulation.zh-CN.md) |
+| **找原片、核对证据** | [订单原片与售后证据](docs/order-evidence.zh-CN.md) |
+| **用 AI 识别、人工复核** | [云端识别与人工复核](docs/cloud-recognition-and-review.zh-CN.md) |
+| **管理样本、双人标注** | [第七阶段样本库与客户端](docs/sample-library-and-client.zh-CN.md) |
 | **追溯早期版本** | [历史版本说明](HISTORY.md) |
 
 旧手册保留了当时的截图和版本号，界面以现在的程序为准。

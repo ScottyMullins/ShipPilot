@@ -1,29 +1,27 @@
-# 一期试点放行与回退
+# Pilot release criteria and rollback drill
 
-**当前仅可本地联调，未批准仓库试点。** 真实店铺白名单、试点批量、机位、当班人员、备用工位和平台模板均待确认。演示商店 SHOP-A、SHOP-B 不能用于正式放行。
+[Engineering guides](../docs/README.md) · [简体中文](release.zh-CN.md)
 
-## 放行前核对
+The D30 lab has no approval for a live warehouse. Keep automatic settlement, unapproved stores, unverified devices and external platform submission disabled. Use a separately approved scope for any physical trial.
 
-1. 技术负责人逐项查看[60 条开发检查](../docs/开发检查-D01-D30.csv)和[62 条追溯记录](../docs/一期验收追溯-D30.csv)。自动化用例按函数记录，原始场景按现场条件单独记录。T18-02 依赖未接入的后续期组件，建议条件性不适用，待签认，不能计入通过。
-2. 仓库负责人提供每档设备首帧、封签可读性、相邻面单、串单、秤误差和断网班次记录。客服主管确认十人读图、人工处理量和补证时限。安全负责人核对跨店访问、脱敏、回执与更正记录。
-3. 运维确认隔离恢复、历史公钥、外部锚点、原件版本和撤销台账。按证据号、素材号逐件核对。任何串单、越权、错引或未解释的丢失均阻止该范围放行。
-4. 在[放行表](../docs/一期放行表-D30.csv)填写人员、范围、依据与批准时间。先用一台已验设备处理批准批次，首班逐单清点。未核准的平台、未实测的设备档、自动赔付和后续模型保持关闭。有人签名也不能代替缺失的现场证据。
+## Review the release evidence
 
-## 回退演练
+1. Compare the [development checklist](../docs/D01-D30-development-checklist.csv) and [traceability matrix](../docs/D30-traceability.csv). Record blocked and untested cases separately. T18-02 depends on additional components and needs an explicit disposition.
+2. Ask the warehouse lead for first frames, seal legibility, neighboring-label privacy, cross-parcel checks, scale accuracy and an offline shift. Ask service staff to verify readability and response capacity. Check cross-store isolation, redaction and correction records.
+3. Verify [isolated recovery](recover.md), historical public keys, external anchors, exact original versions and revocations. Stop the affected scope for any unauthorized access, incorrect binding or unexplained data loss.
+4. Complete the [release checklist](../docs/D30-release-checklist.csv) with actual approvers, permitted batch and times. Start with one verified station and account for every parcel on its first shift.
 
-先关闭新增入口和任务领取，记录队列、工位待传、冻结及撤销状态。保留对象和数据库版本。避免将新库直接降级。要验证上个版本，请解压保留的 D01—D24 源码包，把变量指向其中含 core 目录的可信项目根目录，再在当前版根目录运行。
+## Test the previous reader
 
-~~~powershell
+Pause new work and claims. Record pending uploads, leases, holds and revocations. Preserve database and object versions. Unpack the trusted D24 snapshot separately and point the variable below at its root containing `core`. Run the test from the current repository root.
+
+```powershell
 $env:P1_PREVIOUS_READER = (Resolve-Path '..\previous\ship-p1').Path
 $env:P1_REPORT_30 = 'artifacts/rollback-local'
 & .\.venv\Scripts\python.exe -m pytest -q tests/test_operations30.py -k D30
 Get-Content -Encoding utf8 artifacts/rollback-local/rollback.json
-~~~
+```
 
-[比较程序](rollback.py)启动独立只读进程，读取两个证据号的版本、清单摘要和回执号，另查案件、冻结、活动授权与在途任务。检查 previous_reader 和 same 均为 true。未指定旧目录时只做当前代码跨进程自检，previous_reader 为 false，不能声称旧版兼容。本轮使用解压的 D24 读取模块，使用当前版测试驱动及当前数据库，未替换正在运行的正式服务。
+The [comparison process](rollback.py) checks manifest versions, receipts, cases, holds, grants and in-flight work. Require both `previous_reader` and `same` to be true. Without a previous reader path, the current code performs a cross-process self-test only. This read-only check cannot authorize a database downgrade or writes by the older service.
 
-[演练记录](../docs/evidence30/phase30/rollback.json)与[模拟值班状态](../docs/evidence30/phase30/monitor.json)应同时核对。暂停时任务不可领取，恢复后同一租约只能成功结束一次。旧版读取不一致、旧授权仍可用或对象有差异时保持只读隔离，转人工保管，另开修复版本。实际回退还需验证旧版服务进程、认证网关、机位和完整在途清单。不能依据只读查询通过直接启用旧服务写入。
-
-## 未完成项
-
-[未决事项与复验](../docs/现场复验清单.csv)按责任岗位记录依赖及复验条件。建议日期只用于安排复查，具名负责人、确认日期与正式批准必须由现场填写。出现外发误发或涉及真实人员时，先保全记录，再由获授权人员按组织流程处理。本程序不自动通知对方。
+Keep the affected scope isolated on any mismatch. Assign each open dependency in the [field checklist](../docs/field-checklist.csv) and verify the gateway, device identities and active jobs before a supervised restart.

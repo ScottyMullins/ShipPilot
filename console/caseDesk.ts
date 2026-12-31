@@ -1,6 +1,7 @@
+import {siteStamp,region} from './region'
 import {elapsed,type Leg} from './line'
 import {switchNotice} from './session'
-export type Line={order_id:string,package_id:string,package_line_id:string,sku_id:string,unit:string,qty:number,reserved:number,consumed:number,available:number}
+export type Line={order_id:string,platform?:string,package_id:string,package_line_id:string,sku_id:string,unit:string,qty:number,reserved:number,consumed:number,available:number}
 export type Summary={return_id:string,order_id:string,status:string,version:number,round_no:number,deadline_at:string|null,kind:string,reason_code:string,next_action:string,score:number|null,decision:string|null,pending:number}
 export type Index={lines:Line[],rows:Summary[],as_of:string}
 export type Asset={asset_id:string,asset_version:string,role:string,available:boolean}
@@ -30,8 +31,7 @@ export const text:Record<string,string>={
   reviewer:'审核员',inspector:'复核员',lead:'主管',both:'值班主管',receiver:'收件员'
 }
 export const name=(id:string)=>text[id]||id
-const clock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'})
-export const local=(date:string|null)=>date&&Number.isFinite(Date.parse(date))?clock.format(Date.parse(date)):'截止时间待核'
+export const local=(date:string|null)=>date&&Number.isFinite(Date.parse(date))?siteStamp(date):'截止时间待核'
 export function trackingIssue(codes:string[]){
  if(!codes.length)return '请填写退件号。'
  if(new Set(codes).size!==codes.length)return '退件号重复，请核对后保留一份。'
@@ -42,7 +42,7 @@ export function reviewState(item:Detail){
  return JSON.stringify([item.version,item.status,item.latest_eval?.eval_id,item.pending_outcomes,item.materials,
    item.active_receipts,item.inspection_ids,item.facts,item.lines,item.missing_items,item.deadline_at])
 }
-export const gram=(v:number|null)=>v===null?'待补称':v.toLocaleString()+' g'
+export const gram=(v:number|null)=>v===null?'待补称':v.toLocaleString(region.value.locale)+' g'
 export const closed=(s:string)=>['CANCELLED','CLOSED'].includes(s)
 export function journey(status:string,kind:string,late=false):Leg[]{
  const stops=kind==='REFUND_ONLY'?['受理','人工复核','平台结果','结案']:['受理','收件','人工复核','平台结果','结案'],review=stops.indexOf('人工复核')

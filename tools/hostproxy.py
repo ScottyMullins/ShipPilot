@@ -9,6 +9,8 @@ from pilot.hosted import LISTEN, domain
 
 def render(host, tls):
     host = domain(host)
+    # The disposable site shares the runner with a proxy on 127.0.0.2:443.
+    bind = "127.0.0.1:" if host == "ship-ci.example.invalid" else ""
     landing = "return 301 https://" + host + "$request_uri;" if tls else "return 404;"
     http = f"""# ShipPilot managed vhost
 server {{
@@ -28,7 +30,7 @@ server {{
 limit_req_zone $binary_remote_addr zone=ship_login:1m rate=8r/m;
 limit_req_zone $binary_remote_addr zone=ship_http:4m rate=30r/s;
 server {{
-    listen 443 ssl;
+    listen {bind}443 ssl;
     server_name {host};
     if ($host != {host}) {{ return 421; }}
     ssl_certificate /etc/letsencrypt/live/{host}/fullchain.pem;

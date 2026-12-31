@@ -1,3 +1,4 @@
+import {siteStamp} from './region'
 export const stages={
  CAPTURING:'采集中', WAITING:'待确认', CAPTURED:'待验货', INSPECTING:'验货中',
  REVIEW:'待核对', PENDING:'待同步', SYNCED:'已签收', BLOCKED:'已阻断', INTERRUPTED:'已中断', ARCHIVED:'已隔离'
@@ -35,7 +36,7 @@ export function fileLabel(name:string){
  if(name.startsWith('previews/')&&name.endsWith('.mp4'))return (name.includes('intake-')?'拆包 · ':'采集 · ')+channel+'回放'
  return name
 }
-export const formatTime=(at:string)=>new Date(at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})
+export const formatTime=(at:string)=>siteStamp(at)
 export function bytes(size:number){
  if(size>=1048576)return (size/1048576).toFixed(1)+' MB'
  return size>=1024?(size/1024).toFixed(1)+' KB':size+' B'

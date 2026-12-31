@@ -1,3 +1,4 @@
+import {siteStamp} from './region'
 export type Account={
  username:string, display:string, roles:string[], permissions:string[], revision:number,
  must_change:boolean, enabled:boolean, expires_at:string|null, locked_until:string|null,
@@ -15,11 +16,8 @@ export const labels:Record<string,string>={
  accounts:'账号与岗位授权管理',shipping:'发货作业',returns:'退货与验货',service:'售后受理与补证',risk:'风险复核',
  originals:'按案读取原件',appeal:'申诉材料与交付',approve:'主管审批',manage:'业务管理',ops:'设备健康查看',audit:'业务审计只读'
 }
-export function beijing(date:string|null){
- return date?new Date(Date.parse(date)+8*3600000).toISOString().slice(0,16):''
-}
 export function when(date:string|null){
- return beijing(date).replace('T',' ')
+ return date?siteStamp(date,'minute'):''
 }
 export function locked(person:Account){
  return !!person.locked_until&&Date.parse(person.locked_until)>Date.now()

@@ -1,13 +1,13 @@
 <script setup lang="ts">
+import {instant,zone,siteMinute} from './region'
 import {computed, ref, watch} from 'vue'
 import {principal} from './identity'
-import {stamp} from './storage'
 import {sites,type Plan,type TrialState} from './trial'
 import type {Site} from './session'
 
 const props=defineProps<{state:TrialState,locked:boolean}>()
 const emit=defineEmits<{review:[plan:Plan],cancel:[]}>()
-const local=(at:number)=>stamp(new Date(at).toISOString()).slice(0,16).replace(' ','T')
+const local=(at:number)=>siteMinute(new Date(at).toISOString())
 const initial=Date.parse(props.state.now)
 const start=ref(local(initial)),end=ref(local(initial+2*3600000))
 const station=ref<Site>('ST-03'),primary=ref(''),backup=ref(''),reviewers=ref<string[]>([])
@@ -16,7 +16,6 @@ const eligible=computed(()=>props.state.people.filter(p=>p.username!==principal.
 const handlers=computed(()=>eligible.value.filter(p=>p.permissions.includes(station.value==='ST-03'?'shipping':'returns')))
 const reviewTeam=computed(()=>eligible.value.filter(p=>p.permissions.some(k=>k==='service'||k==='risk')&&![primary.value,backup.value].includes(p.username)))
 const results=computed(()=>props.state.orders.filter(n=>n.toUpperCase().includes(filter.value.trim().toUpperCase())))
-const instant=(s:string)=>Date.parse(s+':00+08:00')
 const length=computed(()=>(instant(end.value)-instant(start.value))/60000)
 const durationOK=computed(()=>Number.isInteger(length.value)&&length.value>=15&&length.value<=720)
 const capacity=computed(()=>Math.floor(length.value*reviewers.value.length*(100-reserve.value)/(100*minutes.value)))
@@ -40,12 +39,13 @@ function review(){
   <legend>安排试点班次</legend>
   <div class="grid three">
    <label>工位<select v-model="station" data-testid="trial-station"><option v-for="(label,id) in sites" :key="id" :value="id">{{label}}</option></select></label>
-   <label>开始时间（北京）<input type="datetime-local" data-testid="trial-start" v-model="start" required></label>
-   <label>结束时间（北京）<input type="datetime-local" data-testid="trial-end" v-model="end" required></label>
+   <label>开始时间 ({{zone}})<input type="datetime-local" data-testid="trial-start" v-model="start" required></label>
+   <label>结束时间 ({{zone}})<input type="datetime-local" data-testid="trial-end" v-model="end" required></label>
   </div>
   <p :class="{warn:!durationOK||instant(start)<initial-900000||instant(start)>initial+604800000}">
    每班 15 分钟至 12 小时。开始时间最早为 15 分钟前，最迟为 7 天后。
   </p>
+  <p v-if="start&&end&&!Number.isFinite(length)" class="warn" role="alert">该时区的所选时间不存在或重复，请避开时钟切换时段。</p>
   <div class="grid two">
    <label>主班人员<select v-model="primary" data-testid="trial-primary" required>
     <option value="">选择主班人员</option><option v-for="p in handlers" :key="p.username" :value="p.username" :disabled="p.username===backup">{{p.display}} · {{p.username}}</option>

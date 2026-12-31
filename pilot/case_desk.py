@@ -15,10 +15,10 @@ HEADERS = {"Cache-Control": "private, no-store"}
 def queue(c):
     # Only order identifiers and counts are needed. Never expose raw scans in search.
     lines = c.execute(
-        """select o.order_id, p.package_id, p.package_line_id, p.sku_id, p.unit,
+        """select o.order_id, o.platform, p.package_id, p.package_line_id, p.sku_id, p.unit,
           p.qty, p.reserved, p.consumed, p.qty-p.reserved-p.consumed as available
           from sale_order o join parcel_line p using(tenant_id,order_id)
-          where o.shop_id='SHOP-A' and o.platform='DEMO' and p.active
+          where o.shop_id='SHOP-A' and p.active
           order by o.order_id, p.package_id, p.package_line_id"""
     ).fetchall()
     rows = []

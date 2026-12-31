@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,region} from './region'
 import {ref,onMounted,computed} from 'vue'
 import {request,type Lab} from './session'
 type Evaluation={eval_id:string,final_risk_score:number,decision:string,checks:{code:string,reason:string}[],reason_codes:string[]}
@@ -15,7 +16,7 @@ const terminal=computed(()=>['CANCELLED','CLOSED'].includes(active.value?.status
 const states:Record<string,string>={CLOSED:'已办结',CANCELLED:'已撤销',DECIDED:'已有内部意见',NEED_INFO:'待补证',IN_REVIEW:'复核中',WAIT_RETURN:'等待退件'}
 const labels:Record<string,string>={RETURN_OPEN:'缺少拆箱过程',GAPS:'录制有缺口',SCOPE:'非整箱或范围未定',DEADLINE:'截止时间未知',MISSING_MEDIA:'影像缺件',POLICY_UNAPPROVED:'策略未核准',WEIGHT_UNAVAILABLE:'重量不可比',SHIPMENT:'缺发货原件',FROZEN:'已冻结',UNVERIFIED:'尚未核验',INSPECTION:'待人工检查',INTAKE:'待登记交接',OVERDUE:'已逾期',UNREADABLE:'面单不可读',TRACKING_REVIEW:'退件号待核',IDENTITY_CONFLICT:'身份有争议',MULTIPLE_PARCELS:'多包裹待分项',MULTIPLE_SOURCES:'多个发货来源',MAPPING_PENDING:'归属审批中',SEAL:'封签',TRACE:'称量轨迹',FRAME:'关键帧',VIDEO_TOP:'主路原片',VIDEO_SIDE:'侧路原片'}
 const describe=(codes:string[])=>codes.map(k=>labels[k]||k).join('、')
-const format=(n:number|null)=>n==null?'待核实':n.toLocaleString('zh-CN')+' g'
+const format=(n:number|null)=>n==null?'待核实':n.toLocaleString(region.value.locale)+' g'
 async function send(path:string,body?:object,user=role.value){
  const lab:Lab=await request('/lab/state')
  return request('/v1/'+path,lab.auth[user],body)
@@ -80,7 +81,7 @@ onMounted(()=>run(load))
 <option v-for="r in list" :key="r.return_id" :value="r.return_id">{{states[r.status]}} · {{r.return_id}}</option></select>
 <p v-else>先到「售后受理」登记一笔申请。</p>
 <p v-if="active">{{active.order_id}}　·　第 {{active.round_no}} 轮　·　案件版本 {{active.version}}　·　{{states[active.status]}}</p>
-<p v-if="active">截止时间 {{active.deadline_at?new Date(active.deadline_at).toLocaleString():'未提供，请优先核实'}}</p>
+<p v-if="active">截止时间 {{active.deadline_at?siteStamp(active.deadline_at):'未提供，请优先核实'}}</p>
 <p v-if="msg" role="status" class="notice">{{msg}}</p><p v-if="error" role="alert" class="warning">{{error}}</p>
 </section>
 <section class="desk" v-if="active&&data">
@@ -135,7 +136,7 @@ onMounted(()=>run(load))
 <section class="desk" v-if="data"><h2>待办 · {{tasks.length}}</h2>
 <label v-if="role==='lead'">改派给<select v-model="owner"><option value="reviewer">审核员</option><option value="lead">主管甲</option></select></label>
 <div class="row" v-for="t in tasks" :key="t.task_id"><b>{{data.tasks.find(a=>a.id===t.task_id)?.reason}}　{{t.local_ticket_id}}　{{data.tasks.find(a=>a.id===t.task_id)?.slot}}</b>
-<button v-if="t.return_id" :disabled="busy" @click="run(async()=>{rid=t.return_id!;reason='';await load()})">回到案件</button><p>{{t.return_id}} · {{t.owner_id}} · {{new Date(t.due_at).toLocaleString()}} <span class="bad" v-if="data.tasks.find(a=>a.id===t.task_id)?.late">已到期</span></p>
+<button v-if="t.return_id" :disabled="busy" @click="run(async()=>{rid=t.return_id!;reason='';await load()})">回到案件</button><p>{{t.return_id}} · {{t.owner_id}} · {{siteStamp(t.due_at)}} <span class="bad" v-if="data.tasks.find(a=>a.id===t.task_id)?.late">已到期</span></p>
 <button v-if="role==='lead'" :disabled="busy||!reason.trim()" @click="run(()=>move(t))">改派待办</button></div>
 </section>
 </template>

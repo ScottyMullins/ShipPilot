@@ -27,7 +27,7 @@ async def parse(req):
     limit = (
         65536
         if req.url.path.startswith(
-            ("/identity/", "/hosting/", "/fleet/", "/network/", "/chain/", "/orders/", "/advice/", "/mobile/")
+            ("/identity/", "/region", "/hosting/", "/fleet/", "/network/", "/chain/", "/orders/", "/advice/", "/mobile/")
         )
         else 12582912
     )
@@ -217,6 +217,13 @@ class Gateway:
             if hosted:
                 state.update(hosted=True, continuity=False, switching=False, trial=False, faults=False)
             return reply(state)
+        if path == "/region":
+            from pilot import region
+
+            result = region.handle(self.env, req, user, data)
+            if req.method == "POST":
+                self.dirty = True
+            return reply(result)
         if hosted and path == "/hosting/state":
             from pilot.hosted import operations
 

@@ -9,6 +9,10 @@
 .strip .mark{display:flex;align-items:center;gap:10px;margin-left:-9px;font-size:17px;font-weight:700;letter-spacing:.02em;color:var(--ink)}
 .strip .mark[aria-current]{pointer-events:none}
 .place{display:flex;align-items:center;gap:9px}
+.site-region{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;padding:5px clamp(12px,2.6vw,44px);font-size:12px;line-height:1.4;color:var(--sub);border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+.site-region span:first-child{font-weight:600;color:var(--teal)}
+.site-region span:last-child{margin-left:auto}
+@media(max-width:610px){.site-region span:last-child{margin-left:0}}
 .place b{font-weight:600}
 .store{color:var(--sub);padding-left:10px;border-left:1px solid var(--edge)}
 .badge{color:var(--calm);border:1px solid var(--calm-edge);background:var(--calm-bg);padding:1px 8px;font-weight:500;border-radius:4px;font-size:12px;margin-right:auto;white-space:nowrap}

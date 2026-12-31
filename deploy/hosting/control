@@ -32,14 +32,16 @@ wait_ready(){
   return 1
 }
 public_check(){
-  curl --fail --silent --show-error --noproxy '*' --resolve "$host:443:127.0.0.1" --max-time 12 "https://$host/readyz" | "$py" -c 'import sys,json;sys.exit(0 if json.load(sys.stdin).get("ready") is True else 1)'
+  local payload
+  payload=$(curl --fail --silent --show-error --noproxy '*' --resolve "$host:443:127.0.0.1" --max-time 12 "https://$host/readyz") || return 1
+  "$py" -c 'import sys,json;sys.exit(0 if json.load(sys.stdin).get("ready") is True else 1)' <<<"$payload"
 }
 update_vhost(){
   [ ! -L "$vhost" ] || exit 20
   if [ -e "$vhost" ];then
     grep -qxF '# ShipPilot managed vhost' "$vhost"
     grep -qxF "    server_name $host;" "$vhost"
-    if [ "$1" = challenge ] && grep -q 'listen 443' "$vhost";then exit 21;fi
+    if [ "$1" = challenge ] && grep -Eq 'listen (127[.]0[.]0[.]1:)?443 ssl;' "$vhost";then exit 21;fi
   else
     existing=$(nginx -T 2>/dev/null)
     if grep -F 'server_name ' <<<"$existing" | grep -Fq "$host";then echo 'Domain in use';exit 22;fi

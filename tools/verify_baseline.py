@@ -82,8 +82,10 @@ def extras(root, name, env, scratch):
     args = [*PY, "pytest", "-q", "-p", "no:cacheprovider", "-W", "error", "--tb=short"]
     opts = {}
     if name == "pair":
-        # Keep the original directory component in the JUnit class name.
-        args.extend(["--rootdir=tests/baseline", "tests/baseline/WH1-双工位试运行/test_pair.py"])
+        # Preserve the published JUnit class for the paired-station suite.
+        folder = "tests/baseline/WH1-paired-stations"
+        prefix = inventory()["suites"]["pair"][0][0].removesuffix(".test_pair")
+        args.extend([f"--rootdir={folder}", f"--junit-prefix={prefix}", f"{folder}/test_pair.py"])
     elif name in ("warehouse", "rc"):
         args.extend(sorted(f.as_posix() for f in Path("tests").glob(name + "_*.py")))
         if name == "warehouse":

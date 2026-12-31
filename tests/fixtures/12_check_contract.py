@@ -51,9 +51,9 @@ def decode(s):
 
 
 spec = json.loads((ROOT.parents[1] / "contracts/core.json").read_text("utf8"))
-example = read("02-订单联调样例.json")
-counter = read("09-反例与待认领样例.json")
-trust = read("08-测试公钥.json")
+example = read("02-order-example.json")
+counter = read("09-invalid-and-unclaimed-examples.json")
+trust = read("08-test-public-key.json")
 pk = Ed25519PublicKey.from_public_bytes(decode(trust["public_key_b64"]))
 
 

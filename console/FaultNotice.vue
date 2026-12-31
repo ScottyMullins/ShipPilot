@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,zone} from './region'
 import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {request} from './session'
 import {can} from './identity'
@@ -41,7 +42,7 @@ onUnmounted(()=>{live=false;clearInterval(timer);document.removeEventListener('v
   <template v-else-if="current">
    <b v-if="current.isolated.length">已隔离{{group(current.isolated)}}。</b>
    <b v-if="current.assist_paused">辅助分析另受升级与回滚限制。</b>
-   <span>{{stamp(current.now).slice(11)}} 更新（北京）</span>
+   <span>{{siteStamp(current.now,'seconds')}} 更新 ({{zone}})</span>
    <p v-if="current.isolated.includes('stamp')">尚未签时的材料请核对原签收凭证，**勿标注为已签时**。</p>
    <p v-if="current.isolated.includes('graph')">关系查询已切回原有路径，请**用原始记录核实线索**。</p>
   </template>

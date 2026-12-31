@@ -214,7 +214,7 @@ class Supervisor:
         fault = self.inject.get(station)
         label = "B" if data["scan"]["local_ticket_id"].upper().startswith("B") else "A"
         clips = {}
-        archive = Archive(self.local.path, row, data)
+        archive = Archive(self.local.path, row, data, time_zone=getattr(self.local, "time_zone", "UTC"))
         closed = []
         reader = None
         try:

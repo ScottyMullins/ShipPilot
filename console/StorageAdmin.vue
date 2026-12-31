@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone,region} from './region'
 import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {request} from './session'
 import type {Principal} from './identity'
@@ -86,7 +87,7 @@ onUnmounted(()=>{live=false;window.clearInterval(timer)})
 <template>
 <div class="storage" data-testid="storage" :aria-busy="busy">
  <div class="toolbar">
-  <p>{{refreshed?'上次刷新 '+refreshed:'正在连接备份服务'}}　北京时间</p>
+  <p>{{refreshed?'上次刷新 '+refreshed:'正在连接备份服务'}}　{{zone}}</p>
   <div class="controls">
    <button data-testid="storage-refresh" :disabled="busy||!!decision" @click="run()">刷新</button>
    <button data-testid="storage-backup" class="solid" :disabled="blocked||!status||!!pending" @click="run('backup')">
@@ -160,7 +161,7 @@ onUnmounted(()=>{live=false;window.clearInterval(timer)})
      </div>
      <div class="report" v-if="report" data-testid="storage-drill-report">
       <h3 :class="{bad:!report.consistent}">{{report.consistent?'演练核对一致':'存在差异，无法申请恢复'}}</h3>
-      <p>{{stamp(report.at)}}　耗时 {{report.seconds.toLocaleString('zh-CN')}} 秒</p>
+      <p>{{stamp(report.at)}}　耗时 {{report.seconds.toLocaleString(region.locale)}} 秒</p>
       <dl>
         <div><dt>订单</dt><dd>{{report.orders}} 笔</dd></div>
         <div><dt>售后</dt><dd>{{report.cases}} 单</dd></div>

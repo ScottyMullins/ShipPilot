@@ -18,6 +18,10 @@ KINDS = {
     "supplement.png": "售后附图",
 }
 LABELS = {
+    "sweet potato": "SWEET_POTATO", "potato": "POTATO", "apple": "APPLE", "pear": "PEAR",
+    "orange": "ORANGE", "mandarin": "ORANGE", "kiwi": "KIWI", "grape": "GRAPE",
+    "pomelo": "POMELO", "peach": "PEACH", "mango": "MANGO", "yam": "YAM", "chestnut": "CHESTNUT",
+    "hazelnut": "HAZELNUT", "date": "DATE", "walnut": "WALNUT", "corn": "CORN", "lotus": "LOTUS",
     "苹果": "APPLE",
     "梨": "PEAR",
     "橙": "ORANGE",
@@ -79,7 +83,7 @@ def load(c, scope):
             """select count(distinct a.oid) from ship_trade.trade_case a
             join ship_trade.trade_order b on b.id=a.oid
             join ship_trade.trade_order t on t.id=%s and t.buyer=b.buyer
-            where a.oid<>t.id and a.opened < %s and a.opened >= %s::timestamptz-interval '30 days'""",
+            where a.oid<>t.id and a.opened < %s and a.opened >= %s::timestamptz-interval '720 hours'""",
             (int(oid), case["opened"], case["opened"]),
         ).fetchone()[0]
     held = any(x["held"] for x in case.get("existing", []))
@@ -175,7 +179,7 @@ def findings(context, sources, frames):
     expected = set()
     for line in context["order"]["lines"]:
         for k, v in LABELS.items():
-            if k in str(line.get("name", "")):
+            if k in str(line.get("name", "")).casefold():
                 expected.add(v)
                 break
     warnings = []

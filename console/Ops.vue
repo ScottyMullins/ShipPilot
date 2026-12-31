@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp} from './region'
 import {ref,onMounted,onUnmounted} from 'vue'
 import {request} from './session'
 type Gate={shop_id:string,revision:number,write_enabled:boolean,submission_enabled:boolean,recycle_enabled:boolean,workers_enabled:boolean,reason:string}
@@ -24,12 +25,12 @@ onUnmounted(()=>clearInterval(t))
 <div class="compare"><div v-for="(issues,station) in info.stations" :key="station"><b>{{station}}</b><p :class="{bad:issues.length}">{{issues.join('、')||'自检正常'}}</p></div></div>
 <p>本机可用 {{(info.free/1073741824).toFixed(1)}} GiB　·　待传 {{info.pending}} 单</p>
 <p>后台任务 {{info.jobs}}　失败 {{info.failed}}　签收待核 {{info.waiting_sign}}　待发布事件 {{info.unpublished}}</p>
-<p>最早任务 {{info.oldest?new Date(info.oldest).toLocaleString():'无'}}　·　临期或期限未知 {{info.due}} 单</p>
+<p>最早任务 {{info.oldest?siteStamp(info.oldest):'无'}}　·　临期或期限未知 {{info.due}} 单</p>
 <p>审计链　{{info.audit}}</p></section>
 <section><h2>更正通知 · 模拟主管</h2>
 <p v-if="!info.notices.length">暂无待登记的通知。</p>
 <div v-for="n in info.notices" :key="n.delivery_id" class="row">
-<b>{{n.return_id}} · 接收方 {{n.recipient_ref}}</b><p>{{n.owner_id}} · {{new Date(n.due_at).toLocaleString()}} 前处理</p>
+<b>{{n.return_id}} · 接收方 {{n.recipient_ref}}</b><p>{{n.owner_id}} · {{siteStamp(n.due_at)}} 前处理</p>
 <label>已有通知凭据编号<input v-model="tickets[n.delivery_id]" maxlength="120"></label>
 <button :disabled="busy||!tickets[n.delivery_id]?.trim()" @click="recordNotice(n.delivery_id)">登记凭据</button>
 <p>系统只登记现有记录，不会发送消息。</p></div></section>

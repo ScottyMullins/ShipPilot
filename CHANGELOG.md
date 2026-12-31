@@ -42,4 +42,4 @@
 | 1.3.0 | Order management and simulated business history |
 | 1.2.0 | Shipping and return footage, central storage and inspection |
 
-[Original Chinese release notes](HISTORY.md) · [Acceptance archive](docs/验收归档)
+[Original Chinese release notes](HISTORY.md) · [Acceptance archive](docs/acceptance)

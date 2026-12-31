@@ -23,13 +23,13 @@ function confirm(){
   <label>虚拟客户序号<input data-testid="trade-buyer" type="number" v-model.number="buyer" min="1" :max="summary.buyers" required></label>
   <div v-for="(v,i) in lines" :key="i" class="product-row">
    <label>商品规格<select :data-testid="'trade-product-'+i" v-model.number="v.sku">
-    <option v-for="s in summary.skus" :key="s.id" :value="s.id" :disabled="lines.some((l,j)=>j!==i&&l.sku===s.id)">{{sku(s.id)}} · {{ui(s.name,false)}} {{s.grams}} g · {{price(s.cents)}}</option>
+    <option v-for="s in summary.skus" :key="s.id" :value="s.id" :disabled="lines.some((l,j)=>j!==i&&l.sku===s.id)">{{sku(s.id)}} · {{ui(s.name,false)}} {{s.grams}} g · {{price(s.cents,summary.currency)}}</option>
    </select></label>
    <label>件数<input type="number" v-model.number="v.quantity" min="1" max="20" required></label>
    <button type="button" v-if="lines.length>1" @click="lines.splice(i,1)">移除</button>
   </div>
   <button type="button" :disabled="lines.length>=8" @click="add" data-testid="trade-add">添加商品</button>
-  <button class="primary" data-testid="trade-create">提交模拟单 · {{price(total)}}</button>
+  <button class="primary" data-testid="trade-create">提交模拟单 · {{price(total,summary.currency)}}</button>
  </fieldset>
 </form>
 </template>

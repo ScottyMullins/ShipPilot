@@ -12,13 +12,13 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 class Overlay:
-    def __init__(self, token, view):
+    def __init__(self, token, view, time_zone="UTC", language="en"):
         self.token = token[:8]
         self.view = view
         font = Path(os.getenv("P1_FONT", "C:/Windows/Fonts/msyh.ttc"))
         self.font = ImageFont.truetype(str(font), 14) if font.is_file() else ImageFont.load_default(size=14)
-        self.chinese = font.is_file()
-        self.zone = ZoneInfo("Asia/Shanghai")
+        self.chinese = language == "zh-CN" and font.is_file()
+        self.zone = ZoneInfo(time_zone)
         self.graph = Graph()
         self.graph.threads = 1
         self.inp = self.graph.add_buffer(
@@ -47,7 +47,7 @@ class Overlay:
         pen.text((9, 138), f"{self.token}   {self.view.upper()}   {msg}", font=self.font, fill="#80f7cb")
         pen.text(
             (9, 157),
-            local.strftime("%Y-%m-%d %H:%M:%S.") + f"{local.microsecond // 1000:03d} +08:00",
+            local.strftime("%Y-%m-%d %H:%M:%S.") + f"{local.microsecond // 1000:03d} " + local.isoformat()[-6:],
             font=self.font,
             fill="white",
         )

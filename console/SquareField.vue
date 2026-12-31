@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import {computed} from 'vue'
 import {ui} from './locale'
 // The same squares as on the map: one square is one parcel, until there are too many to count by eye.
@@ -10,7 +11,7 @@ const unit=computed(()=>Math.max(1,Math.ceil(total.value/120)))
 <template>
 <div class="field-of">
  <div class="squares" aria-hidden="true"><template v-for="g in shown" :key="g.title"><i v-for="n in Math.ceil(g.count/unit)" :key="n" :class="g.look"></i></template></div>
- <ul><li v-for="g in shown" :key="g.title"><i aria-hidden="true" :class="g.look"></i>{{ui(g.title)}} <b>{{g.count.toLocaleString('zh-CN')}}</b></li><li v-if="unit>1" class="unit">{{ui(`一格约 ${unit} 件`)}}</li></ul>
+ <ul><li v-for="g in shown" :key="g.title"><i aria-hidden="true" :class="g.look"></i>{{ui(g.title)}} <b>{{g.count.toLocaleString(region.locale)}}</b></li><li v-if="unit>1" class="unit">{{ui(`一格约 ${unit} 件`)}}</li></ul>
 </div>
 </template>
 <style scoped>

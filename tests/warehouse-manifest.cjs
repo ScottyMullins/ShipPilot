@@ -21,7 +21,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const requests=[]
  page.on('request',r=>{if(!r.url().startsWith('file:'))requests.push(r.url())})
  try{
-   await page.goto(require('node:url').pathToFileURL(path.resolve('docs/交班逐单核对.html')).href)
+   await page.goto(require('node:url').pathToFileURL(path.resolve('docs/handover-checklist.zh-CN.html')).href)
    const get=s=>page.locator('#'+s)
    const text=k=>get(k).innerText()
    const issues=()=>page.locator('#list article').count()

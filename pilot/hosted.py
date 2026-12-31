@@ -214,9 +214,9 @@ def report(repo, site):
 
     status = repo.state()
     try:
-        with psycopg.connect(repo.env.owner, connect_timeout=3) as db:
-            used = advice_store.used(db)
         spend = repo.meter.summary()
+        with psycopg.connect(repo.env.owner, connect_timeout=3) as db:
+            used = advice_store.used(db, spend.get("billing_zone"))
         quality = latest(repo.meter)
     except (sqlite3.Error, psycopg.Error, OSError) as exc:
         raise Problem(503, "SERVICE_CHECK") from exc

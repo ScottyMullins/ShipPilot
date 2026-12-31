@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone} from './region'
 import {ui, language} from './locale'
 import {computed,ref,watch} from 'vue'
 import {iam,type Principal} from './identity'
@@ -80,7 +81,7 @@ watch(key,()=>{error.value=''})
        <p>当前权限　{{user.permissions.map(p=>labels[p]||p).join('、')}}</p>
      </div>
      <p>账号到期　{{when(user.account_expires_at)||'长期有效'}}</p>
-     <p>会话到期　{{when(user.expires_at)}}（北京时间）</p>
+     <p>会话到期　{{when(user.expires_at)}} ({{zone}})</p>
      <p>**连续 30 分钟未操作**需要重新登录。离开共用工位前请**退出账号**。</p>
    </section>
    <section>
@@ -91,7 +92,7 @@ watch(key,()=>{error.value=''})
  </div>
  <template v-else>
    <div class="iam-head iam-toolbar">
-     <p>{{users?'为每位使用人创建独立账号，分配岗位并管理登录状态。':panel==='roles'?'内置岗位只读，可复制业务岗位后调整权限。':'最近 500 条登录和权限操作。'}}时间均为北京时间。</p>
+     <p>{{users?'为每位使用人创建独立账号，分配岗位并管理登录状态。':panel==='roles'?'内置岗位只读，可复制业务岗位后调整权限。':'最近 500 条登录和权限操作。'}} · {{zone}}</p>
      <div class="iam-buttons">
        <button type="button" data-testid="iam-refresh" :disabled="saving||loading" @click="refresh()">刷新</button>
        <button v-if="panel!=='events'" type="button" data-testid="iam-add" class="solid" :disabled="saving||loading||!!failed" @click="select('',true)">{{language==='en'?(users?'New account':'New role'):(users?'＋ 新建账号':'＋ 新建岗位')}}</button>

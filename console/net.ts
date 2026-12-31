@@ -1,3 +1,4 @@
+import {siteStamp} from './region'
 import { request } from './session'
 
 export const roles = { 'ST-03':'SHIP', 'ST-04':'SHIP', 'RC-02':'RETURN', 'RC-03':'RETURN' } as const
@@ -63,7 +64,7 @@ export function isFree(site:Site) {
   return !!site.device && site.online && site.health==='OK' && site.ready && !site.job && site.pending===0
 }
 export const stamp = (seconds:number) => seconds
-  ? new Date(seconds*1000).toLocaleString('zh-CN',{ timeZone:'Asia/Shanghai', hour12:false }) : '暂无'
+  ? siteStamp(seconds*1000) : '暂无'
 
 const events:Record<string,string> = {
   ...labels, bind:'绑定设备', revoke:'撤销绑定', detect:'发现异常', clear:'恢复信号', recur:'异常复发', recheck:'重新核对',

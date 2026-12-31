@@ -18,7 +18,8 @@ VERSION = "ship-net/1"
 MAX_BYTES = 16384
 ORIGINAL = "/v1/original"
 NAMES = "/v1/names"
-ROUTES = ("/v1/enroll", "/v1/sync", "/v1/block", ORIGINAL, NAMES)
+REGION = "/v1/region"
+ROUTES = ("/v1/enroll", "/v1/sync", "/v1/block", ORIGINAL, NAMES, REGION)
 
 
 def request_limit(route):
@@ -217,6 +218,15 @@ def names(home: Path):
     result = _call(row, NAMES, row["token"], dict(**_check(row), data={}))
     require(set(result) == {"names"} and isinstance(result["names"], dict | None), 502, "NET_RESPONSE")
     return result["names"]
+
+
+def regional_settings(home: Path):
+    from pilot.region import validate
+
+    row = load(home / "access.json")
+    result = _call(row, REGION, row["token"], dict(**_check(row), data={}))
+    require(set(result) == {"region"}, 502, "NET_RESPONSE")
+    return validate(result["region"]) if result["region"] is not None else None
 
 
 def exchange(home: Path, data: dict):

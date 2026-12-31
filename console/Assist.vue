@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import {can,client,secure} from './identity'
 import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {request,type Lab} from './session'
@@ -99,10 +100,14 @@ async function create(){
  const order=JSON.parse(JSON.stringify(props.lab.sample))
  order.order_id='O-'+code;order.external_order_no='EXT-'+code;order.event_id=crypto.randomUUID()
  const pack=order.packages[0]
+ if(region.value.presets.length){
+   order.platform=region.value.platforms[0]
+   pack.carrier=region.value.carriers[0]
+ }
  pack.package_id='P-'+code;pack.tracking_no='OUT-'+code;pack.lines[0].package_line_id='L-'+code
  const src=props.lab.auth.source
  await request('/v1/orders/events',src,order)
- await request('/v1/returns',src,{return_id:id,external_return_no:'EXT-R-'+code,shop_id:'SHOP-A',order_id:order.order_id,platform:'DEMO',event_id:crypto.randomUUID(),occurred_at:new Date().toISOString(),deadline_at:null,kind:'RETURN_REFUND',reason_code:'QUANTITY',expected_tracking:['IN-9016'],lines:[{package_line_id:'L-'+code,quantity:1}]})
+ await request('/v1/returns',src,{return_id:id,external_return_no:'EXT-R-'+code,shop_id:'SHOP-A',order_id:order.order_id,platform:order.platform,event_id:crypto.randomUUID(),occurred_at:new Date().toISOString(),deadline_at:null,kind:'RETURN_REFUND',reason_code:'QUANTITY',expected_tracking:['IN-9016'],lines:[{package_line_id:'L-'+code,quantity:1}]})
  options.value.unshift(id);await choose(id);reference.value='F-28'
 }
 async function confirm(){

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { pollingAllowed, principal } from './identity'
 import { localTime } from './manage'
@@ -234,7 +235,7 @@ function submit() {
           <span class="fl-status" :class="{'fl-warn':!s.ready || !s.online || s.scenario==='OFFLINE'}">
             <i aria-hidden="true"></i>{{ status(s) }}
           </span>
-          <span class="fl-row"><span>待核验 {{ s.pending }}</span><span>余 {{ s.free_mb.toLocaleString() }} MB</span></span>
+          <span class="fl-row"><span>待核验 {{ s.pending }}</span><span>余 {{ s.free_mb.toLocaleString(region.locale) }} MB</span></span>
         </button>
       </div>
       <div class="fl-focus" data-testid="fleet-focus">

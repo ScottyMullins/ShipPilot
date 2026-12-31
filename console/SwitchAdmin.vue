@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone,region} from './region'
 import {computed,nextTick,onMounted,onUnmounted,ref} from 'vue'
 import type {Principal} from './identity'
 import {request} from './session'
@@ -153,7 +154,7 @@ onUnmounted(()=>{live=false})
     <strong class="signal" data-testid="switch-intake" :class="{attention:entryClosed||stopped.length}">
      {{state.isolated?'业务已隔离':pending?'待复核，暂停接新单':stopped.includes('service')?'已暂停接新单':stopped.length?'部分入口已暂停':'版本控制未暂停接单'}}
     </strong>
-    <span class="right">可用空间 {{state.free_mb.toLocaleString('zh-CN')}} MiB</span>
+    <span class="right">可用空间 {{state.free_mb.toLocaleString(region.locale)}} MiB</span>
    </div>
    <div v-if="state.isolated" data-testid="switch-isolated" class="caution">
     <b>当前无法确认版本安全，已隔离业务。</b>
@@ -166,7 +167,7 @@ onUnmounted(()=>{live=false})
    </div>
    <div v-if="pending" class="application" data-testid="switch-pending">
     <h3>{{pending.kind==='rollback'?'回滚申请':'切换申请'}}待复核</h3>
-    <p><b>{{pending.actor}}</b> {{`于 ${stamp(pending.at)} 提交，${stamp(pending.expires_at)} 到期（北京时间）`}}</p>
+    <p><b>{{pending.actor}}</b> {{`于 ${stamp(pending.at)} 提交，${stamp(pending.expires_at)} 到期`}} ({{zone}})</p>
     <p>{{pending.reason}}</p>
     <p>暂缓接新单和非必要任务。若在途作业有变化，请**取消后重新申请**。</p>
    </div>
@@ -290,7 +291,7 @@ onUnmounted(()=>{live=false})
     {{last.fault&&last.fault!=='none'&&last.trigger!=='watchdog'?'本次按演练设置模拟'+labels[last.fault]+'验证失败。':describe(last.error)}}
     <code>{{last.error}}</code>
    </p>
-   <p>{{stamp(last.at)}}（北京时间）　用时 {{last.seconds}} 秒　在途差异 {{last.differences}} 项</p>
+   <p>{{stamp(last.at)}} ({{zone}})　用时 {{last.seconds}} 秒　在途差异 {{last.differences}} 项</p>
    <p v-if="last.differences" class="warn">有在途记录不一致，请下载签名报告核对差异，并**保留现场数据**。</p>
    <div class="summary">
     <div v-for="key in components" :key="key">
@@ -313,7 +314,7 @@ onUnmounted(()=>{live=false})
    </details>
   </section>
   <section v-if="state.events.length" class="history" data-testid="switch-history">
-   <h2>操作记录 <span>北京时间</span></h2>
+   <h2>操作记录 <span>{{zone}}</span></h2>
    <div v-for="(event,n) in state.events" :key="n" class="event">
     <time>{{stamp(event.at)}}</time><b>{{eventLabel(event.action)}}</b><span>{{event.action==='watchdog'||event.actor==='system'?'系统自动执行':event.actor}}</span><div><p>{{event.action==='watchdog'?'运行中校验失败，已触发自动保护。':''}}{{event.reason}}</p><code v-if="event.id">{{event.id}}</code></div>
    </div>

@@ -1,3 +1,4 @@
+import {siteStamp} from './region'
 import type { Site } from './session'
 
 export const supervisors = { lead: '主管甲', both: '主管乙' }
@@ -140,7 +141,7 @@ export type Archive = {
 }
 
 export function moment(iso?: string) {
-  return iso ? new Date(iso).toLocaleString('zh-CN', { hour12: false }) : '—'
+  return iso ? siteStamp(iso) : '—'
 }
 
 export function duration(seconds?: number | null) {

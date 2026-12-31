@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp} from './region'
 import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {request,type Lab,type Site} from './session'
 import PilotDevices from './PilotDevices.vue'
@@ -178,7 +179,7 @@ onUnmounted(()=>{document.removeEventListener('visibilitychange',interrupt);clea
  <div v-for="(check,k) in st.checks" :key="k">
   <p v-if="testGroup(String(k))===group">
    <b :class="check.passed?'good':'bad'">{{k}} · {{check.passed?'通过':'需复查'}}</b>
-  　{{scenarios[group][check.scenario]||'正常场景'}}　{{new Date(check.time).toLocaleTimeString()}}
+  　{{scenarios[group][check.scenario]||'正常场景'}}　{{siteStamp(check.time,'seconds')}}
   </p>
  </div>
  <template v-if="group==='equipment'">
@@ -222,7 +223,7 @@ onUnmounted(()=>{document.removeEventListener('visibilitychange',interrupt);clea
  <div class="top"><h2>最近操作</h2><small>版本 {{st.revision}} · 最多显示八条</small></div>
  <p v-if="!st.recent.length">本工位尚未开始演练。</p>
  <div class="history" v-for="e in st.recent" :key="e.revision">
-  <span>{{new Date(e.at).toLocaleTimeString()}}</span><b>{{actions[e.action]}}</b>
+  <span>{{siteStamp(e.at,'seconds')}}</span><b>{{actions[e.action]}}</b>
   <span>{{e.actor==='lead'?'主管甲':e.actor==='both'?'主管乙':e.actor}}</span><small>#{{e.revision}}</small>
  </div>
 </section>

@@ -3,7 +3,7 @@ name: ShipPilot software acceptance
 on:
   push:
     branches: [main, develop]
-    paths-ignore: ["**.md", "docs/验收归档/**"]
+    paths-ignore: ["**.md", "docs/acceptance/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:

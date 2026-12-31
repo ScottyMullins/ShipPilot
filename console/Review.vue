@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,region} from './region'
 import {ref,onMounted,onUnmounted,computed} from 'vue'
 import {request,type Lab} from './session'
 import {language} from './locale'
@@ -12,7 +13,7 @@ const reason=ref(''),recipient=ref('内部复核组'),status=ref(''),decision=re
 const closed=computed(()=>['CANCELLED','CLOSED'].includes(rows.value.find(r=>r.return_id===selected.value)?.status||''))
 const mode=computed(()=>role.value==='lead')
 const codes:Record<string,string>={READY:'可内部下载',QUEUED:'排队中',BUILDING:'正在生成',PREVIEW_ONLY:'仅供内部预览',BLOCKED:'已阻止',REVOKED:'已撤回',FAILED:'生成失败',EXPIRED:'已过期',MISSING_MEDIA:'影像缺件',PLATFORM_NOT_VERIFIED:'平台要求未核实',SCOPE:'退货范围待核',UNVERIFIED:'未核验',NEED_INFO:'待补证',FROZEN:'争议冻结',RETURN_OPEN:'缺开箱画面',WEIGHT_REVIEW:'称重待核实',GAPS:'录制有缺口',MAPPING:'待核归属',MULTIPLE:'多箱待逐件核对',WEIGHT:'称量待核',CLOCK:'时钟待核'}
-const gram=(v:number|null)=>v===null?'待补称':v.toLocaleString()+' g'
+const gram=(v:number|null)=>v===null?'待补称':v.toLocaleString(region.value.locale)+' g'
 let evaluationId:string|null=null
 let epoch=0,tail='',polling=false,stopped=false,timer:number
 let seen=new Set<string>()
@@ -127,12 +128,12 @@ async function file(path:string,name:string){
 }
 async function view(m:Item,a:Asset){
  const g=await api('returns/'+encodeURIComponent(selected.value)+'/view-grants',{case_version:detail.value!.case_version,evidence_id:m.evidence_id,asset_id:a.asset_id,asset_version:a.asset_version,purpose:'REVIEW'})
- await file('downloads/'+g.grant_id,'原件-'+a.role+'-'+a.asset_id.slice(-6)+({VIDEO:'.ts',TRACE:'.json'}[a.role]||'.jpg'))
+ await file('downloads/'+g.grant_id,'original-'+a.role+'-'+a.asset_id.slice(-6)+({VIDEO:'.ts',TRACE:'.json'}[a.role]||'.jpg'))
 }
 async function download(){
  const j=job.value!
  const grant=await api('exports/'+j.export_id+'/grants',{export_version:j.version,purpose:'INTERNAL',recipient_ref:recipient.value,reason:reason.value})
- await file('downloads/'+grant.grant_id,'内部核对材料.zip')
+ await file('downloads/'+grant.grant_id,'internal-review.zip')
 }
 async function revoke(){
  const j=job.value!
@@ -151,7 +152,7 @@ onUnmounted(()=>{stopped=true;clearInterval(timer);clear()})
 <p v-if="warn" role="alert" class="warning">{{warn}}</p><p class="notice" v-if="status">{{status}}</p>
 <p v-if="!rows.length">当前范围没有可见案件。</p>
 <select aria-label="按时限选择案件" v-if="rows.length" :value="selected" :disabled="working" @change="act(()=>inspect(($event.target as HTMLSelectElement).value))">
-<option v-for="r in rows" :value="r.return_id" :key="r.return_id">{{r.deadline_at?new Date(r.deadline_at).toLocaleString():'期限待核'}} · {{r.next_action}} · {{r.return_id}}</option></select>
+<option v-for="r in rows" :value="r.return_id" :key="r.return_id">{{r.deadline_at?siteStamp(r.deadline_at):'期限待核'}} · {{r.next_action}} · {{r.return_id}}</option></select>
 </section>
 <template v-if="detail">
 <section class="review"><div class="line"><h2>发退材料</h2><small>案件版本 {{detail.case_version}}</small></div>
@@ -164,7 +165,7 @@ onUnmounted(()=>{stopped=true;clearInterval(timer);clear()})
 <details><summary>授权查看原件 · {{m.assets.length}} 件</summary>
 <button v-for="(a,i) in m.assets" :key="a.asset_id" :disabled="working||!a.available" @click="act(()=>view(m,a))">{{i+1}} · {{a.role}} {{a.available?'':'未核验'}}</button></details>
 </div>
-<p v-for="t in detail.pending" :key="t.task_id">待办　{{t.owner_id}} · {{new Date(t.due_at).toLocaleString()}}</p>
+<p v-for="t in detail.pending" :key="t.task_id">待办　{{t.owner_id}} · {{siteStamp(t.due_at)}}</p>
 </section>
 <section class="review">
 <h2>材料核对</h2>
@@ -177,7 +178,7 @@ onUnmounted(()=>{stopped=true;clearInterval(timer);clear()})
 <button class="solid" :disabled="working||attention||!detail.items.length" @click="act(create)">生成内部材料</button>
 <template v-if="job"><p>材料状态　{{codes[job.status]||job.status}}　{{job.blocking_reasons.map(k=>codes[k]||k).join('、')}}</p>
 <div class="actions" v-if="['PREVIEW_ONLY','READY'].includes(job.status)">
-<button :disabled="working" @click="act(()=>file('exports/'+job!.export_id+'/preview','内部核对单.pdf'))">查看核对单 PDF</button>
+<button :disabled="working" @click="act(()=>file('exports/'+job!.export_id+'/preview','internal-checklist.pdf'))">查看核对单 PDF</button>
 <template v-if="job.status==='READY'"><input aria-label="接收方引用" v-model="recipient"><button :disabled="working||!reason.trim()||!recipient.trim()" @click="act(download)">下载内部 ZIP</button></template>
 <button :disabled="working||!reason.trim()" @click="act(revoke)">撤回材料</button></div></template>
 <p>演示环境**关闭正式提交**。已保存的文件**无法远程收回**。</p>

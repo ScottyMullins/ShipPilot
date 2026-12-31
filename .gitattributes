@@ -1,5 +1,13 @@
 # Preserve exact fixture bytes and signed evidence on Windows checkout.
 * -text
+# Source and documentation retain their original LF or CRLF endings.
+*.cjs whitespace=cr-at-eol
+*.csv whitespace=cr-at-eol
+*.html whitespace=cr-at-eol
+*.md whitespace=cr-at-eol
+*.py whitespace=cr-at-eol
+*.ts whitespace=cr-at-eol
+*.vue whitespace=cr-at-eol
 *.mp4 binary
 *.jpg binary
 *.png binary

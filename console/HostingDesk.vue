@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp,zone,region} from './region'
 import {computed,onMounted,ref} from 'vue'
 import {request} from './session'
 import {principal} from './identity'
@@ -7,15 +8,15 @@ type Report={
  quality:Quality
  release:string,domain:string,at:string,started:string,requests:number,denied:number,errors:number,restricted:boolean
  backup:{ok:boolean,last:string|null,copies:number,free:number,interval:number}
- ai:{enabled:boolean,model:string,effort:string,used:number,limit:number,day:string,
+ ai:{enabled:boolean,model:string,effort:string,used:number,limit:number,day:string,billing_zone?:string,
     calls:number,quality_calls:number,tokens:number,in_tokens:number,out_tokens:number,estimated:number|null,
     held:number|null,unknown:number,pending:number,failures:number,currency:string|null,
     month_limit:number|null,blocked:boolean,warning:boolean}
 }
 const data=ref<Report>(),busy=ref(false),error=ref(''),notice=ref(''),confirm=ref(false)
 const ai=computed(()=>data.value?.ai)
-const amount=(n:number|null)=>n===null?'未配置单价':(n/1000000).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:6})+' '+ai.value?.currency
-const stamp=(iso:string|null)=>iso?new Date(iso).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'暂无记录'
+const amount=(n:number|null)=>n===null?'未配置单价':(n/1000000).toLocaleString(region.value.locale,{minimumFractionDigits:2,maximumFractionDigits:6})+' '+ai.value?.currency
+const stamp=(iso:string|null)=>iso?siteStamp(iso):'暂无记录'
 const remaining=computed(()=>ai.value?Math.max(0,ai.value.limit-ai.value.used):0)
 async function load(backup=false){
  if(busy.value||(backup&&!confirm.value))return
@@ -40,14 +41,15 @@ onMounted(()=>void load())
  <template v-if="data&&ai">
   <div class="banner" :class="{attention:ai.warning||!data.backup.ok}">
    <strong>{{ai.blocked?'已暂停新的云端请求':ai.warning?'月度预算达到预警值':!data.backup.ok?'自动备份需要检查':'服务在线'}}</strong>
-   <span>模拟设备与订单　·　{{data.restricted?'限定访问网段':'按账号和岗位授权'}}　·　北京时间</span>
+   <span>模拟设备与订单　·　{{data.restricted?'限定访问网段':'按账号和岗位授权'}}　·　{{zone}}</span>
   </div>
   <section>
    <h3>云端识别 <small data-testid="host-model">{{ai.model}} · 极高推理 · {{ai.enabled?'已启用':'未启用'}}</small></h3>
+   <p data-testid="host-billing-zone">每日额度和月度费用按计费时区统计 · <b>{{ai.billing_zone||'Asia/Shanghai'}}</b> · {{ai.day}}</p>
    <div class="stats">
     <div><span>今日已受理</span><b data-testid="host-daily">{{ai.used}} / {{ai.limit}}</b><progress :value="ai.used" :max="ai.limit"/><small>剩余 {{remaining}} 次</small></div>
     <div><span>本月发送登记</span><b>{{ai.calls}} 次</b><small>本月自 {{ai.day.slice(0,7)}}-01 起</small></div>
-    <div><span>已返回用量</span><b>{{ai.tokens.toLocaleString()}}</b><small>输入 {{ai.in_tokens}} · 输出 {{ai.out_tokens}} tokens</small></div>
+    <div><span>已返回用量</span><b>{{ai.tokens.toLocaleString(region.locale)}}</b><small>输入 {{ai.in_tokens}} · 输出 {{ai.out_tokens}} tokens</small></div>
     <div><span>可核算费用</span><b data-testid="host-fee">{{amount(ai.estimated)}}</b><small v-if="ai.month_limit">月预算 {{amount(ai.month_limit)}}<br>待结算预留 {{amount(ai.held)}}</small><small v-else>仅统计调用次数与已知用量</small></div>
    </div>
    <p data-testid="host-unknown">处理中 {{ai.pending}} 次　失败或中断 {{ai.failures}} 次　尚未计价 {{ai.unknown}} 次</p>

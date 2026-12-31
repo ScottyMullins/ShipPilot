@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone} from './region'
 import {computed,onMounted,onUnmounted,ref} from 'vue'
 import type {Principal} from './identity'
 import {request} from './session'
@@ -101,7 +102,7 @@ onUnmounted(()=>{live=false})
  </div>
  <section class="sheet">
   <div class="picker">
-   <label for="recovery-point">恢复点 <span>北京时间</span></label>
+   <label for="recovery-point">恢复点 <span>{{zone}}</span></label>
    <select id="recovery-point" data-testid="continuity-picker" :value="focus" :disabled="locked||!points.length" @change="select(($event.target as HTMLSelectElement).value)">
     <option v-for="p in points" :key="p.id" :value="p.id">{{stamp(p.at)}} · {{kind(p.kind)}} · {{p.id.slice(0,8)}} · {{chooseText(p)}}</option>
     <option v-if="!points.length" value="">暂无备份</option>

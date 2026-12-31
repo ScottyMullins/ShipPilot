@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone} from './region'
 import { computed, onUnmounted, ref } from 'vue'
 import { localTime } from './manage'
 
@@ -226,7 +227,7 @@ const status = (value:Group|null) => value === null ? '未执行' : value.passed
         <strong data-testid="field-verdict" :class="result.passed ? 'success' : 'failure'">
           {{ result.passed ? '本次演练通过' : '本次演练未通过' }}
         </strong>
-        <span>{{ result.package }} · {{ result.light }} · {{ localTime(result.started) }} 北京时间</span>
+        <span>{{ result.package }} · {{ result.light }} · {{ localTime(result.started) }} {{zone}}</span>
       </div>
       <ul v-if="reasons.length" data-testid="field-issues" class="warning">
         <li v-for="item in reasons" :key="item">{{ item }}</li>

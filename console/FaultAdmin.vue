@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone} from './region'
 import {computed,nextTick,onMounted,onUnmounted,ref} from 'vue'
 import type {Principal} from './identity'
 import {request} from './session'
@@ -116,7 +117,7 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
 <template>
 <div class="fault" data-testid="fault" :aria-busy="busy">
  <div class="barline">
-  <p>WH1 仓 · SHOP-A　<span v-if="board">北京时间 {{stamp(board.now)}} 更新</span></p>
+  <p>WH1 仓 · SHOP-A　<span v-if="board">{{zone}} {{stamp(board.now)}} 更新</span></p>
   <div class="buttons">
    <button data-testid="fault-refresh" :disabled="busy||!!editing" @click="run('load')">刷新</button>
    <button data-testid="fault-report" :disabled="locked||!board?.events.length" @click="run('report')">下载签名报告</button>
@@ -156,7 +157,7 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
     <b class="tag amber">{{expired?'已过期':'待另一位管理员复核'}}</b>
    </div>
    <p><b>{{group(pending.components)}}</b></p>
-   <p>申请人 {{pending.actor}}　{{`${stamp(pending.at)} 提交　${stamp(pending.expires)} 到期（北京时间）`}}</p>
+   <p>申请人 {{pending.actor}}　{{`${stamp(pending.at)} 提交　${stamp(pending.expires)} 到期`}} ({{zone}})</p>
    <p>申请原因　{{pending.reason}}</p>
    <p class="meta">申请编号 <code>{{pending.id}}</code></p>
    <div class="barline review">
@@ -223,7 +224,7 @@ onUnmounted(()=>{live=false;clearInterval(timer)})
    </div>
   </form>
   <section data-testid="fault-history">
-   <div class="barline"><h2>操作记录</h2><span>北京时间 · 最近在前</span></div>
+   <div class="barline"><h2>操作记录</h2><span>{{zone}} · 最近在前</span></div>
    <p v-if="!board.events.length">暂无操作记录。运行告警、隔离和恢复操作**将在此留档**。</p>
    <div v-for="event in board.events" :key="event.revision" class="record">
     <time>{{stamp(event.at)}}</time>

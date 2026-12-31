@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone} from './region'
 import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {request} from './session'
 import {stamp} from './storage'
@@ -106,9 +107,9 @@ onUnmounted(()=>{live=false;clearTimeout(timer)})
  <p v-if="paused&&!error" class="warning" data-testid="stamp-paused">签时服务暂不可用。请**保留原签收和请求号**，联系管理员核查。恢复后请刷新，已排队的任务**无需重新提交**。</p>
  <template v-if="current&&!error">
   <div class="times">
-   <div><span>工位采集 · 北京时间</span><strong>{{stamp(current.source.captured_at)}}</strong><SiteName :code="current.source.station_id"/></div>
-   <div><span>服务端签收 · 北京时间</span><strong>{{stamp(current.source.received_at)}}</strong><span class="ok">原签收核验通过</span></div>
-   <div><span>模拟签时 · 北京时间</span>
+   <div><span>工位采集 · {{zone}}</span><strong>{{stamp(current.source.captured_at)}}</strong><SiteName :code="current.source.station_id"/></div>
+   <div><span>服务端签收 · {{zone}}</span><strong>{{stamp(current.source.received_at)}}</strong><span class="ok">原签收核验通过</span></div>
+   <div><span>模拟签时 · {{zone}}</span>
     <strong role="status" :class="current.proof?'ok':'amber'" data-testid="stamp-status">{{titles[current.state]}}</strong>
     <span v-if="current.proof" data-testid="stamp-issued">{{stamp(current.proof.issued_at)}}</span>
     <span v-else>已尝试 {{current.attempts}} 次</span>
@@ -135,7 +136,7 @@ onUnmounted(()=>{live=false;clearTimeout(timer)})
   </form>
   <details v-if="current.proof">
    <summary>签时凭证核验记录</summary>
-   <p>签时尝试 {{current.attempts}} 次，核验时间 {{stamp(current.proof.verified_at)}}（北京）</p>
+   <p>签时尝试 {{current.attempts}} 次，核验时间 {{stamp(current.proof.verified_at)}} ({{zone}})</p>
    <p>响应摘要　<code>{{current.proof.response_sha256}}</code></p>
   </details>
  </template>

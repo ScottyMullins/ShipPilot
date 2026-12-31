@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import { duration, type Kind, type Result } from './shift'
 import { computed } from 'vue'
 
@@ -17,7 +18,7 @@ const yes = (v?: boolean) => v == null ? '未核对' : v ? '通过' : '异常'
         <div><dt>模拟积压</dt><dd>{{ metrics.outage_count ?? '—' }} 单</dd></div>
         <div><dt>已核验</dt><dd>{{ metrics.verified ?? '—' }} 单</dd></div>
         <div><dt>首次清空</dt><dd>{{ duration(metrics.first_empty_s) }}</dd></div>
-        <div><dt>结束时待传</dt><dd>{{ metrics.pending_bytes?.toLocaleString() ?? '—' }} 字节</dd></div>
+        <div><dt>结束时待传</dt><dd>{{ metrics.pending_bytes?.toLocaleString(region.locale) ?? '—' }} 字节</dd></div>
       </dl>
       <p>该组为**独立补传模拟**，本机实际待核验量见页首。</p>
     </template>

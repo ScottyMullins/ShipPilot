@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {zone,region} from './region'
 import { onUnmounted, ref } from 'vue'
 import { localTime } from './manage'
 
@@ -152,7 +153,7 @@ async function review() {
   }
 }
 const source = (simulated: boolean) => simulated ? '模拟输入' : '设备输入'
-const seconds = (ms: number) => (ms / 1000).toLocaleString('zh-CN', { maximumFractionDigits: 3 })
+const seconds = (ms: number) => (ms / 1000).toLocaleString(region.value.locale, { maximumFractionDigits: 3 })
 </script>
 
 <template>
@@ -182,7 +183,7 @@ const seconds = (ms: number) => (ms / 1000).toLocaleString('zh-CN', { maximumFra
     <div v-if="summary" data-testid="live-result" class="result">
       <div class="bar" role="status">
         <strong data-testid="live-state">导出时{{ serviceStates[summary.state] }}</strong>
-        <span>{{ `第 ${summary.boot} 次启动` }} · {{ localTime(summary.generated_at) }} 北京时间</span>
+        <span>{{ `第 ${summary.boot} 次启动` }} · {{ localTime(summary.generated_at) }} {{zone}}</span>
       </div>
       <p data-testid="live-sources">扫码与称重使用{{ source(summary.serial_simulated) }}，双路录像使用{{ source(summary.camera_simulated) }}。</p>
       <p v-if="summary.hold" data-testid="live-hold" class="warning">

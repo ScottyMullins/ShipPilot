@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp} from './region'
 import {computed} from 'vue'
 type Rate = {correct:number,total:number,minimum:number,passed:boolean}
 export type Quality = {
@@ -15,7 +16,7 @@ const labels:Record<string,string>={product:'品类', count:'可见件数', surf
 const states:Record<string,string>={NONE:'还未进行云端验收',OUTDATED:'版本已变化，需重新验收',
  INVALID:'记录校验失败，请核对用量账本',INCOMPLETE:'验收未完成',PASS:'合成图达标',REVIEW:'合成图未达标，需复核'}
 const seconds=(value?:number|null)=>value==null?'暂无':(value/1000).toFixed(1)+' 秒'
-const stamp=computed(()=>q.value.started&&new Date(q.value.started).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}))
+const stamp=computed(()=>q.value.started&&siteStamp(q.value.started))
 </script>
 <template>
  <section data-testid="qa-report" class="recognition">

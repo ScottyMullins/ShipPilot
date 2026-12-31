@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {region} from './region'
 import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
 import {request,type Lab} from './session'
 import {can,principal} from './identity'
@@ -53,7 +54,7 @@ const gaps=computed(()=>legs.value.flatMap(({ref,seal,book})=>{
  return book!=null&&net!=null&&chosen.value?.warnings?.includes(text)?[{text,book,net,title:label+'实采比账面'+(net<book?'少':'多')}]:[]
 }))
 const cautions=computed(()=>(chosen.value?.warnings||[]).filter(w=>!gaps.value.some(g=>g.text===w)))
-const grams=(n:number)=>n.toLocaleString('zh-CN')+' g'
+const grams=(n:number)=>n.toLocaleString(region.value.locale)+' g'
 const supplements=computed(()=>entries.value.filter(e=>e.action==='submit'&&e.files?.length))
 const stage=computed(()=>chosen.value?.stage||'')
 // The next person acts on this conclusion and its reason, so keep it out of the folded history.
@@ -150,7 +151,7 @@ onUnmounted(()=>{alive=false})
    <label>售后单<select :disabled="locked" data-testid="proof-case" v-model="cid">
     <option v-for="item in record.cases" :key="item.cid" :value="item.cid">{{name(item.cid)}} · {{item.physical?'实物退回':'仅退款'}}</option>
    </select></label>
-   <div v-if="active">{{scenarios[active.scenario]||active.kind}}　{{price(active.cents)}}</div>
+   <div v-if="active">{{scenarios[active.scenario]||active.kind}}　{{price(active.cents,order.currency)}}</div>
   </div>
   <p v-else>**尚未登记售后**。发货原片将供本单后续售后共同核对。</p>
   <section v-if="chosen?.existing" class="case-trail">

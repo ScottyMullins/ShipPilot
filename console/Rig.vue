@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {siteStamp} from './region'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { request, type Site, type Lab } from './session'
 import { duration, moment, supervisors, type Actor } from './shift'
@@ -62,7 +63,7 @@ function update(data: Rig) {
   }
   if (old?.revision !== data.revision) notice.value = ''
   state.value = data
-  updated.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  updated.value = siteStamp(Date.now(),'seconds')
   left.value = Math.max(0, data.remaining_s)
   deadline = performance.now() + left.value * 1000
 }
