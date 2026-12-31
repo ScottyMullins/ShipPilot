@@ -1,0 +1,123 @@
+/* Same in every language */
+"app_name" = "Inspection Demo";
+"language_english" = "English";
+"language_chinese" = "中文";
+
+/* Start */
+"demo_label" = "演示";
+"demo_promise" = "只有示例数据，不需要网络。";
+"start_title" = "选择角色";
+"role_inspector" = "检查员";
+"role_inspector_hint" = "圈出包裹的一部分";
+"role_reviewer" = "复核员";
+"role_reviewer_hint" = "对比并写备注";
+"tools_title" = "演示工具";
+"tools_fail_read" = "下一次读取失败";
+"tools_fail_save" = "下一次保存失败";
+"reset_demo" = "重置演示";
+"reset_done" = "已恢复自带的案例";
+
+/* Cases */
+"cases_title" = "案例";
+"change_role" = "切换角色";
+"search_label" = "按编号查找";
+"search_clear" = "清除搜索";
+"search_empty" = "没有案例匹配“%1$@”";
+"read_failed" = "无法读取案例";
+"open_failed" = "无法打开 %1$@";
+"read_failed_hint" = "你输入的搜索内容还在。";
+"try_again" = "再试一次";
+"marker_preview" = "预览已确认";
+"marker_note" = "备注已保存";
+
+/* Weight */
+"back_to_cases" = "返回案例";
+"weight_title" = "重量";
+"weight_sent" = "寄出";
+"weight_returned" = "退回";
+"weight_grams" = "%1$lld 克";
+"weight_no_reading" = "没有读数";
+"result_less" = "轻了 %1$lld 克";
+"result_more" = "重了 %1$lld 克";
+"result_equal" = "重量相同";
+"result_missing" = "无法比较";
+"detail_less" = "退回的比寄出的轻。";
+"detail_more" = "退回的比寄出的重。";
+"detail_equal" = "退回和寄出一样重。";
+"detail_missing" = "有一个重量没有测到。";
+"detail_zero" = "秤的读数是 0 克，这是真实读数。";
+"detail_neutral" = "只看重量，看不出原因。";
+
+/* Parcel */
+"parcel_title" = "包裹";
+"mark_hint" = "拖动或点按来圈选";
+"mark_range" = "第 %1$lld–%2$lld 行，第 %3$lld–%4$lld 列";
+"mark_cancel" = "取消";
+"mark_confirm" = "确认预览";
+"mark_reset" = "重置圈选";
+"picture_original" = "原图";
+"picture_preview" = "预览";
+"preview_none" = "还没有预览";
+
+/* Note */
+"note_title" = "备注";
+"note_placeholder" = "你看到了什么？";
+"note_save" = "保存备注";
+"note_unsaved" = "还没有保存";
+"note_saved" = "已保存，关闭应用后清除";
+"note_too_long" = "太长了：%1$lld 个字符，最多 %2$lld 个";
+"save_failed" = "没有保存，你的输入还在。";
+
+/* Questions */
+"discard_title" = "放弃这条备注？";
+"discard_body" = "你的修改还没有保存。";
+"discard_keep" = "继续编辑";
+"discard_confirm" = "放弃";
+"reset_title" = "重置演示？";
+"reset_body" = "备注和预览都会清除。";
+"reset_cancel" = "取消";
+"reset_confirm" = "重置";
+
+/* Screen reader */
+"spoken_drawing" = "包裹 %1$@ 的示意图";
+"spoken_drawing_marked" = "包裹 %1$@ 的示意图，已圈出一部分";
+"spoken_enlarged" = "包裹 %1$@ 的放大部分";
+"spoken_cell" = "第 %1$lld 行，第 %2$lld 列";
+"spoken_cell_mark" = "圈选";
+"spoken_cell_extend" = "扩大到这里";
+
+/* Hosted service */
+"onlineHint" = "登录后可查看共享记录，使用时需要联网。";
+"account" = "用户名";
+"passcode" = "密码";
+"newPass" = "新密码";
+"confirmPass" = "确认新密码";
+"signIn" = "登录";
+"signOut" = "退出登录";
+"testSite" = "测试连接";
+"connected" = "连接正常";
+"changePass" = "修改密码";
+"noRole" = "此账号没有移动端岗位权限，请联系主管。";
+"simulation" = "模拟业务";
+"desk" = "工位业务";
+"source" = "业务来源";
+"findCases" = "搜索或刷新";
+"noneFound" = "没有找到记录，请核对业务来源和编号。";
+"previous" = "上一页";
+"next" = "下一页";
+"sharedSaved" = "已保存到共享记录";
+"readAI" = "查看 AI 建议";
+"noAI" = "该记录暂无已完成的分析。";
+"assistOnly" = "仅供参考，请对照原始证据核实。";
+"wrongSite" = "此版本尚未配置 HTTPS 服务。";
+"noService" = "无法确认服务响应，请检查网络后重试。";
+"loginError" = "请检查用户名和密码。";
+"lockError" = "尝试次数过多，请稍后再试。";
+"passwordError" = "请检查当前密码及新密码要求。";
+"expiredError" = "登录已过期，请重新登录。";
+"noAccess" = "当前账号无权执行此操作。";
+"staleError" = "记录已更新或暂停处理。请先复制草稿，返回列表后重新打开记录。";
+"invalidError" = "请检查输入后重试。";
+"uncertain" = "保存结果尚未确认。请重试同一次保存，或返回列表核实最新记录。";
+"logoutError" = "本机已退出，无法确认服务器是否已退出。";
+"working" = "正在连接服务…";
