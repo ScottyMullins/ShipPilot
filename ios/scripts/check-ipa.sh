@@ -14,7 +14,7 @@ test "$(field ShipPilotOrigin)" = "https://service.example.invalid"
 test ! -e "$app/_CodeSignature"
 test ! -e "$app/embedded.mobileprovision"
 if codesign -dv "$app" 2>/dev/null; then echo 'Unexpected signature'; exit 1; fi
-lipo -verify_arch arm64 "$app/InspectionDemo"
+lipo "$app/InspectionDemo" -verify_arch arm64
 plutil -lint "$app/PrivacyInfo.xcprivacy"
 for lang in en zh-Hans; do test -f "$app/$lang.lproj/Localizable.strings"; done
 echo "Verified unsigned iOS device template $version"

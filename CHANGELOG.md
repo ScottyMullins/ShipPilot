@@ -4,7 +4,9 @@
 
 ## [2.2.0 · Unified online clients](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)
 
-Windows, Android and iOS share one version and download page. iOS adds role-based sign-in, parcel marks, weight comparison and shared notes. Sign the unsigned IPA before installation.
+- **One download page for three clients.** Windows, Android and iOS share a version and a checksum list. Sign and provision the iOS package before installation.
+- **Review returns on iOS.** Inspectors mark a parcel diagram. Reviewers compare weights and save notes on the same case as their Android colleagues.
+- **Recover interrupted saves.** The iOS app retries an unconfirmed save with the same request ID. If the case changed, keep the draft and check the latest record.
 
 ## [2.1.0 · Android](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)
 

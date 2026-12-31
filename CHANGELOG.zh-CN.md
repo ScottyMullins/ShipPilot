@@ -4,7 +4,9 @@
 
 ## [2.2.0 · 三端统一在线版](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)
 
-Windows、Android 和 iOS 现在使用同一个版本号和下载页。iOS 可按岗位登录、标记包裹、核对重量和保存复核备注。未签名 IPA 需要签名后才能安装。
+- **三端统一下载。** Windows、Android 和 iOS 共用一个版本号和校验清单。iOS 安装包需要先签名并配置描述文件。
+- **iOS 支持验货与复核。** 验货员在包裹示意图上标记位置，复核员核对重量并保存备注。两端手机可以查看同一笔退货。
+- **保存中断后可以重试。** iOS 会复用原请求编号。如果其他人已经修改记录，请先保留草稿，重新打开后核对最新内容。
 
 ## [2.1.0 · Android](https://github.com/ScottyMullins/ShipPilot/releases/tag/android-v2.1.0)
 
