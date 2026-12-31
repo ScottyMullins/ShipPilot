@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   live:
-    if: github.repository == 'ScottyMullins/ShipPilot'
+    if: github.repository == 'ScottyMullins/ShipPilot' && github.actor == 'ScottyMullins' && github.ref == 'refs/heads/qa/online-verification'
+    environment: ios-net-22-52942535
     runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
@@ -33,20 +34,47 @@ jobs:
           info["ShipPilotOrigin"] = origin
           target.write_bytes(plistlib.dumps(info))
           PY
-          cp tools/ios-probe/LiveNetworkTests.swift ios/InspectionDemoTests/
-          cp tools/ios-probe/LiveButtonTests.swift ios/InspectionDemoUITests/
-      - name: Test the native client and sign-in screen without credentials
+      - name: Build the isolated reviewer test
         run: |
           set -euo pipefail
-          xcodebuild -version
+          cp tools/ios-probe/LiveReviewTests.swift ios/InspectionDemoTests/
           device=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS-" in k for d in v if d["name"].startswith("iPhone") and "SE" not in d["name"]))')
-          log="$RUNNER_TEMP/test.log"
+          echo "SIMULATOR_ID=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcodebuild build-for-testing -quiet -project ios/InspectionDemo.xcodeproj -scheme InspectionDemo \
+            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/tests" \
+            -only-testing:InspectionDemoTests/LiveReviewTests COMPILER_INDEX_STORE_ENABLE=NO
+      - name: Check a single synthetic record with an expiring reviewer
+        env:
+          QA_LOGIN: ${{ secrets.QA_LOGIN }}
+          QA_PASS: ${{ secrets.QA_PASS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/tests/Build/Products/reviewer.xctestrun" "$RUNNER_TEMP/reviewer.log"' EXIT
+          python3 - <<'PY'
+          import os, pathlib, plistlib
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          plan, = (temp / "tests/Build/Products").glob("*.xctestrun")
+          doc = plistlib.loads(plan.read_bytes())
+          groups = doc.get("TestConfigurations", [])
+          targets = [t for group in groups for t in group["TestTargets"]] if groups else [t for t in doc.values() if isinstance(t, dict)]
+          target, = [t for t in targets if t.get("BlueprintName") == "InspectionDemoTests" or t.get("TestBundlePath","").endswith("/InspectionDemoTests.xctest")]
+          for k in ("QA_LOGIN", "QA_PASS"):
+              assert os.environ[k]
+              target.setdefault("EnvironmentVariables", {})[k] = os.environ[k].strip()
+          # Keep the plan beside the built products for Xcode's __TESTROOT__ paths.
+          out = plan.with_name("reviewer.xctestrun")
+          out.write_bytes(plistlib.dumps(doc))
+          PY
+          unset QA_LOGIN QA_PASS
+          plan="$RUNNER_TEMP/tests/Build/Products/reviewer.xctestrun"
+          log="$RUNNER_TEMP/reviewer.log"
+          trap 'rm -f "$plan" "$log"' EXIT
           rc=0
-          xcodebuild test -project ios/InspectionDemo.xcodeproj -scheme InspectionDemo \
-            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/tests" -parallel-testing-enabled NO \
-            -only-testing:InspectionDemoTests/LiveNetworkTests -only-testing:InspectionDemoUITests/LiveButtonTests \
-            COMPILER_INDEX_STORE_ENABLE=NO >"$log" 2>&1 || rc=$?
-          grep -E 'NETCHECK|^Test Case |^Test Suite |Executed [0-9]+ tests|: error:|TEST (SUCCEEDED|FAILED)' "$log" | tail -50 || true
+          xcodebuild test-without-building -xctestrun "$plan" -destination "id=$SIMULATOR_ID" \
+            -parallel-testing-enabled NO -only-testing:InspectionDemoTests/LiveReviewTests \
+            >"$log" 2>&1 || rc=$?
+          grep -E 'NETCHECK|^Test Case |Executed [0-9]+ tests|^xcodebuild: error:|TEST (SUCCEEDED|FAILED)' "$log" | tail -20 || true
           if [ "$rc" -ne 0 ]; then exit "$rc"; fi
-          grep -q "LiveNetworkTests.*passed" "$log"
-          grep -q "LiveButtonTests.*passed" "$log"
+          grep -q "LiveReviewTests.*passed" "$log"
