@@ -15,7 +15,9 @@ if __name__ == "__main__":
     data = json.loads(Path(sys.argv[1]).read_text())
     results = [case for top in data["testNodes"] for case in cases(top)]
     names = {name for name, _ in results}
-    required = {"testOnlineEntryHasNoOfflineBypass", "testRoleMatrixAndMandatoryChange",
+    required = {"testHeartbeatIsBoundedAndResets", "testTrustErrorsCannotRetry",
+                "testRecoveryRequiresMatchingAccountRoleAndSubject", "testRetryUsesSameReadAndNeverReplaysLogin",
+                "testOnlineEntryHasNoOfflineBypass", "testRoleMatrixAndMandatoryChange",
                 "testLostResponseRetriesIdenticalRequestAndDoesNotDuplicate",
                 "testConflictKeepsDraftExpiryClearsSession", "testRejectUnsafeOriginBeforeSending",
                 "testRotationInvalidatesOldCookieAndLogoutForgetsNewCookie",

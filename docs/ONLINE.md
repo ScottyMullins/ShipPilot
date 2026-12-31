@@ -2,7 +2,7 @@
 
 [简体中文](ONLINE.zh-CN.md)
 
-Open **ShipPilot-2.2.0-Windows-x64.exe** on a connected Windows x64 PC with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The client opens the managed ShipPilot site over HTTPS. Sign in with the account your administrator assigned. Use **中文** on the sign-in page or in the top bar to switch languages.
+Open **ShipPilot-2.3.0-Windows-x64.exe** on a connected Windows x64 PC with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The client opens the managed ShipPilot site over HTTPS. Sign in with the account your administrator assigned. Use **中文** on the sign-in page or in the top bar to switch languages.
 
 The desktop window and the web console use the same server accounts, orders, original media, case history and recognition records. A new PC can open existing server records after sign-in. Opening the EXE does not migrate data from a standalone installation. Keep that installation and its backups if you still need its records.
 
@@ -57,3 +57,11 @@ $client.ExitCode
 ```
 
 Zero confirms the secure login page and language switch in WebView2. It does not prove an account can sign in or a live model can process an image. The server delivers the web interface. Deploy the matching web build and backend together to turn on the updated online behavior.
+
+## Recover a connection
+
+Expand the connection status to check recent probe counts and the last round trip. A slow check takes at least two seconds. A failed read can retry twice. Leave the window open while the service is unavailable. A certificate warning requires operator attention. Never disable verification.
+
+On a matching hosted server, orders and handoffs stage a protected request ID and payload before sending a change. When the reply is missing, reopen the same desk under the same account and use the original retry button. Compare the record before starting a different operation. Pending requests expire after seven days or an account revision change. If the initial staging request never reached the service, keep the page open. Unsubmitted forms and file selections can be lost on close. For other actions, check the latest record or job before retrying.
+
+The management panel shows the last 120 checks per platform within one hour. A silent platform becomes unknown after 150 seconds. Server processing time excludes public routing and device delays. Backgrounding the app pauses checks. These statistics describe received probes only and reset on restart.

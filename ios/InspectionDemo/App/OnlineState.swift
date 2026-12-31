@@ -11,12 +11,17 @@ struct OnlineState {
     var pending: Change?
     var advice: String?
     var signedOutLocally = false
+    var storageIssue = false
+    var recovered = false
+    var staleDraft = false
 
     mutating func resetList() {
         page = 1
         total = 0
         error = nil
         pending = nil
+        staleDraft = false
+        recovered = false
         advice = nil
     }
 }
@@ -99,12 +104,14 @@ extension DemoModel {
             let row = try await service.detail(key)
             self.state.open = OpenCase(row)
             self.state.screen = .oneCase
+            self.recover(row)
         }
     }
 
     func submit(_ role: DemoRole, _ row: CaseRecord) {
         guard !online.busy, state.screen == .oneCase, state.role == role, online.user?.allows(role) == true,
               state.open?.record.remote == row.remote, state.open?.record.version == row.version else { return }
+        guard !online.staleDraft else { online.error = .conflict; return }
         if let previous = online.pending {
             guard previous.role == role && previous.row == row else { return }
         } else {
@@ -114,11 +121,15 @@ extension DemoModel {
     }
 
     func retryChange() {
-        guard !online.busy, let change = online.pending, state.role == change.role,
+        guard !online.busy, !online.staleDraft, let change = online.pending, state.role == change.role,
               online.user?.allows(change.role) == true, state.open?.record.remote == change.row.remote else { return }
+        keep(change)
+        guard !online.storageIssue else { return }
         perform { service in
             do {
                 let saved = try await service.save(change)
+                self.keep(discard: true)
+                self.online.recovered = false
                 self.state.open = OpenCase(saved)
                 self.online.pending = nil
             } catch {

@@ -9,8 +9,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("ShipPilot Online")]
 [assembly: AssemblyProduct("ShipPilot")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyInformationalVersion("2.2.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyInformationalVersion("2.3.0")]
 
 internal sealed partial class Window : Form
 {
@@ -31,6 +31,8 @@ internal sealed partial class Window : Form
     private static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShipPilotOnline");
     private int result = 75;
+    private int failures;
+    private readonly Timer reconnect = new Timer();
 
     [STAThread]
     static int Main(string[] args)
@@ -77,6 +79,11 @@ internal sealed partial class Window : Form
         cover.Controls.Add(card);
         cover.Resize += delegate { CenterCard(); };
         Controls.Add(cover);
+        reconnect.Tick += delegate {
+            reconnect.Stop();
+            if (issue == 71 && !Disposing && !IsDisposed) Connect();
+        };
+        FormClosed += delegate { reconnect.Stop(); reconnect.Dispose(); };
         timeout.Tick += delegate { Fail(71); };
         FormClosed += delegate { timeout.Stop(); timeout.Dispose(); };
         Shown += delegate { CenterCard(); Connect(); };
@@ -143,6 +150,11 @@ internal sealed partial class Window : Form
         cover.BringToFront();
         Render();
         retry.Focus();
+        if (code == 71) {
+            reconnect.Interval = Math.Min(60000, 2000 << Math.Min(failures, 5));
+            failures = Math.Min(5, failures + 1);
+            reconnect.Start();
+        }
     }
 
     private bool Current(WebView2 owner)
@@ -156,6 +168,7 @@ internal sealed partial class Window : Form
 
     private async void Connect()
     {
+        reconnect.Stop();
         var previous = browser;
         var view = new WebView2 { Dock = DockStyle.Fill, Enabled = false, TabStop = false };
         browser = view;
@@ -279,6 +292,7 @@ internal sealed partial class Window : Form
                         if (pending) return;
                     }
                     timeout.Stop();
+                    failures = 0;
                     result = 0;
                     if (check) { Close(); return; }
                     view.Enabled = view.TabStop = true;

@@ -144,4 +144,14 @@
     <string name="spoken_cell">第 %1$d 行，第 %2$d 列</string>
     <string name="spoken_cell_mark">圈选</string>
     <string name="spoken_cell_extend">扩大到这里</string>
+    <string name="link_up">已连接</string>
+    <string name="link_wait">正在检查服务…</string>
+    <string name="link_slow">连接较慢</string>
+    <string name="link_lost">离线 · 正在重连</string>
+    <string name="link_tls">安全连接失败</string>
+    <string name="link_dns">域名解析失败</string>
+    <string name="link_timeout">连接超时</string>
+    <string name="link_busy">服务暂不可用</string>
+    <string name="link_recovered">已恢复草稿，请核对后保存。</string>
+    <string name="link_storage">草稿无法保存到本机，请勿关闭此页面。</string>
 </resources>

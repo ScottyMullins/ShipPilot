@@ -5,13 +5,18 @@ import SwiftUI
 final class DemoModel: ObservableObject {
     @Published var state = DemoState()
     @Published var online = OnlineState()
+    @Published var link = Connectivity()
+    var vault: DraftVault?
     private(set) var api: OnlineAPI?
 
     static func application() -> DemoModel {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-FixtureTour") { return DemoModel() }
         #endif
-        return DemoModel(api: OnlineAPI())
+        let model = DemoModel(api: OnlineAPI())
+        model.vault = DraftVault.application
+        model.vault?.prune()
+        return model
     }
 
     convenience init(api: OnlineAPI) {
@@ -130,7 +135,7 @@ final class DemoModel: ObservableObject {
             state.role = nil
             state.readFailure = nil
         case .oneCase:
-            if state.open?.noteChanged == true {
+            if state.open?.noteChanged == true || (api != nil && (state.open?.mark != nil || online.pending != nil)) {
                 state.question = .discardNote
             } else {
                 leaveCase()
@@ -152,6 +157,8 @@ final class DemoModel: ObservableObject {
         state.screen = .cases
         state.question = nil
         if api != nil {
+            keep(discard: true)
+            online.recovered = false
             state.open = nil
             online.pending = nil
             online.advice = nil
@@ -246,9 +253,9 @@ final class DemoModel: ObservableObject {
 
     /// Changes the open case, but only for the role that is allowed to.
     private func change(as role: DemoRole, _ edit: (inout OpenCase) -> Void) {
-        guard !online.busy, online.pending == nil, state.screen == .oneCase, state.role == role, var open = state.open else { return }
+        guard !online.busy, !online.staleDraft, online.pending == nil, state.screen == .oneCase, state.role == role, var open = state.open else { return }
         edit(&open)
-        if open != state.open { state.open = open }
+        if open != state.open { state.open = open; keep() }
         showSwitches()
     }
 

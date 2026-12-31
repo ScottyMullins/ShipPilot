@@ -2,6 +2,12 @@
 
 [简体中文](CHANGELOG.zh-CN.md)
 
+## [2.3.0 · Connection recovery](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)
+
+- All three clients show connection health and retry selected reads with bounded delays. Reconnecting never submits a business change.
+- Reopen a mobile case to recover a recent local draft. Check the latest record when someone else has saved a change.
+- Hosted orders and handoffs retain their original request identifiers across interrupted sessions. [Recovery guide](docs/ONLINE.md#recover-a-connection)
+
 ## [2.2.0 · Unified online clients](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.2.0)
 
 - **One download page for three clients.** Windows, Android and iOS share a version and a checksum list. Sign and provision the iOS package before installation.

@@ -74,6 +74,31 @@ async function run(){
  }
  try{
    const manager=await station('manage'),risk=await station('risk')
+   const recovered = await manager.evaluate(async username => {
+     const headers={'X-Workbench':'1','X-User':username}
+     const key=crypto.randomUUID()
+     async function request(path,body){
+       const reply=await fetch(path,{method:body?'POST':'GET',cache:'no-store',headers:body?
+         {...headers,'Idempotency-Key':crypto.randomUUID(),'Content-Type':'application/json'}:headers,
+         body:body?JSON.stringify(body):undefined})
+       const value=await reply.json()
+       if(!reply.ok)throw Error('Recovery check '+reply.status+' '+value.code)
+       return value
+     }
+     const path='/hosting/recovery', slot='orders'
+     const stage={op:'stage',slot,key,ref:'',body:{command_id:key,action:'sign',oid:1,revision:1}}
+     await request(path,stage)
+     const again=await request(path,stage)
+     const current=await request(path+'?slot=orders')
+     await request(path,{op:'clear',slot,key})
+     const empty=await request(path+'?slot=orders')
+     const health=await request('/hosting/state')
+     return [again.pending?.key===key&&current.pending?.body.command_id===key,
+       empty.pending===null,health.connectivity?.windows?.successful>0]
+   },users.manage.username)
+   check('same-command-restored',recovered[0])
+   check('receipt-clears-intent',recovered[1])
+   check('service-probes',recovered[2])
    check('supervisor-cloud',await ai(manager,'online').isVisible()&&!await ai(manager,'mode').count())
    check('risk-review-only',await ai(risk,'review-only').isVisible()&&!await ai(risk,'start').count())
    check('no-simulation',!await ai(manager,'demo').count()&&!await ai(risk,'demo').count())

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Run on the origin as an unprivileged scheduled service. Only aggregate status enters the journal.
+set -euo pipefail
+host=${1:?expected service host}
+[[ $host =~ ^[a-zA-Z0-9]([a-zA-Z0-9.-]+)[a-zA-Z0-9]$ ]] || exit 64
+probe() {
+  curl --disable --silent --fail --noproxy '*' --max-time 10 --connect-timeout 5 \
+    --proto '=https' --resolve "$host:443:127.0.0.1" --max-filesize 32768 "https://$host/$1" |
+  python3 -IB -c '
+import json,sys
+try:
+    obj=json.load(sys.stdin)
+    ok=(obj.get("ready") is True if sys.argv[1]=="readyz" else
+        obj.get("hosted") is True and obj.get("secure") is True and
+        obj.get("setup") is False and obj.get("user") is None)
+except Exception:
+    ok=False
+sys.exit(0 if ok else 1)
+' "$1"
+}
+for endpoint in readyz identity/status; do
+  if ! probe "$endpoint"; then
+    echo "Unavailable: $endpoint. Inspect HTTPS and the local service." >&2
+    exit 1
+  fi
+done
+echo "Ready: local HTTPS, readiness and anonymous sign-in"

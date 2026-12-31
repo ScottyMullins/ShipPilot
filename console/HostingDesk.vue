@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import {language} from './locale'
 import {siteStamp,zone,region} from './region'
-import {computed,onMounted,ref} from 'vue'
+import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {request} from './session'
 import {principal} from './identity'
 import RecognitionReport, {type Quality} from './RecognitionReport.vue'
 type Report={
+ connectivity?:Record<string,{probes:number,successful:number,last:string|null,p95_ms:number|null,state:string}>
  quality:Quality
  release:string,domain:string,at:string,started:string,requests:number,denied:number,errors:number,restricted:boolean
  backup:{ok:boolean,last:string|null,copies:number,free:number,interval:number}
@@ -29,7 +31,9 @@ async function load(backup=false){
    error.value=msg.includes('BACKUP_WAIT')?'五分钟内已申请过手动备份，请先刷新记录。':backup?'未确认备份成功，请刷新后核查服务和磁盘状态。':'读取服务状态失败，请检查网络或重新登录。'
  }finally{busy.value=false;confirm.value=false}
 }
-onMounted(()=>void load())
+let poll=0
+onMounted(()=>{void load();poll=window.setInterval(()=>{if(!document.hidden&&!confirm.value)void load()},60000)})
+onUnmounted(()=>window.clearInterval(poll))
 </script>
 <template>
 <section class="hosted" data-testid="hosting" :aria-busy="busy">
@@ -43,6 +47,15 @@ onMounted(()=>void load())
    <strong>{{ai.blocked?'已暂停新的云端请求':ai.warning?'月度预算达到预警值':!data.backup.ok?'自动备份需要检查':'服务在线'}}</strong>
    <span>模拟设备与订单　·　{{data.restricted?'限定访问网段':'按账号和岗位授权'}}　·　{{zone}}</span>
   </div>
+  <section v-if="data.connectivity" data-testid="link-health" data-verbatim>
+   <h3>{{language==='en'?'Service reachability':'服务可用性'}}</h3>
+   <p>{{language==='en'?'Last hour, up to 120 check requests per platform since restart. Only probes reaching this service are counted. No recent probe means unknown.':'本次启动后近一小时每端最多 120 次。只统计到达服务的检查，无近期样本时状态未知。'}}</p>
+   <p v-for="(row,key) in data.connectivity" :key="key" :class="{attention:row.state==='warning'}">
+    <b>{{key==='ios'?'iOS':key==='windows'?'Windows / Web':'Android'}}</b> ·
+    {{row.state==='unknown'?(language==='en'?'Unknown':'未知'):row.state==='ok'?(language==='en'?'Available':'正常'):(language==='en'?'Check service':'需检查')}} ·
+    {{row.successful}} / {{row.probes}} · P95 {{row.p95_ms??'—'}} ms · {{stamp(row.last)}}
+   </p>
+  </section>
   <section>
    <h3>云端识别 <small data-testid="host-model">{{ai.model}} · 极高推理 · {{ai.enabled?'已启用':'未启用'}}</small></h3>
    <p data-testid="host-billing-zone">每日额度和月度费用按计费时区统计 · <b>{{ai.billing_zone||'Asia/Shanghai'}}</b> · {{ai.day}}</p>

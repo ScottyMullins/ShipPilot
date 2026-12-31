@@ -17,7 +17,7 @@ struct CaseView: View {
                     if model.api != nil { OnlineDetail(model: model, open: open) }
                     else { RoleLine() }
                     panels(open, showNote: { withAnimation { page.scrollTo(NotePanel.place, anchor: .bottom) } })
-                        .disabled(model.online.pending != nil)
+                        .disabled(model.online.pending != nil || model.online.staleDraft)
                 }
                 .background(
                     GeometryReader { area in

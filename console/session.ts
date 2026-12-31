@@ -1,3 +1,4 @@
+import {transfer} from './link'
 import {trialNotice} from './trial'
 import {client,invalidate,pollingAllowed,principal,secure,snapshotSignal} from './identity'
 import type {Names} from './names'
@@ -27,7 +28,7 @@ export async function request(path:string, auth?:Headers, body?:unknown,idempote
     headers['Content-Type']='application/json'
     if (auth) headers['Idempotency-Key']=idempotencyKey || (body as {command_id?:string})?.command_id || crypto.randomUUID()
   }
-  const response=await fetch(path, {method:body===undefined?'GET':'POST', headers,body:JSON.stringify(body),cache:'no-store',signal})
+  const response=await transfer(path, {method:body===undefined?'GET':'POST', headers,body:JSON.stringify(body),cache:'no-store',signal},secure.value && location.protocol==='https:')
   if (!response.ok) {
     const info=await response.json().catch(()=>({}))
     if(response.status===401&&principal.value===owner&&!signal?.aborted&&pollingAllowed())invalidate()
@@ -41,7 +42,7 @@ export async function request(path:string, auth?:Headers, body?:unknown,idempote
 export type Site = 'ST-03'|'RC-02'
 type Snapshot = {source_version:number,event_id:string, packages:{package_id:string,tracking_no:string,lines:{package_line_id:string}[]}[]}
 export type Lab = {
-  hosted?:boolean,names?:Names
+  recovery?:boolean,hosted?:boolean,names?:Names
   chain?:boolean,chain_station?:string,
   storage?:boolean,faults?:boolean,trial?:boolean,continuity?:boolean,switching?:boolean,reviewers?:string[],managers?:string[],pilot:boolean,phase3:boolean,phase2:boolean,pg:string,edge:number,orders:number,audit:number,sample:Snapshot,
   tape:{step:number,operationId:string,method:string,path:string,response:object}[],

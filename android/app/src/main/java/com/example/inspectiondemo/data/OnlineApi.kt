@@ -7,6 +7,8 @@ import com.example.inspectiondemo.domain.ParcelCase
 import com.example.inspectiondemo.domain.Portion
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import com.example.inspectiondemo.failureCode
+import com.example.inspectiondemo.readWithRetry
 import java.net.URL
 import java.net.URLEncoder
 import com.example.inspectiondemo.ShipPilotApp
@@ -90,13 +92,18 @@ class OnlineApi : MobileService {
     }
 
     private fun request(path: String, body: JSONObject? = null, command: String? = null): JSONObject {
+        return readWithRetry(body == null && path != "/identity/status") { once(path, body, command) }
+    }
+
+    private fun once(path: String, body: JSONObject?, command: String?): JSONObject {
         val origin = BuildConfig.API_ORIGIN
         val conn = ShipPilotApp.connect(URL(origin + path))
         try {
             conn.instanceFollowRedirects = false
             conn.useCaches = false
-            conn.connectTimeout = 12000
-            conn.readTimeout = 20000
+            conn.connectTimeout = 8000
+            conn.readTimeout = 12000
+            conn.setRequestProperty("X-Link-Client", "android")
             conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("X-Active", "1")
             conn.setRequestProperty("X-Workbench", "1")
@@ -114,6 +121,7 @@ class OnlineApi : MobileService {
                 conn.outputStream.use { it.write(bytes) }
             }
             val status = conn.responseCode
+            if (status in setOf(502,503,504) && conn.getHeaderField("Retry-After")==null) throw ServiceFailure("TEMPORARY")
             val stream = if (status in 200..299) conn.inputStream else conn.errorStream
             val result = stream?.use {
                 val buf = ByteArray(8192)
@@ -141,8 +149,8 @@ class OnlineApi : MobileService {
                 session = cookie
             }
             return data
-        } catch (_: IOException) {
-            throw ServiceFailure("NETWORK")
+        } catch (e: IOException) {
+            throw ServiceFailure(failureCode(e))
         } finally {
             conn.disconnect()
         }
@@ -177,9 +185,19 @@ class OnlineApi : MobileService {
             doc.getInt("total"), doc.getInt("page"), doc.getInt("size"))
     }
 
-    override fun detail(item: CaseRecord) = record(request("/mobile/v1/case?" + item.query()))
-    override fun save(item: CaseRecord, action: String, id: String) =
-        record(request("/mobile/v1/actions", actionBody(item, action, id), id))
+    private fun checked(item: CaseRecord, result: CaseRecord): CaseRecord {
+        if(item.source != result.source || item.oid != result.oid || item.cid != result.cid ||
+            !result.version.matches(Regex("[0-9a-f]{64}"))) throw ServiceFailure("UNAVAILABLE")
+        return result
+    }
+    override fun detail(item: CaseRecord) = checked(item,record(request("/mobile/v1/case?" + item.query())))
+    override fun save(item: CaseRecord, action: String, id: String): CaseRecord {
+        val response=request("/mobile/v1/actions", actionBody(item, action, id), id)
+        val row=checked(item,record(response))
+        if(response.opt("replayed") !is Boolean || row.version==item.version ||
+            (if(action=="mark") row.portion!=item.portion else row.note!=item.note)) throw ServiceFailure("UNAVAILABLE")
+        return row
+    }
 
     override fun advice(item: CaseRecord): Suggestion {
         val jobs = request("/advice/state?" + item.query()).getJSONArray("jobs")

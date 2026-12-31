@@ -56,7 +56,13 @@ struct ServiceRow: Decodable {
 struct Change: Equatable {
     let role: DemoRole
     let row: CaseRecord
-    let id = UUID().uuidString.lowercased()
+    let id: String
+
+    init(role: DemoRole, row: CaseRecord, id: String = UUID().uuidString.lowercased()) {
+        self.role = role
+        self.row = row
+        self.id = id
+    }
 
     func payload() throws -> [String: Any] {
         guard let key = row.remote else { throw ServiceError.invalid }
@@ -119,6 +125,22 @@ final class OnlineAPI {
 
     func forget() { session = nil }
 
+    private func exchange(_ request: URLRequest, retry: Bool) async throws -> (Data, HTTPURLResponse) {
+        var attempt = 0
+        while true {
+            try Task.checkCancellation()
+            do {
+                let result = try await send(request)
+                guard retry, attempt < 2, [502,503,504].contains(result.1.statusCode),
+                      result.1.value(forHTTPHeaderField: "Retry-After") == nil else { return result }
+            } catch {
+                guard retry, attempt < 2, Connectivity.transient(error) else { throw error }
+            }
+            try await Task.sleep(nanoseconds: UInt64(450_000_000 << attempt) + UInt64.random(in: 0...200_000_000))
+            attempt += 1
+        }
+    }
+
     private struct ErrorBody: Decodable { let code: String? }
 
     private func request<T: Decodable>(_ path: String, query: [String: String] = [:],
@@ -135,7 +157,8 @@ final class OnlineAPI {
         var req = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData)
         req.httpShouldHandleCookies = false
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("1", forHTTPHeaderField: "X-Active")
+        if path == "/identity/status" { req.setValue("ios", forHTTPHeaderField: "X-Link-Client") }
+        else { req.setValue("1", forHTTPHeaderField: "X-Active") }
         req.setValue("1", forHTTPHeaderField: "X-Workbench")
         if let session {
             req.setValue(session.cookie, forHTTPHeaderField: "Cookie")
@@ -148,7 +171,7 @@ final class OnlineAPI {
             req.setValue(command, forHTTPHeaderField: "Idempotency-Key")
             req.httpBody = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
         }
-        let (data, http) = try await send(req)
+        let (data, http) = try await exchange(req, retry: body == nil && path != "/identity/status")
         guard data.count <= Self.limit, http.url == endpoint else { throw ServiceError.unavailable }
         let decoder = JSONDecoder()
         guard (200...299).contains(http.statusCode) else {

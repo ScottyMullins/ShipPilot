@@ -121,3 +121,14 @@
 "uncertain" = "Save unconfirmed. Retry the same change or go back and check the latest record.";
 "logoutError" = "Signed out locally. Server sign-out could not be confirmed.";
 "working" = "Contacting service…";
+
+"linkUp" = "Online";
+"linkWait" = "Checking service…";
+"linkSlow" = "Slow connection";
+"linkLost" = "Offline · Reconnecting";
+"linkTLS" = "Secure connection failed";
+"linkDNS" = "Name lookup failed";
+"linkTimeout" = "Connection timed out";
+"linkBusy" = "Service unavailable";
+"linkRecovered" = "Draft restored. Review before saving.";
+"linkStorage" = "Cannot protect the draft. Keep this screen open.";

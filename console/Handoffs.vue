@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {intent} from './link'
+import {principal} from './identity'
 import {siteStamp,zone} from './region'
 import {computed,reactive,onMounted,onUnmounted,ref} from 'vue'
 import {request,type Lab} from './session'
@@ -32,12 +34,17 @@ async function job(body?:Record<string,unknown>,reference='',replay=false){
  if(busy.value||(body&&retry.value))return
  busy.value=true;error.value='';message.value='';selected.value=undefined
  const desk=props.desk
+ const owner=principal.value
  try{
    if(body)queue[desk]={key:crypto.randomUUID(),body:{...body,desk},ref:reference}
    const op=queue[desk]
    if((body||replay)&&op){
+     if(props.lab.recovery)await intent(desk,'stage',op)
+     if(principal.value!==owner)throw Error('LOGIN_REQUIRED')
      const res=await request('/workbench/handoffs',auth(),op.body,op.key)
+     if(principal.value!==owner)return
      if(!['PENDING','RECEIVED','OUTDATED'].includes(res.state)||!res.id)throw Error('RECEIPT_UNKNOWN')
+     if(props.lab.recovery)await intent(desk,'clear',op)
      if(queue[desk]?.key===op.key)delete queue[desk]
      if(!live)return
      if(res.state==='PENDING'){box.value='sent';message.value='已转交，请在发出记录中查看接收状态。'}
@@ -48,9 +55,14 @@ async function job(body?:Record<string,unknown>,reference='',replay=false){
    }
    await refresh()
  }catch(e){
+   if(principal.value!==owner)return
    data.value=undefined
    const reason=String(e)
-   if((body||replay)&&/HTTP 4(00|03|04|09|22)\b/.test(reason))delete queue[desk]
+   if(props.lab.recovery&&reason.includes('RECOVERY_BUSY'))queue[desk]=await intent(desk,'load')
+   else if((body||replay)&&/HTTP 4(00|03|04|09|22)\b/.test(reason)){
+     if(queue[desk]&&props.lab.recovery)await intent(desk,'clear',queue[desk])
+     delete queue[desk]
+   }
    error.value=message.value?'操作已确认，列表未更新。请刷新记录，无需重复提交。':reason.includes('STALE_SUBJECT')?'原单已变更，请刷新后重新选择。':reason.includes('ALREADY_RECEIVED')?'这条交接已由其他窗口接收，请刷新记录。':reason.includes('GATE_CLOSED')?'本店已暂停操作，请联系主管。':retry.value?'未收到完整回执。':'未能确认最新状态。请刷新记录后再操作。'
  }finally{busy.value=false}
 }
@@ -63,7 +75,15 @@ function filter(termValue:string){
 function send(s:Subject,target:Desk){
  job({action:'SEND',target,ref:s.ref,revision:s.revision},s.ref)
 }
-onMounted(()=>job())
+onMounted(async()=>{
+ const desk=props.desk
+ if(props.lab.recovery&&!queue[desk]){
+   busy.value=true
+   try{queue[desk]=await intent(desk,'load')}catch{error.value='未能确认最新状态。请刷新记录后再操作。'}
+   finally{busy.value=false}
+ }
+ if(live)void job()
+})
 onUnmounted(()=>live=false)
 </script>
 <template>

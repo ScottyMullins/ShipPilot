@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {zone,region} from './region'
-import {computed, onMounted, ref} from 'vue'
+import {computed, onMounted, onUnmounted, ref} from 'vue'
+import {intent} from './link'
+import {principal} from './identity'
 import {can} from './identity'
 import StepLine from './StepLine.vue'
 import MiniScale from './MiniScale.vue'
@@ -12,7 +14,7 @@ import type {Lab} from './session'
 import {ui} from './locale'
 import OrderProof from './OrderProof.vue'
 
-defineProps<{desk:Desk,lab:Lab}>()
+const props=defineProps<{desk:Desk,lab:Lab}>()
 const evidence=ref(false)
 const empty=()=>({q:'',shop:'',scenario:'',state:'',begin:'',end:''})
 const view=ref<'SIM'|'DESK'>('SIM'),filters=ref(empty()),applied=ref(empty())
@@ -88,8 +90,14 @@ function commit(){
  if(!simulated.value){reset();view.value="SIM"}
  return run(async()=>{
    working.value=command.action
+   const owner=principal.value
    try{
+    const held={body:command,key:command.command_id,ref:''}
+    if(props.lab.recovery)await intent('orders','stage',held)
+    if(principal.value!==owner)throw Error('LOGIN_REQUIRED')
     const result=await post(command)
+    if(principal.value!==owner)return
+    if(props.lab.recovery)await intent('orders','clear',held)
     pending.value=undefined
     success.value=(result.replayed?'已核对原提交，未重复执行。':'')+labels[command.action]+'成功'+(result.oid?' · '+code(result.oid):'')
     if(command.action==='create'||command.action==='generate')reset()
@@ -102,11 +110,32 @@ function commit(){
     selected.value=undefined;list.value=undefined;show.value=false
     await sync(1,result.oid)
    }catch(e){
-    if(fail(e))pending.value=undefined
+    if(principal.value!==owner)return
+    const message=String(e)
+    fail(e)
+    if(props.lab.recovery && message.includes('RECOVERY_BUSY')){
+     pending.value=(await intent('orders','load'))?.body as Input|undefined
+    }else if(/HTTP 4(00|03|04|09|22)\b/.test(message)){
+     if(props.lab.recovery)await intent('orders','clear',{body:command,key:command.command_id,ref:''})
+     pending.value=undefined
+    }
    }
  })
 }
-onMounted(()=>refresh())
+function warnOnClose(event:BeforeUnloadEvent){
+ if(props.lab.recovery&&(pending.value||show.value)){event.preventDefault();event.returnValue=true}
+}
+onUnmounted(()=>window.removeEventListener('beforeunload',warnOnClose))
+onMounted(async()=>{
+ window.addEventListener('beforeunload',warnOnClose)
+ if(props.lab.recovery){
+   busy.value=true
+   try{pending.value=(await intent('orders','load'))?.body as Input|undefined}
+   catch(e){fail(e)}
+   finally{busy.value=false}
+ }
+ refresh()
+})
 </script>
 
 <template>
