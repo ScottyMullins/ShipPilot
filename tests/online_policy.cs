@@ -12,21 +12,21 @@ class OnlinePolicyTest
 
     static void Main()
     {
-        const string site = "https://api.hazelsight.work/";
+        const string site = "https://service.example.invalid/";
         Require(Policy.Home == site);
         Require(Policy.Page(site));
         Require(Policy.Page(site + "?desk=risk&panel=orders"));
-        Require(Policy.Page("https://API.HAZELSIGHT.WORK:443/"));
+        Require(Policy.Page("https://SERVICE.EXAMPLE.INVALID:443/"));
         Require(!Policy.Page(site + "lab/state"));
         Require(Policy.Resource(site + "dossier/file?oid=1"));
         Require(Policy.Resource("blob:" + site + "example"));
         foreach (string value in new [] {
-            null, "", "http://api.hazelsight.work/", "https://api.hazelsight.work.invalid/",
-            "https://127.0.0.1/", "https://api.hazelsight.work:444/", "https://hazelsight.work/",
-            "https://username@api.hazelsight.work/", "https://api.hazelsight.work@invalid.example/",
-            "https://api.hazelsight.work./", "file:///C:/Work/", "javascript:void(0)",
+            null, "", "http://service.example.invalid/", "https://service.example.invalid.invalid/",
+            "https://127.0.0.1/", "https://service.example.invalid:444/", "https://other.invalid/",
+            "https://username@service.example.invalid/", "https://service.example.invalid@invalid.example/",
+            "https://service.example.invalid./", "file:///C:/Work/", "javascript:void(0)",
             "data:text/html,example", "ms-settings:display", "blob:https://other.example/file",
-            "https://api.hazelsight.work\\@invalid.example", "https://api.hazelsight.work%2Einvalid/"
+            "https://service.example.invalid\\@invalid.example", "https://service.example.invalid%2Einvalid/"
         }) Require(!Policy.Page(value) && !Policy.Resource(value));
         const string signIn = "{\"secure\":true,\"setup\":false,\"user\":null";
         Require(Policy.Ready(signIn + ",\"hosted\":true}", true)); // New server

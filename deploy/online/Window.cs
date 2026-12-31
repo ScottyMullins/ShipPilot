@@ -9,8 +9,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("ShipPilot Online")]
 [assembly: AssemblyProduct("ShipPilot")]
-[assembly: AssemblyVersion("2.0.0.1")]
-[assembly: AssemblyInformationalVersion("2.0.0-online.1")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyInformationalVersion("2.2.0")]
 
 internal sealed partial class Window : Form
 {
@@ -49,7 +49,7 @@ internal sealed partial class Window : Form
     private Window(bool test)
     {
         check = test;
-        Text = "ShipPilot Online  ·  api.hazelsight.work";
+        Text = "ShipPilot Online  ·  service.example.invalid";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96, 96);
@@ -62,7 +62,7 @@ internal sealed partial class Window : Form
         if (check) { ShowInTaskbar = false; Opacity = 0; }
         else WindowState = FormWindowState.Maximized;
         var brand = new Label { Left = 31, Top = 26, Width = 346, Height = 34, ForeColor = Teal,
-                                Font = new Font(Font, FontStyle.Bold), Text = "ShipPilot    /    api.hazelsight.work" };
+                                Font = new Font(Font, FontStyle.Bold), Text = "ShipPilot    /    service.example.invalid" };
         headline.Font = new Font("Segoe UI", 17, FontStyle.Bold);
         description.ForeColor = Color.FromArgb(63, 80, 105);
         retry.BackColor = Teal;
@@ -241,7 +241,7 @@ internal sealed partial class Window : Form
             ConfigureFixture(core);
             if (chinese)
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(
-                    "if(location.origin==='https://api.hazelsight.work')localStorage.setItem('shippilot.locale','zh-CN')");
+                    "if(location.origin==='https://service.example.invalid')localStorage.setItem('shippilot.locale','zh-CN')");
             if (Current(view)) core.Navigate(Policy.Home);
         }
         catch (Exception) { if (Current(view)) Fail(70); }

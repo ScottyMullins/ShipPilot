@@ -514,6 +514,7 @@ def test_entry(monkeypatch, enabled):
     from pilot import delivery_wizard as w
 
     calls = []
+    monkeypatch.setattr(w, "HOSTED_URL", "https://service.example.invalid")
     monkeypatch.setattr(w.webbrowser, "open_new_tab", lambda url: calls.append(url) or enabled)
 
     class Dialog:
@@ -521,5 +522,5 @@ def test_entry(monkeypatch, enabled):
             calls.append(a)
 
     w.Wizard.open_remote(Dialog())
-    assert calls[0] == "https://api.hazelsight.work/"
+    assert calls[0] == "https://service.example.invalid/"
     assert len(calls) == (1 if enabled else 2)
