@@ -13,9 +13,9 @@
 Use an assigned account and an internet connection for the hosted service. **[Run from source](#run-from-source)** to try it on your own PC without a hosted account.
 
 - **[Web console](docs/role-workstations.md)** — Open the HTTPS address from your administrator. Choose a station to see the parcels waiting for your team.
-- **[Windows 2.3.0 EXE](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)** — Work with the same records on a Windows x64 PC with .NET Framework 4.8 and Edge WebView2. [Windows guide](docs/ONLINE.md)
-- **[Android 2.3.0 APK](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)** — Mark a parcel diagram, compare weights and share a review note on Android 8 or later. The app does not take photos. [Android guide](android/README.md)
-- **[iOS 2.3.0 unsigned IPA](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)** — Use the same inspection records and notes on iOS 16 or later. Sign the app for your device before installation. [iOS guide](ios/README.md)
+- **[Windows 2.3.1 EXE](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)** — Work with the same records on a Windows x64 PC with .NET Framework 4.8 and Edge WebView2. [Windows guide](docs/ONLINE.md)
+- **[Android 2.3.1 APK](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)** — Mark a parcel diagram, compare weights and share a review note on Android 8 or later. The app does not take photos. [Android guide](android/README.md)
+- **[iOS 2.3.1 unsigned IPA](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)** — Use the same inspection records and notes on iOS 16 or later. Sign the app for your device before installation. [iOS guide](ios/README.md)
 
 <details>
 <summary>Verify a download or move from version 1.9</summary>

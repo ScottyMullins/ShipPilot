@@ -1,6 +1,6 @@
 # ShipPilot for iOS
 
-[简体中文](README.zh-CN.md) · [Get the three clients](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)
+[简体中文](README.zh-CN.md) · [Get the three clients](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 
 Use an iPhone running iOS 16 or later with an internet connection and an assigned ShipPilot account. The **unsigned IPA requires signing and provisioning for the device**. It cannot be installed directly from the download page. Ask your administrator to sign it or build it in Xcode with an authorized team and provisioning profile. Verify the original download against `SHA256SUMS.txt` before signing. Signing changes the file's hash.
 

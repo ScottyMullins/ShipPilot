@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## [2.3.1 · Review notes and save receipts](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
+
 - **Compare competing notes.** When a tool changes the other field while you compose a word, the original draft and the latest competing text stay available. Choose the version to keep, then submit separately.
 - **Keep each case separate.** Switching cases now retires the previous note field. Delayed input cannot replace the next draft. When input stops unexpectedly, review the warning before submitting.
 - **Keep selected words.** Cancelling a replacement in a review note restores the selected text. Deleting a short word from the cursor still removes it.
