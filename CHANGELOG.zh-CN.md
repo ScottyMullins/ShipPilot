@@ -2,8 +2,6 @@
 
 [English](CHANGELOG.md) · [1.2.0 及更早的中文说明](HISTORY.md)
 
-## 尚未发布
-
 ## [2.3.1 · 复核备注和保存回执](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 
 - **核对说明后再提交。** 使用输入法组词时，如果工具改写了另一个输入框，工作台会保留原草稿和另一框最新的文字。选定要保留的版本后，仍需单独提交。
