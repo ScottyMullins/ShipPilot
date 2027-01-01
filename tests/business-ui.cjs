@@ -11,7 +11,8 @@ function check(name,value){
  assert.ok(value,name);assert.ok(!notes.includes(name));notes.push(name);console.log('PASS',name)
 }
 async function main(){
- const browser=await chromium.launch({headless:true,args:['--ignore-certificate-errors-spki-list='+process.env.TEST_PIN],
+ const local=process.argv[2]==='--local'
+ const browser=await chromium.launch({headless:true,args:local?[]:['--ignore-certificate-errors-spki-list='+process.env.TEST_PIN],
    ...(fs.existsSync(chrome)?{executablePath:chrome}:{})})
  async function ready(p){
    await p.locator('.biz fieldset:enabled').waitFor({state:'attached'})
@@ -41,7 +42,7 @@ async function main(){
    await id(p,'iam-submit').click()
    if(!direct)await id(p,'business-entry').click()
    await ready(p)
-   check('enter-'+role,await id(p,'business-desk').isVisible())
+   check((local?'local-enter-':'enter-')+role,await id(p,'business-desk').isVisible())
    return p
  }
  async function select(p,cid=false){
@@ -76,6 +77,16 @@ async function main(){
  }
  try{
    const m=await open('manage')
+   if(local){
+     check('local-status-en',await id(m,'business-local').innerText()==='Local workspace'&&!await id(m,'online-status').count())
+     await m.locator('[data-testid=language] [lang=zh-CN]').click()
+     check('local-status-zh',await id(m,'business-local').innerText()==='本机工作台'&&!await id(m,'online-status').count())
+     await m.locator('[data-session-exit]').click()
+     await id(m,'iam-login').waitFor()
+     check('local-logout',!await id(m,'business-desk').count()&&errors.length===0)
+     fs.writeFileSync(path.join(process.env.TRADE_REPORT,'local.json'),JSON.stringify(notes,null,2))
+     return
+   }
    check('closed-default',!(await id(m,'biz-enable').isChecked()))
    await layout(m,'settings')
    await m.locator('[data-testid=language] [lang=zh-CN]').click()

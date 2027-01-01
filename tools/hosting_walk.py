@@ -55,6 +55,16 @@ def walk(output, *, quality=False, samples=False, languages=False, online=False,
             ),
             secrets.token_hex(32),
         )
+        if business:
+            # The local and hosted apps must each own their database pool and lifespan.
+            local_home = base / "workstation"
+            with locked(local_home), Repository(local_home).live() as station, serve(station.app) as local:
+                supervisor = team(station)["manage"]
+                subprocess.run(
+                    ["node", "tests/business-ui.cjs", "--local"], timeout=90, check=True,
+                    env=dict(os.environ, TRADE_USERS=json.dumps({"manage": supervisor}),
+                             TRADE_URL=local, TRADE_REPORT=str(output)),
+                )
         home = base / "business"
         with locked(home), Repository(home, base / "snapshots", interval=10, keep=14).live() as env:
             users = team(env, with_admin=languages)

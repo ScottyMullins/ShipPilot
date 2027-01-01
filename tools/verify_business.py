@@ -27,7 +27,7 @@ def main():
                             "--basetemp=" + str(Path(folder) / "t"), "--junitxml=" + str(xml)], env)
         count = junit(xml, inventory["tests"])
         run(out, "desk", [*PY, "tools.hosting_walk", str(out / "ui"), "--business"], env)
-        names = read(out / "ui/business.json")
+        names = read(out / "ui/local.json") + read(out / "ui/business.json")
         same(inventory["browser"], names, "Business browser checks")
         require(len(set(names)) == len(names) > 0, "Missing or duplicate checks")
     result = dict(version="2.4.0", tests=count, browser=len(names), synthetic=True, hardware=False,

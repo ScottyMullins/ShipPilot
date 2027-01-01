@@ -52,7 +52,9 @@ def live(tmp_path_factory):
         people=team(env,with_admin=True)
         clients={}
         for role,u in people.items():
+            # Roles take turns. Retire idle connections before the lab's five-second timeout.
             c=stack.enter_context(httpx.Client(base_url=url,timeout=90,trust_env=False,
+                limits=httpx.Limits(keepalive_expiry=1.0),
                 headers={"X-Workbench":"1","Origin":url,"Sec-Fetch-Site":"same-origin"}))
             ok(c.post("/identity/login",json=u))
             c.headers["X-User"]=u["username"]

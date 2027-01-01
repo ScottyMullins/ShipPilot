@@ -2,6 +2,7 @@
 import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {principal,can} from './identity'
 import {request} from './session'
+import {hosted} from './workbench'
 import LanguagePicker from './LanguagePicker.vue'
 import OnlineStatus from './OnlineStatus.vue'
 import {region,siteStamp} from './region'
@@ -240,7 +241,9 @@ onUnmounted(()=>{
 <div class="biz" data-verbatim data-testid="business-desk">
   <header>
     <strong>ShipPilot</strong><b class="mode">{{t('Business','正式业务')}}</b>
-    <OnlineStatus business/><LanguagePicker/>
+    <OnlineStatus v-if="hosted" business/>
+    <span v-else data-testid="business-local">{{t('Local workspace','本机工作台')}}</span>
+    <LanguagePicker/>
     <button v-if="access?.owner&&access.authorized" @click="leave()&&run(async()=>{const show=!settings;await init();settings=show||!access?.authorized})" data-testid="biz-settings">{{t('Access','访问设置')}}</button>
     <button @click="leave()&&emit('exit')" data-testid="biz-exit">{{t('Back to practice','返回演练')}}</button>
     <button data-session-exit @click="leave()&&emit('logout')">{{t('Sign out','退出登录')}}</button>
