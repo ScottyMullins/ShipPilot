@@ -2,6 +2,13 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 
+// Only report static source locations. Assertion details can include note text,
+// commands and other data which must stay inside the isolated test process.
+function checkpoint(error,index=0){
+ const lines=[...String(error.stack).matchAll(/s1-input\.cjs:(\d+):\d+/g)].map(m=>m[1]).slice(0,3)
+ console.error('AssertionError: input check '+index+' at lines '+lines.join(','))
+}
+
 async function run(){
  const url=process.env.TRADE_URL,team=JSON.parse(process.env.TRADE_USERS)
  assert.equal(new URL(url).hostname,'127.0.0.1')
@@ -97,6 +104,18 @@ async function run(){
  const cdp=await page.context().newCDPSession(page)
  const compose=text=>cdp.send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length})
  const commit=text=>cdp.send('Input.insertText',{text})
+ // Send the first candidate after the range has actually been set. A fixed
+ // sleep can deliver the command before Playwright even resolves the field.
+ async function busyRange(a,b,direction,first){
+   const selected=page.waitForEvent('console',{predicate:m=>m.text()==='range-selected'})
+   const busy=field.evaluate((f,[a,b,direction])=>{
+     f.setSelectionRange(a,b,direction)
+     console.debug('range-selected')
+     const end=performance.now()+250
+     while(performance.now()<end){}
+   },[a,b,direction])
+   await Promise.all([busy,selected.then(()=>compose(first))])
+ }
  const same=await field.elementHandle()
  // An open first word has no committed draft yet. The page must still
  // ask before leaving. Check cancellation separately from a real reload.
@@ -116,13 +135,7 @@ async function run(){
  // the candidate must not delete the selected portion of the original note.
  for(const [from,to] of [[1,3],[0,4]]){
    await field.fill('ABCD')
-   const selection=field.evaluate((f,[a,b])=>{
-     f.setSelectionRange(a,b,'backward')
-     const end=performance.now()+250
-     while(performance.now()<end){}
-   },[from,to])
-   await page.waitForTimeout(30)
-   await Promise.all([selection,compose('ABCD'.slice(from,to))])
+   await busyRange(from,to,'backward','ABCD'.slice(from,to))
    await compose('')
    assert.equal(await field.inputValue(),'ABCD','cancelled composition lost the selection')
    assert.equal(calls.length,2)
@@ -373,20 +386,18 @@ async function run(){
    await field.press('End')
    if(mode==='busy'){
      await field.fill('ABCD')
-     const selection=field.evaluate(f=>{
-       f.setSelectionRange(0,4,'backward')
-       const end=performance.now()+250
-       while(performance.now()<end){}
-     })
-     await page.waitForTimeout(35)
-     await Promise.all([selection,compose('A')])
+     await busyRange(0,4,'backward','A')
      await compose('AB')
      await compose('A')
      await compose('')
      await checkProofWrite(mode,'ABCD')
      continue
    }
-   await field.evaluate((f,pos)=>f.setSelectionRange(pos,pos),mode==='forward'?7:9)
+   if(mode==='caret'){
+     // A known caret is different from an unreported replacement selection.
+     for(let i=0;i<3;i++)await field.press('ArrowLeft')
+     assert.deepEqual(await field.evaluate(f=>[f.selectionStart,f.selectionEnd]),[9,9])
+   }else await field.evaluate((f,pos)=>f.setSelectionRange(pos,pos),mode==='forward'?7:9)
    if(mode==='lost-end'){
      await field.evaluate(f=>{
        f.setSelectionRange(7,9)
@@ -421,9 +432,11 @@ async function run(){
  // recovered editor. Abort only the local synthetic POST, as above.
  const interrupted=()=>page.locator('[data-testid=dossier] [role=alert], [data-testid=proof-interruption]').filter({hasText:/Input was interrupted/}).count()
  const failures=[]
+ let editIndex=0
  async function verifyEdit(label,body){
+   editIndex++
    try{await body()}
-   catch(e){failures.push(label);console.log('FAIL',label,e.message.slice(0,170))}
+   catch(e){failures.push(label);checkpoint(e,editIndex)}
  }
  const place=async (text,pos)=>{
    await field.fill(text)
@@ -443,13 +456,7 @@ async function run(){
  }
  for(const a of [0,1,2])await verifyEdit('ED-03 '+a,async()=>{
    await place('ABCD',4)
-   const busy=field.evaluate((f,a)=>{
-     f.setSelectionRange(a,a+2)
-     const end=performance.now()+250
-     while(performance.now()<end){}
-   },a)
-   await page.waitForTimeout(35)
-   await Promise.all([busy,compose('ABC'[a])])
+   await busyRange(a,a+2,'none','ABC'[a])
    await compose('')
    await checkProofWrite('delayed partial selection','ABCD')
  })
@@ -465,7 +472,7 @@ async function run(){
        f.dispatchEvent(new FocusEvent('blur'))
        if(kind.startsWith('late'))f.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'ka'}))
      },kind)
-     await page.waitForTimeout(45)
+     await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,0)))
      const expected=kind==='tool'?'text of a tool':kind.startsWith('late')?'ABCDka':'ABCD'
      assert.equal(await field.inputValue(),expected)
      assert.equal(await interrupted(),kind.startsWith('late')?0:1)
@@ -544,4 +551,4 @@ async function run(){
  console.log('PASS explicitly retire an unsent order without resubmitting')
  }finally{await browser.close()}
 }
-run().catch(e=>{console.error(e);process.exitCode=1})
+run().catch(e=>{checkpoint(e);process.exitCode=1})
