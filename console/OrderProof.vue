@@ -2,7 +2,8 @@
 import {region,refreshRegion} from './region'
 import {language} from './locale'
 import {claims,displayId,matchesDossier} from './orderCases'
-import {saveOnce,checkOriginalProof,outstanding,closeMissing} from './receipts'
+import {saveOnce,checkOriginalProof,closeMissing} from './receipts'
+import type {Ticket} from './receiptMatch'
 import {computed,ref,shallowRef,nextTick,onBeforeUpdate,onUpdated,onMounted,onUnmounted,watch} from 'vue'
 import ProofDraftChoice from './ProofDraftChoice.vue'
 import {request,type Lab} from './session'
@@ -30,6 +31,7 @@ const composing=ref(false)
 const officeNote=ref<HTMLInputElement>(),releaseNote=ref<HTMLInputElement>()
 const record=computed(()=>snapshot.value&&matchesDossier(props.source,props.order,snapshot.value)?snapshot.value:undefined)
 const pending=ref<{action:string,command_id:string,[k:string]:unknown}>()
+let original:Ticket|undefined
 const note=ref(''),decision=ref(''),confirmed=ref(false),image=ref(''),picker=ref<HTMLInputElement>()
 const alternative=shallowRef<{previous:string,field:HTMLInputElement}>()
 const active=computed(()=>claims(props.source,props.order)?.get(cid.value))
@@ -294,8 +296,9 @@ async function commit(checking:boolean){
  if(!cmd||busy.value)return
  busy.value=true;error.value='';ok.value=''
  try{
-  const result=checking?await checkOriginalProof(cmd):await saveOnce('dossier',cmd)
+  const result=checking?await checkOriginalProof(cmd):await saveOnce('dossier',cmd,false,t=>{original=t})
   if(!alive||result.command_id!==cmd.command_id)return
+  original=undefined
   pending.value=undefined
   ok.value=(result.replayed?'已核对原提交。':'')+operation[cmd.action]+'成功'
   empty()
@@ -303,9 +306,7 @@ async function commit(checking:boolean){
  }catch(e){
   if(!alive)return
   fail(e)
-  try{
-   if(!checking&&outstanding('dossier')?.command_id!==cmd.command_id)pending.value=undefined
-  }catch{/* A damaged receipt must not silently enable another write. */}
+  if(!checking&&!original)pending.value=undefined
  }
  finally{busy.value=false}
 }
@@ -314,7 +315,9 @@ async function retirePending(){
  if(!cmd||busy.value)return
  busy.value=true
  try{
-  if(await closeMissing('dossier',en.value,false,cmd.command_id)&&alive&&pending.value===cmd){
+  if(original?.command_id!==cmd.command_id)throw Error('RECEIPT_UNKNOWN')
+  if(await closeMissing('dossier',en.value,false,original)&&alive&&pending.value===cmd){
+   original=undefined
    pending.value=undefined
    error.value=''
    ok.value=en.value?'Unsent request closed. Review the draft before submitting.':'未入账请求已关闭，提交前请核对草稿。'

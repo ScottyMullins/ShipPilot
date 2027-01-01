@@ -154,6 +154,16 @@ async function run(){
     const orderTab=await manager.context().newPage()
     observe(orderTab)
     await orderTab.goto(url+'/?desk=manage&panel=orders')
+    const draftTab=await manager.context().newPage()
+    observe(draftTab)
+    await draftTab.goto(url+'/?desk=manage&panel=orders')
+    await id(draftTab,'trade-new').click()
+    await id(draftTab,'trade-buyer').fill('21')
+    await id(draftTab,'trade-q').fill('MA-00000001')
+    await id(draftTab,'trade-find').click()
+    await draftTab.locator('[data-testid=orders][aria-busy=false]').waitFor()
+    await id(draftTab,'order-evidence').click()
+    await id(draftTab,'proof-note').fill('Keep this separate draft')
     await id(orderTab,'trade-new').click()
     await orderTab.route('**/orders/actions',async route=>{
       const original=await route.fetch()
@@ -166,6 +176,15 @@ async function run(){
     await manager.reload()
     await region(manager,'await-order').waitFor()
     check('pending order prevents a settings save after reload',!await region(manager,'save').count())
+    await id(draftTab,'trade-retry').click()
+    await id(draftTab,'trade-ok').waitFor()
+    await draftTab.locator('[data-testid=orders][aria-busy=false]').waitFor()
+    check('checking another tab keeps edits',await id(draftTab,'trade-buyer').count()===1&&
+      await id(draftTab,'trade-buyer').inputValue()==='21'&&await id(draftTab,'proof-note').count()===1&&
+      await id(draftTab,'proof-note').inputValue()==='Keep this separate draft')
+    await region(manager,'save').waitFor()
+    check('origin blocks duplicate after remote check',await id(orderTab,'trade-create').isDisabled()&&
+      await id(orderTab,'trade-retry').isVisible())
     await id(orderTab,'trade-retry').click()
     await id(orderTab,'trade-ok').waitFor()
     await region(manager,'save').waitFor()

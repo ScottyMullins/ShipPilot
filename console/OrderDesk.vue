@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {zone,region,pendingRegion,regionBlocked,reviewBusy,reviewProblem,refreshRegion,settingsIntent,settingsBusy} from './region'
 import {primeReceipts,restoreHostedOrder,receiptChange,saveOnce,outstanding,checkReceipt,closeMissing} from './receipts'
+import type {Ticket} from './receiptMatch'
 import {computed, onMounted, onBeforeUnmount, ref, watch} from 'vue'
 import {can,principal} from './identity'
 import {claims,displayId,initialCase,keyOf,preview} from './orderCases'
@@ -24,9 +25,10 @@ const busy=ref(false),failure=ref(''),success=ref(''),working=ref(''),show=ref(f
 const ready=ref(false),blocked=ref(false)
 const noWrite=computed(()=>!!settingsIntent.value||settingsBusy.value||!ready.value||blocked.value||!!pending.value||!!pendingRegion.value||reviewBusy.value||!!reviewProblem.value)
 const en=computed(()=>language.value==='en')
+let originalOrder:Ticket|undefined
 function observe(){
  try{
-   pending.value=outstanding('orders')?'orders':outstanding('dossier')?'dossier':undefined
+   pending.value=originalOrder||outstanding('orders')?'orders':outstanding('dossier')?'dossier':undefined
    blocked.value=false
  }catch{blocked.value=true}
 }
@@ -51,6 +53,7 @@ function clearSelection(){
  sequence++;selected.value=undefined;cid.value='';evidence.value=false;proofLocked.value=false
 }
 watch([principal,()=>props.desk],()=>{
+ originalOrder=undefined
  clearSelection();summary.value=undefined;list.value=undefined
 },{deep:true,flush:'sync'})
 onBeforeUnmount(()=>{sequence++;alive=false;if(principal.value)regionBlocked.value=!!pending.value||blocked.value})
@@ -164,17 +167,24 @@ function commit(area:'orders'|'dossier',command?:Input){
    working.value=command?.action||''
    regionBlocked.value=true
    try{
-    const result=command?await saveOnce(area,command,props.lab.recovery):await checkReceipt(area,props.lab.recovery)
+    const own=originalOrder
+    const result=command?await saveOnce(area,command,props.lab.recovery,t=>{originalOrder=t}):
+      await checkReceipt(area,props.lab.recovery,own)
     if(!alive||owner!==principal.value)return
+    originalOrder=undefined
     observe()
+    // A shared receipt can belong to another tab. A read-only check must
+    // not navigate away from this tab's basket or open evidence editor.
+    const keepEditor=!command&&(evidence.value||(!own&&show.value))
     if(area==='dossier'){
       success.value=en.value?'Original evidence action confirmed. Review the updated record.':'原证据操作已核实，请查看更新后的记录。'
-      await sync(list.value?.page||1,selected.value?.id)
+      if(!keepEditor)await sync(list.value?.page||1,selected.value?.id)
       return
     }
     const oid=typeof result.oid==='number'?result.oid:undefined
     const action=result.action
     success.value=(result.replayed?'已核对原提交，未重复执行。':'')+labels[action]+'成功'+(oid?' · '+code(oid):'')
+    if(keepEditor)return
     reset();view.value='SIM'
     if(action!=='create'&&action!=='generate'&&oid){
       filters.value={...empty(),q:code(oid)}
@@ -207,7 +217,8 @@ function retirePending(){
  if(!area||busy.value)return
  void run(async()=>{
   try{
-   if(await closeMissing(area,en.value,props.lab.recovery)){
+   if(await closeMissing(area,en.value,props.lab.recovery,originalOrder)){
+    originalOrder=undefined
     success.value=en.value?'Unsent request closed. Review the draft before submitting.':'未入账请求已关闭，提交前请核对草稿。'
    }
   }catch{

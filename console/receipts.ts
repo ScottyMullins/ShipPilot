@@ -55,12 +55,19 @@ export function outstanding(area:Area):Ticket|undefined {
   }catch{/* Report missing access or damaged state without deleting it. */}
   throw Error('RECEIPT_LOCAL')
 }
-function clear(area:Area,ticket:Ticket){
-  const current=outstanding(area)
-  if(current?.command_id===ticket.command_id&&current.fingerprint===ticket.fingerprint){
-    localStorage.removeItem(slot(area))
-    receiptChange.value++
-  }
+async function clear(area:Area,ticket:Ticket){
+  // Share the reservation lock. A late response must not remove a newer
+  // ticket written by another tab between getItem and removeItem.
+  const owner=principal.value,signal=snapshotSignal()
+  if(!navigator.locks)throw Error('RECEIPT_LOCAL')
+  await navigator.locks.request(slot('orders'),()=>{
+    authorized(owner,signal)
+    const current=outstanding(area)
+    if(current?.command_id===ticket.command_id&&current.fingerprint===ticket.fingerprint){
+      localStorage.removeItem(slot(area))
+      receiptChange.value++
+    }
+  })
 }
 // Restore only a lookup reference, even for 2.3 snapshots without a region
 // revision. Rebuilding the body with new defaults would change its digest.
@@ -92,16 +99,26 @@ function rejected(e:unknown){
     /^(ORDER_|DOSSIER_|REGION_|STALE_REGION|STATION_|RECONCILIATION_|SWITCH_|PENDING_CHANGE|SAME_OPERATOR|FIELDS)/.test(code)&&
     !/(STORAGE|CONFLICT)$/.test(code)
 }
-async function exchange(area:Area,ticket:Ticket,body?:Record<string,unknown>,proof?:Input,hosted=false):Promise<Receipt> {
+// An empty local slot can still have an outstanding hosted backup. A newer
+// command belongs to another editor. The service checks the key again.
+async function clearHosted(ticket:Ticket){
+  const current=outstanding('orders')
+  if(!current||current.command_id===ticket.command_id&&current.fingerprint===ticket.fingerprint)
+    await intent('orders','clear',{key:ticket.command_id,body:{},ref:''})
+}
+type Track=(ticket?:Ticket)=>void
+async function exchange(area:Area,ticket:Ticket,body?:Record<string,unknown>,proof?:Input,hosted=false,track?:Track):Promise<Receipt> {
   const owner=principal.value,signal=snapshotSignal()
   authorized(owner,signal)
   const headers={'Idempotency-Key':ticket.command_id,'X-Operation-Digest':ticket.fingerprint}
   const remote=hosted&&area==='orders'
   const held={key:ticket.command_id,body:body??{},ref:''}
   async function settle(){
-    if(remote)await intent('orders','clear',held)
+    if(remote)await clearHosted(ticket)
     authorized(owner,signal)
-    clear(area,ticket)
+    await clear(area,ticket)
+    authorized(owner,signal)
+    track?.()
   }
   if(remote&&body){
     try{await intent('orders','stage',held)}
@@ -109,12 +126,15 @@ async function exchange(area:Area,ticket:Ticket,body?:Record<string,unknown>,pro
       authorized(owner,signal)
       // Staging never executes a business operation. A competing ticket
       // belongs to another tab and must be loaded, never removed remotely.
-      clear(area,ticket)
+      await clear(area,ticket)
       throw error
     }
     authorized(owner,signal)
   }
   let reply:Receipt
+  // The originating editor keeps a private reference until it receives
+  // its own result. Another tab settling shared storage cannot unlock it.
+  if(body)track?.(ticket)
   try{
     const path=area==='region'?'/region':'/'+area+(body?'/actions':'/receipt')
     reply=await request(path,headers,body,ticket.command_id)
@@ -140,7 +160,7 @@ async function exchange(area:Area,ticket:Ticket,body?:Record<string,unknown>,pro
   await settle()
   return reply
 }
-export async function saveOnce(area:Area,cmd:Input,hosted=false):Promise<Receipt>{
+export async function saveOnce(area:Area,cmd:Input,hosted=false,track?:Track):Promise<Receipt>{
   // Take the exact wire snapshot before any await. Never persist notes or photos.
   const input:Input=JSON.parse(JSON.stringify(cmd))
   const {command_id,action,...fields}=input
@@ -170,7 +190,7 @@ export async function saveOnce(area:Area,cmd:Input,hosted=false):Promise<Receipt
   }
   if(!navigator.locks)throw Error('RECEIPT_LOCAL')
   await navigator.locks.request(slot('orders'),reserve)
-  return exchange(area,ticket,body,area==='dossier'?input:undefined,hosted)
+  return exchange(area,ticket,body,area==='dossier'?input:undefined,hosted,track)
 }
 // A second tab may have verified and removed the shared ticket already.
 // Query this page's frozen proof directly. Never substitute a newer ticket.
@@ -186,17 +206,17 @@ export async function checkOriginalProof(cmd:Input){
   const ticket={action:body.action,command_id:body.command_id,fingerprint:mark}
   return exchange('dossier',ticket,undefined,body)
 }
-export async function checkReceipt(area:Area,hosted=false){
-  const ticket=outstanding(area)
+export async function checkReceipt(area:Area,hosted=false,original?:Ticket){
+  const ticket=original??outstanding(area)
   if(!ticket)throw Error('RECEIPT_UNKNOWN')
   return exchange(area,ticket,undefined,undefined,hosted)
 }
 
 // Only a server-side closure serialized with the original write may retire
 // an unconfirmed ticket. A timeout or a negative GET alone proves nothing.
-export async function closeMissing(area:Area,en:boolean,hosted=false,expectedId?:string){
-  const owner=principal.value,signal=snapshotSignal(),ticket=outstanding(area)
-  if(!ticket||expectedId&&ticket.command_id!==expectedId)throw Error('RECEIPT_UNKNOWN')
+export async function closeMissing(area:Area,en:boolean,hosted=false,original?:Ticket){
+  const owner=principal.value,signal=snapshotSignal(),ticket=original??outstanding(area)
+  if(!ticket)throw Error('RECEIPT_UNKNOWN')
   if(!window.confirm(en?
     'Close this request only if it never reached the ledger? Saved records will stay unchanged. A late submission with this ID will be refused.':
     '仅在原请求未入账时关闭它？已保存的记录不会改变，迟到的同编号请求将被拒绝。'))return false
@@ -205,14 +225,17 @@ export async function closeMissing(area:Area,en:boolean,hosted=false,expectedId?
   const path=area==='region'?'/region':'/'+area
   const read=await request(area==='region'?path:path+'/receipt',headers)
   authorized(owner,signal)
-  if(read?.status!=='unconfirmed'||outstanding(area)?.command_id!==ticket.command_id)
+  const current=outstanding(area)
+  if(read?.status!=='unconfirmed'||(!original&&current?.command_id!==ticket.command_id)||
+     (current?.command_id===ticket.command_id&&current.fingerprint!==ticket.fingerprint))
     throw Error('RECEIPT_UNKNOWN')
   const response=await request(area==='region'?path:path+'/close-missing',headers,{close_missing:true},ticket.command_id)
   authorized(owner,signal)
   if(response?.status!=='closed'||response.command_id!==ticket.command_id||response.fingerprint!==ticket.fingerprint)
     throw Error('RECEIPT_UNKNOWN')
-  if(hosted&&area==='orders')await intent('orders','clear',{key:ticket.command_id,body:{},ref:''})
+  if(hosted&&area==='orders')await clearHosted(ticket)
   authorized(owner,signal)
-  clear(area,ticket)
+  await clear(area,ticket)
+  authorized(owner,signal)
   return true
 }
