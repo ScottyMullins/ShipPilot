@@ -2,8 +2,6 @@
 
 [简体中文](CHANGELOG.zh-CN.md)
 
-## Unreleased
-
 ## [2.3.1 · Review notes and save receipts](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 
 - **Compare competing notes.** When a tool changes the other field while you compose a word, the original draft and the latest competing text stay available. Choose the version to keep, then submit separately.
