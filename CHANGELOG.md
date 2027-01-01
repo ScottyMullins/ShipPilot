@@ -2,6 +2,12 @@
 
 [简体中文](CHANGELOG.zh-CN.md)
 
+## 2.4.0 · Business records and original evidence
+
+- Keep business orders in a separate, supervisor-enabled workspace. Preview XLSX or UTF-8 CSV imports before committing a batch.
+- Record manual weights and original media for a shipment or for individual returns. Review, approve and [verify signed archives](docs/business.md) without a cloud call.
+- Open the same desk from Windows or the web. The mobile source builds link to it in the system browser without passing credentials.
+
 ## [2.3.1 · Review notes and save receipts](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 
 - **Compare competing notes.** When a tool changes the other field while you compose a word, the original draft and the latest competing text stay available. Choose the version to keep, then submit separately.

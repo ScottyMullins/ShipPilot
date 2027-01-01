@@ -1,5 +1,8 @@
 package com.example.inspectiondemo.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -37,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -51,6 +55,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import com.example.inspectiondemo.BuildConfig
 import com.example.inspectiondemo.DemoRole
 import com.example.inspectiondemo.DemoState
 import com.example.inspectiondemo.DemoViewModel
@@ -99,6 +105,23 @@ fun StartScreen(
                 PanelTitle(stringResource(R.string.start_title))
                 RoleCards(state.roles, model::chooseRole)
             }
+        }
+        val context = LocalContext.current
+        // No cookies, user IDs or receipt keys cross the app/browser boundary.
+        OutlinedButton(
+            onClick = {
+                val target = (BuildConfig.API_ORIGIN + "/?business=1").toUri()
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, target).addCategory(Intent.CATEGORY_BROWSABLE))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, R.string.browser_needed, Toast.LENGTH_LONG).show()
+                } catch (_: SecurityException) {
+                    Toast.makeText(context, R.string.browser_needed, Toast.LENGTH_LONG).show()
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("business.browser"),
+        ) {
+            Text(stringResource(R.string.business_browser))
         }
     }
 }

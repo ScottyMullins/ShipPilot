@@ -12,7 +12,7 @@ const sleep=(ms:number)=>new Promise<void>(resolve=>window.setTimeout(resolve,ms
 // Limit retries to read-only list/detail routes. Never replay account or business POSTs here.
 export async function transfer(path:string,init:RequestInit,hosted:boolean){
  const owner=principal.value
- const retry=hosted&&init.method==='GET'&&/^\/(orders|hosting|mobile|workbench)\//.test(path)
+ const retry=hosted&&init.method==='GET'&&/^\/(orders|hosting|mobile|workbench|business)\//.test(path)
  const expired=()=>init.signal?.aborted||principal.value!==owner||(owner&&!pollingAllowed())
  for(let n=0;;n++){
    if(n>0){

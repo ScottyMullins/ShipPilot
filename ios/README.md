@@ -4,6 +4,8 @@
 
 Use an iPhone running iOS 16 or later with an internet connection and an assigned ShipPilot account. The **unsigned IPA requires signing and provisioning for the device**. It cannot be installed directly from the download page. Ask your administrator to sign it or build it in Xcode with an authorized team and provisioning profile. Verify the original download against `SHA256SUMS.txt` before signing. Signing changes the file's hash.
 
+The 2.4.0 source adds a [business desk](../docs/business.md) shortcut in the system browser. Verify the browser account before working. The download above is 2.3.1.
+
 ## Review a return
 
 1. Launch ShipPilot. English opens by default. Choose **中文** on the home screen to switch languages. Tap **Test connection** to check the login service without sending any text in the fields.

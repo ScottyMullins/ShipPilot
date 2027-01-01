@@ -67,6 +67,8 @@ jobs:
           python -B -m pytest -q -W error tests/client_release.py tests/network_resilience.py
       - name: Exercise initdb with a fresh loopback cluster
         run: python -B -m tools.runner_postgres
+      - name: Check separate business records, file imports, original media and signed archives
+        run: python -B -u -m tools.verify_business --reports artifacts/business
       - name: Verify case identity, receipts, input and cross-station settings
         run: python -B -u -m tools.verify_review --reports artifacts/review
       - name: Build the online client and verify two HTTPS workstations
@@ -109,6 +111,7 @@ jobs:
           path: |
             artifacts/ci/summary/checks.csv
             artifacts/ci/summary/result.json
+            artifacts/business/result.json
             artifacts/review/result.json
             artifacts/online/result.json
             artifacts/trade/result.json

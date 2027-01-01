@@ -166,4 +166,6 @@
     <string name="resume_hint">Could not check access. Your draft is hidden. Try again when connected, or discard unsaved edits and sign out.</string>
     <string name="discard_logout">Discard and sign out</string>
     <string name="cancel_read">Cancel check</string>
+    <string name="business_browser">Business orders · Open in browser</string>
+    <string name="browser_needed">Open the business desk in an approved browser.</string>
 </resources>

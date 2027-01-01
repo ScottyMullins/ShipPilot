@@ -166,4 +166,6 @@
     <string name="resume_hint">暂时无法核对权限，已隐藏草稿。联网后可重试，也可以放弃未保存的修改并退出登录。</string>
     <string name="discard_logout">放弃修改并退出登录</string>
     <string name="cancel_read">取消查询</string>
+    <string name="business_browser">正式订单 · 在浏览器中打开</string>
+    <string name="browser_needed">请使用获准的浏览器打开正式业务工作台。</string>
 </resources>

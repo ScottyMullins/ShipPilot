@@ -1,4 +1,6 @@
-# ShipPilot for Android 2.3.1
+# ShipPilot for Android
+
+The 2.4.0 source adds a [business desk](../docs/business.md) shortcut. It uses the system browser with a separate sign-in. Downloads below refer to 2.3.1.
 
 [中文使用说明](README.zh-CN.md) · [Release and verification report](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 

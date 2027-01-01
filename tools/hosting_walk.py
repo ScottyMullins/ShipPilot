@@ -28,7 +28,7 @@ from tools.baseline_report import require
 from tools.trade_walk import team
 
 
-def walk(output, *, quality=False, samples=False, languages=False, online=False):
+def walk(output, *, quality=False, samples=False, languages=False, online=False, business=False):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory(prefix="host-") as folder:
@@ -132,6 +132,14 @@ def walk(output, *, quality=False, samples=False, languages=False, online=False)
 
                     exercise(env, users, url, ca, child, ledger)
                     return
+                if business:
+                    from tests.business_files import HEADER, ROW, movie, photo, workbook
+
+                    child["TEST_FILES"] = str(base)
+                    for name, data in (("sheet.xlsx", workbook()), ("sheet.csv", (HEADER + ROW.replace("00012","BATCH2")).encode("utf-8-sig")),
+                                       ("item.png", photo()), ("receipt.mp4", movie())):
+                        (base / name).write_bytes(data)
+                    script = "tests/business-ui.cjs"
                 if languages:
                     script = "tests/languages-ui.cjs"
                 if samples:
@@ -152,4 +160,4 @@ def walk(output, *, quality=False, samples=False, languages=False, online=False)
 
 if __name__ == "__main__":
     walk(Path(sys.argv[1]), quality=sys.argv[2:] == ["--quality"], samples=sys.argv[2:] == ["--samples"],
-         languages=sys.argv[2:] == ["--languages"], online=sys.argv[2:] == ["--online"])
+         languages=sys.argv[2:] == ["--languages"], online=sys.argv[2:] == ["--online"], business=sys.argv[2:] == ["--business"])

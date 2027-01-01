@@ -1,5 +1,7 @@
 # ShipPilot iOS 在线版
 
+2.4.0 源码新增[正式业务入口](../docs/business.zh-CN.md)，请在系统浏览器中单独核对账号。下载链接对应 2.3.1。
+
 [English](README.md) · [三端统一下载页](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 
 使用前请准备一部运行 iOS 16 或更高版本的 iPhone、可用的网络和管理员分配的岗位账号。**发布页提供未签名 IPA，下载后不能直接安装。** 请先对照 `SHA256SUMS.txt` 核对原文件，再由管理员为设备配置描述文件并签名。签名后文件的校验值会改变。

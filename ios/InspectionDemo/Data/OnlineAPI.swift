@@ -123,6 +123,12 @@ final class OnlineAPI {
         }
     }
 
+    var businessURL: URL? {
+        guard origin.range(of: #"^https://[a-z0-9.-]+\.[a-z]{2,63}$"#, options: .regularExpression) != nil,
+              !origin.hasSuffix(".invalid") else { return nil }
+        return URL(string: origin + "/?business=1")
+    }
+
     func forget() { session = nil }
 
     private func exchange(_ request: URLRequest, retry: Bool) async throws -> (Data, HTTPURLResponse) {

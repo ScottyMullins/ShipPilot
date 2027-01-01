@@ -5,6 +5,7 @@ import type {Names} from './names'
 export const openPilot = new URLSearchParams(location.search).has('pilot')
 const key = location.hash.slice(1) || sessionStorage.getItem('demo') || ''
 const route = new URLSearchParams(location.search)
+export const openBusiness = route.get('business')==='1'
 const view = new URLSearchParams()
 for (const k of ['desk','panel']) if (/^[a-z]{1,20}$/.test(route.get(k)||'')) view.set(k,route.get(k)!)
 history.replaceState(location.hash ? null : history.state, '', location.pathname+(view.size?'?'+view:''))
@@ -21,7 +22,7 @@ export async function request(path:string, auth?:Headers, body?:unknown,idempote
   // Ignore stale identity snapshots before they can trigger a follow-up request.
   // Leave submitted writes alone: their result must still be reconciled.
   // A read that never comes back must not leave the page waiting for good.
-  const ledger=path.startsWith('/orders/')||path.startsWith('/dossier/')
+  const ledger=path.startsWith('/orders/')||path.startsWith('/dossier/')||path.startsWith('/business/v1/')
   const signal=ledger&&body===undefined?AbortSignal.any([snapshotSignal(),AbortSignal.timeout(20000)]):
     ledger?AbortSignal.timeout(150000):
     path==='/region'?AbortSignal.timeout(20000):secure.value&&body===undefined&&path==='/lab/state'?snapshotSignal():path.startsWith('/workbench/handoffs')||body===undefined&&path.startsWith('/workbench/')?AbortSignal.timeout(20000):undefined
