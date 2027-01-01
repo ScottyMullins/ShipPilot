@@ -1,4 +1,6 @@
-# ShipPilot 安卓在线版 2.3.1
+# ShipPilot 安卓在线版
+
+2.4.0 源码新增[正式业务入口](../docs/business.zh-CN.md)，通过系统浏览器单独登录。下方下载对应 2.3.1。
 
 [English guide](README.md) · [下载和验收记录](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 

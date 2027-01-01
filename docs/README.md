@@ -8,6 +8,7 @@ Use the managed site for shared online work. Use a separate Windows lab for simu
 
 | Task | Start here | Check before proceeding |
 | --- | --- | --- |
+| Enable business records | [Business desk](business.md) · [简体中文](business.zh-CN.md) | Named staff and a verified backup |
 | Connect a Windows PC | [Online workstation](ONLINE.md) | Managed site, authorized account and WebView2 |
 | Connect an Android phone | [Android client](../android/README.md) | Authorized account and network access |
 | Connect an iPhone | [iOS client](../ios/README.md) | Sign and provision the IPA before installation |

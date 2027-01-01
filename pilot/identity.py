@@ -232,6 +232,10 @@ class Gateway:
             from pilot.hosted import operations
 
             return reply(operations(repo, req, user, data))
+        if repo and path.startswith("/business/"):
+            from pilot.business_api import handle as business
+
+            return business(repo, req, user, data)
         if repo and path.startswith("/samples/"):
             from pilot.sample_api import handle as samples
 

@@ -6,6 +6,9 @@ import {deferred} from "./deferred"
 import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {defineAsyncComponent} from 'vue'
 const App=defineAsyncComponent(()=>import('./App.vue'))
+let launchBusiness=openBusiness
+const business=ref(false)
+const BusinessDesk=deferred(()=>import('./BusinessDesk.vue'))
 const Workbench=deferred(()=>import('./Workbench.vue'))
 import IdentityLogin from './IdentityLogin.vue'
 const IdentityAdmin=deferred(()=>import('./IdentityAdmin.vue'))
@@ -14,7 +17,7 @@ const ContinuityAdmin=deferred(()=>import('./ContinuityAdmin.vue'))
 const SwitchAdmin=deferred(()=>import('./SwitchAdmin.vue'))
 const FaultAdmin=deferred(()=>import('./FaultAdmin.vue'))
 import {principal,secure,can,iam,pollingAllowed,type Principal} from './identity'
-import {request,type Lab} from './session'
+import {openBusiness,request,type Lab} from './session'
 import {central,learn} from './names'
 import {refreshRegion,setRegion,type Region} from './region'
 import {primeReceipts} from './receipts'
@@ -63,6 +66,7 @@ function reset(msg=''){
  chainEnabled.value=false
  chainStation.value=''
  stampEnabled.value=false
+ business.value=false
  principal.value=undefined
  lab.value=undefined
  route.value=undefined
@@ -96,6 +100,10 @@ async function signed(user:Principal){
    attempts=0
    lab.value=snapshot
    if(!profileChange)enter()
+   if(launchBusiness){
+     launchBusiness=false
+     business.value=!!snapshot.storage&&!snapshot.chain_station&&['shipping','returns','service','risk','manage'].some(can)
+   }
  }catch(error){
    if(batch!==serial)return
    if(!(error instanceof Error&&error.message==='REGION_ZONE_UNSUPPORTED'))scheduleReconnect()
@@ -186,7 +194,8 @@ onUnmounted(()=>{
  <App v-else-if="!secure"/>
  <IdentityLogin v-else-if="!principal||principal.must_change" :user="principal" :setup="setup" :online="online" :message="message" @signed="signed" @logout="logout"/>
  <p v-else-if="!lab" role="status">正在载入岗位…</p>
- <Workbench v-else-if="!account&&route" :lab="lab" :system="system" @account="p=>account=p||'profile'" @logout="logout"/>
+ <BusinessDesk v-else-if="business" :key="principal.username" @exit="business=false" @logout="logout"/>
+ <Workbench v-else-if="!account&&route" @business="business=true" :lab="lab" :system="system" @account="p=>account=p||'profile'" @logout="logout"/>
  <div v-else class="work-shell account-shell" data-tone="base" data-testid="identity-shell">
     <header class="strip">
      <span class="mark"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M4 7h13a5.8 5.8 0 0 1 0 11.6h-6" stroke="var(--out)" stroke-width="4.4" stroke-linecap="round"/><circle cx="6.4" cy="18.6" r="4" fill="white" stroke="var(--back)" stroke-width="3.4"/></svg><span>发货留证</span></span>

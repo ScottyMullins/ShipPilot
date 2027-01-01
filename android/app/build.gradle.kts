@@ -25,8 +25,8 @@ android {
         applicationId = "work.shippilot.mobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20301
-        versionName = "2.3.1"
+        versionCode = 20400
+        versionName = "2.4.0"
         buildConfigField("String", "API_ORIGIN", "\"$apiOrigin\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

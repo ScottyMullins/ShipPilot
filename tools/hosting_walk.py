@@ -28,7 +28,7 @@ from tools.baseline_report import require
 from tools.trade_walk import team
 
 
-def walk(output, *, quality=False, samples=False, languages=False, online=False):
+def walk(output, *, quality=False, samples=False, languages=False, online=False, business=False):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory(prefix="host-") as folder:
@@ -55,6 +55,16 @@ def walk(output, *, quality=False, samples=False, languages=False, online=False)
             ),
             secrets.token_hex(32),
         )
+        if business:
+            # The local and hosted apps must each own their database pool and lifespan.
+            local_home = base / "workstation"
+            with locked(local_home), Repository(local_home).live() as station, serve(station.app) as local:
+                supervisor = team(station)["manage"]
+                subprocess.run(
+                    ["node", "tests/business-ui.cjs", "--local"], timeout=90, check=True,
+                    env=dict(os.environ, TRADE_USERS=json.dumps({"manage": supervisor}),
+                             TRADE_URL=local, TRADE_REPORT=str(output)),
+                )
         home = base / "business"
         with locked(home), Repository(home, base / "snapshots", interval=10, keep=14).live() as env:
             users = team(env, with_admin=languages)
@@ -132,6 +142,14 @@ def walk(output, *, quality=False, samples=False, languages=False, online=False)
 
                     exercise(env, users, url, ca, child, ledger)
                     return
+                if business:
+                    from tests.business_files import HEADER, ROW, movie, photo, workbook
+
+                    child["TEST_FILES"] = str(base)
+                    for name, data in (("sheet.xlsx", workbook()), ("sheet.csv", (HEADER + ROW.replace("00012","BATCH2")).encode("utf-8-sig")),
+                                       ("item.png", photo()), ("receipt.mp4", movie())):
+                        (base / name).write_bytes(data)
+                    script = "tests/business-ui.cjs"
                 if languages:
                     script = "tests/languages-ui.cjs"
                 if samples:
@@ -152,4 +170,4 @@ def walk(output, *, quality=False, samples=False, languages=False, online=False)
 
 if __name__ == "__main__":
     walk(Path(sys.argv[1]), quality=sys.argv[2:] == ["--quality"], samples=sys.argv[2:] == ["--samples"],
-         languages=sys.argv[2:] == ["--languages"], online=sys.argv[2:] == ["--online"])
+         languages=sys.argv[2:] == ["--languages"], online=sys.argv[2:] == ["--online"], business=sys.argv[2:] == ["--business"])

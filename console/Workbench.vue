@@ -28,7 +28,7 @@ import {can,secure,principal} from './identity'
 const Appeal=deferred(()=>import('./Appeal.vue'))
 const SiteHealth=deferred(()=>import('./SiteHealth.vue'))
 const props=defineProps<{lab:Lab,system?:Record<string,string>}>()
-const emit=defineEmits<{engineer:[],logout:[],account:[panel?:string]}>()
+const emit=defineEmits<{business:[],engineer:[],logout:[],account:[panel?:string]}>()
 const desk=computed(()=>route.value?.desk||'shipping')
 const panel=computed(()=>route.value?.panel||'capture')
 const current=computed(()=>desks[desk.value])
@@ -209,6 +209,8 @@ onUnmounted(()=>{serial++;clearLine();window.removeEventListener('online',linkSt
     <div v-else class="badge">{{panel==='chain'?'隔离试运行':'模拟环境'}}</div>
     <div class="time" v-if="!secure">{{siteStamp(moment,'time')}} {{zone}}</div>
     <LanguagePicker/>
+    <button v-if="secure&&lab.storage&&!lab.chain_station&&['shipping','returns','service','risk','manage'].some(can)" data-testid="business-entry" data-verbatim
+      @click="allowNavigation()&&emit('business')">{{language==='en'?'Practice → Business':'演练 → 正式业务'}}</button>
     <button v-if="can(desk)&&!home" class="inbox" data-testid="wb-inbox" @click="show()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l3-9h12l3 9v6H3zM3 14h5l2 3h4l2-3h5"/></svg>交接单
       <b v-if="pending" data-testid="wb-count">{{pending}}</b>

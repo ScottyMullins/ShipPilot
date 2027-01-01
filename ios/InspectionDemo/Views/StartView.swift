@@ -24,6 +24,13 @@ struct StartView: View {
                     } else if user.allows(.inspector) { inspectorCard }
                     else if user.allows(.reviewer) { reviewerCard }
                 }
+                if let destination = model.api?.businessURL {
+                    Link(destination: destination) {
+                        Text(language.current == .english ? "Business orders · Open in browser" : "正式订单 · 在浏览器中打开")
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .accessibilityIdentifier("business.browser")
+                }
             } else {
                 PanelTitle(texts(.startTitle))
                 roleCards

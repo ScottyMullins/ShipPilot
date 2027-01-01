@@ -6,7 +6,9 @@
 
 **ShipPilot** gives warehouse and customer service teams a shared record of each disputed return. Compare packing footage with the return inspection, trace a weight difference and export the evidence behind a decision.
 
-> **Software trial.** Use simulated orders, devices and images only. Keep customer data out of the trial. Live stores, physical warehouse equipment and refund processing are outside this release.
+> **Business desk · 2.4.0** is closed by default. Only a supervisor can enable it for selected staff. [Record orders, weights and originals](docs/business.md) on an authorized site. Use synthetic data for practice. There is no connection to live stores, physical warehouse equipment or refunds.
+
+The downloads below are the published 2.3.1 clients. The 2.4.0 workspace runs on the updated web service.
 
 ## Try ShipPilot
 
