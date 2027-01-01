@@ -240,7 +240,7 @@ onUnmounted(()=>{
 <div class="biz" data-verbatim data-testid="business-desk">
   <header>
     <strong>ShipPilot</strong><b class="mode">{{t('Business','正式业务')}}</b>
-    <OnlineStatus/><LanguagePicker/>
+    <OnlineStatus business/><LanguagePicker/>
     <button v-if="access?.owner&&access.authorized" @click="leave()&&run(async()=>{const show=!settings;await init();settings=show||!access?.authorized})" data-testid="biz-settings">{{t('Access','访问设置')}}</button>
     <button @click="leave()&&emit('exit')" data-testid="biz-exit">{{t('Back to practice','返回演练')}}</button>
     <button data-session-exit @click="leave()&&emit('logout')">{{t('Sign out','退出登录')}}</button>
@@ -321,7 +321,9 @@ onUnmounted(()=>{
           <h2>{{t('Check a spreadsheet','预检表格')}}</h2>
           <p>{{t('UTF-8 CSV or single-sheet XLSX, up to 4 MiB and 5,000 product rows. Store IDs as text. Use one row per SKU and whole grams. No formulas.','支持 UTF-8 CSV 或单表 XLSX，最大 4 MiB、5,000 行。编号请用文本格式，每个商品编码一行，重量填整数克，不含公式。')}}</p>
           <div class="row"><button @click="template">{{t('CSV template','下载 CSV 模板')}}</button>
-            <input type="file" name="sheet" accept=".csv,.xlsx" :aria-label="t('Order file','订单文件')" @change="load">
+            <label class="file-pick">{{t('Choose CSV or Excel','选择 CSV 或 Excel 文件')}}
+              <input type="file" name="sheet" accept=".csv,.xlsx" :aria-label="t('Order file','订单文件')" @change="load">
+            </label>
           </div>
           <template v-if="preview">
             <h3>{{preview.rows}} {{t('lines','行')}} · {{preview.orders.length}} {{t('orders','笔订单')}} · {{preview.errors.length}} {{t('errors','处错误')}}</h3>
@@ -424,7 +426,9 @@ onUnmounted(()=>{
                 <h3>{{t('Original files','原始文件')}} · {{leg.media.length}}</h3>
                 <template v-if="capture">
                   <p>{{t('Use authorized, unedited files only. JPEG / PNG ≤16 MiB, MP4 / MOV ≤128 MiB and 15 min. Up to 32 files and 256 MiB per record. Select the same file to resume within 24 hours.','仅限已获授权的未编辑文件。JPEG / PNG ≤16 MiB，MP4 / MOV ≤128 MiB 且不超过 15 分钟。每次发货或退货最多 32 个文件、256 MiB。24 小时内重新选择原文件可续传。')}}</p>
-                  <input :disabled="dirty" type="file" name="original" accept=".jpg,.jpeg,.png,.mp4,.mov" :aria-label="label('attach')" @change="upload">
+                  <label class="file-pick">{{t('Choose a photo or video','选择照片或视频')}}
+                    <input :disabled="dirty" type="file" name="original" accept=".jpg,.jpeg,.png,.mp4,.mov" :aria-label="label('attach')" @change="upload">
+                  </label>
                 </template>
                 <div v-for="f in leg.media" class="line" :key="f.id">
                   <b>{{f.kind.toUpperCase()}} · {{f.width}} × {{f.height}} · {{f.bytes.toLocaleString()}} B</b>

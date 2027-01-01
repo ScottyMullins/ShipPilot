@@ -8,6 +8,8 @@ import {recordProbe,observations} from './link'
 import {language} from './locale'
 import {invalidate,principal,pollingAllowed} from './identity'
 
+defineProps<{business?:boolean}>()
+
 // A restored network interface does not prove that the warehouse server is reachable.
 // Only the read-only identity handshake may clear the offline warning.
 const state=ref<'up'|'checking'|'down'>(navigator.onLine&&!unreachable?'up':'down')
@@ -80,7 +82,8 @@ onUnmounted(()=>{
 <template>
  <div class="link-status" role="status" data-testid="online-status" :data-state="state" data-verbatim>
    <span class="link-dot"></span>
-   <span v-if="state==='up'">{{language==='en'?'Online · Simulated data':'已联网 · 模拟数据'}}</span>
+   <span v-if="state==='up'&&business">{{language==='en'?'Online':'已联网'}}</span>
+   <span v-else-if="state==='up'">{{language==='en'?'Online · Simulated data':'已联网 · 模拟数据'}}</span>
    <template v-else>
      <span>{{language==='en'?'Connection lost. Check the last save before resubmitting.':'连接中断。请先核对上次保存结果，再决定是否重新提交。'}}</span>
      <button type="button" data-testid="online-check" :disabled="state==='checking'" @click="check">{{state==='checking'?(language==='en'?'Checking…':'正在检查…'):(language==='en'?'Check connection':'检查连接')}}</button>

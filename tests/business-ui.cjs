@@ -80,10 +80,12 @@ async function main(){
    await layout(m,'settings')
    await m.locator('[data-testid=language] [lang=zh-CN]').click()
    check('localized',await m.locator('h1').innerText()==='正式业务授权')
+   check('business-status-zh',await id(m,'online-status').locator('span').last().innerText()==='已联网')
    await m.locator('[data-testid=language] [lang=en]').click()
    await id(m,'biz-enable').check()
    for(const role of ['shipping','returns','service','risk'])await m.locator('[name=staff][value="'+users[role].username+'"]').check()
    await click(m,'configure')
+   check('business-status-en',await id(m,'online-status').locator('span').last().innerText()==='Online')
    check('no-practice-orders',await m.locator('[data-order]').count()===0)
    for(const kind of ['csv','xlsx']){
      await click(m,'import')
