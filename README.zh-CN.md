@@ -13,9 +13,9 @@
 在线使用需要联网，并用管理员分配的账号登录。没有线上账号，也可以[从源码运行](#从源码运行)，在自己的电脑上演练。
 
 - **[网页工作台](docs/role-workstations.zh-CN.md)**　打开管理员提供的 HTTPS 地址，选择岗位，查看待处理的包裹。
-- **[Windows 2.3.0 在线版](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)**　需要 64 位 Windows、.NET Framework 4.8 和 Edge WebView2。客户端与网页共用业务记录。[Windows 使用说明](docs/ONLINE.zh-CN.md)
-- **[Android 2.3.0 安装包](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)**　支持 Android 8.0 及以上版本。可以在包裹示意图上标记位置、核对重量并共享复核备注。手机端暂不拍照。[Android 使用说明](android/README.zh-CN.md)
-- **[iOS 2.3.0 未签名 IPA](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)** — 支持 iOS 16 及以上版本。安装前需要为设备签名。移动端与 Android 共用验货记录和复核备注。[iOS 使用说明](ios/README.zh-CN.md)
+- **[Windows 2.3.1 在线版](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)**　需要 64 位 Windows、.NET Framework 4.8 和 Edge WebView2。客户端与网页共用业务记录。[Windows 使用说明](docs/ONLINE.zh-CN.md)
+- **[Android 2.3.1 安装包](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)**　支持 Android 8.0 及以上版本。可以在包裹示意图上标记位置、核对重量并共享复核备注。手机端暂不拍照。[Android 使用说明](android/README.zh-CN.md)
+- **[iOS 2.3.1 未签名 IPA](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)** — 支持 iOS 16 及以上版本。安装前需要为设备签名。移动端与 Android 共用验货记录和复核备注。[iOS 使用说明](ios/README.zh-CN.md)
 
 <details>
 <summary>如何校验下载文件、保留 1.9 单机版数据</summary>

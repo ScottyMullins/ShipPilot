@@ -1,14 +1,14 @@
-# ShipPilot for Android 2.3.0
+# ShipPilot for Android 2.3.1
 
-[中文使用说明](README.zh-CN.md) · [Release and verification report](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)
+[中文使用说明](README.zh-CN.md) · [Release and verification report](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 
 This app connects to the hosted ShipPilot service. It supports two tasks on return cases. An inspector can mark a location on a parcel diagram. A reviewer can compare weights, check available guidance and save a shared note. You need a network connection and a ShipPilot account with the appropriate permissions.
 
-[Download the signed APK and checksum](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)
+[Download the signed APK and checksum](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 
 ## Install and sign in
 
-1. Check the SHA-256 of `ShipPilot-2.3.0-Android.apk` against its `.sha256` file. On Windows, run `Get-FileHash .\ShipPilot-2.3.0-Android.apk -Algorithm SHA256`. Stop if the values differ.
+1. Check the SHA-256 of `ShipPilot-2.3.1-Android.apk` against its `.sha256` file. On Windows, run `Get-FileHash .\ShipPilot-2.3.1-Android.apk -Algorithm SHA256`. Stop if the values differ.
 2. Open the APK on Android 8.0 or later. If necessary, grant installation permission to the app opening this file and revoke it afterwards. The package ID is `work.shippilot.mobile`. It can coexist with the offline demo.
 3. Open **ShipPilot**. Choose **中文** on the start screen to switch languages. Choose **Test connection** to check the HTTPS sign-in service without sending any typed credentials. This check does not verify your permissions.
 4. Sign in with your existing ShipPilot username and password. If prompted, enter your current password and choose a new one. An account used solely for account administration cannot inspect or review cases.
@@ -25,7 +25,7 @@ Only reviewers can read the shared note. A risk or management reviewer can also 
 
 ## When something goes wrong
 
-The receipt and resume checks below require the current source build and matching server. The published 2.3.0 APK linked above predates these changes.
+Use the 2.3.1 app and matching server to check save receipts and verify access when returning to the app.
 
 - If a list is empty, check the source and clear your search. The app does not create orders. This deployment covers the existing DEMO / SHOP-A / WH1 workspace. A failed load has a separate refresh prompt.
 - A weight is unavailable when there is no single, complete, verified whole-gram reading or when the evidence is on hold. Do not treat it as zero.

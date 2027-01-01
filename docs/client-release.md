@@ -4,7 +4,7 @@ Use one tag, one release page and one checksum list. The maintained client versi
 
 ## Prepare a release candidate
 
-1. Use a clean checkout. Choose a higher semantic version and update the manifests together. Android and iOS build numbers are `major × 10000 + minor × 100 + patch`. Minor and patch can each range from 0 to 99. Run `python -m tools.client_versions --tag v2.3.0` with the intended tag.
+1. Use a clean checkout. Choose a higher semantic version and update the manifests together. Android and iOS build numbers are `major × 10000 + minor × 100 + patch`. Minor and patch can each range from 0 to 99. Run `python -m tools.client_versions --tag v2.3.1` with the intended tag.
 2. Run `python -m pytest tests/client_release.py`, the full Windows and Linux acceptance workflow, and the native iOS checks on the release candidate. Verify every job and the tested revisions. Rerun affected checks after any fix.
 3. On a trusted release workstation, set `SHIPPILOT_ORIGIN` to the managed HTTPS origin, without a path, credentials, trailing slash or nonstandard port. Keep it out of source, public job logs and screenshots. All three public binaries contain the service address. They must contain no account secrets or AI provider keys.
 4. Follow the [Windows build guide](ONLINE.md) with `--window-tests` and run the packaged EXE with `--check`. Follow the [Android guide](../android/README.md) with the same origin. Sign locally with the existing app key. Test an upgrade from the previous signed APK and the two-role workflow using a disposable service.
@@ -15,7 +15,7 @@ Use one tag, one release page and one checksum list. The maintained client versi
 In PowerShell at the repository root, put Android SDK build tools and Java on PATH. Use a private directory outside the checkout. In this example it is the sibling directory `release-input`. Supply the EXE and its companion `WebView2.txt` in `win`, the two signed APKs, the device template and three reviewed documents (`GUIDE.md`, `GUIDE.zh-CN.md`, `VERIFICATION.md`). The report must distinguish simulation, anonymous endpoint checks, signed builds and real hardware.
 
 ```powershell
-python -m tools.package_clients --tag v2.3.0 --exe ../release-input/win/ShipPilot-Online-x64.exe --apk ../release-input/new.apk --previous-apk ../release-input/previous.apk --ipa ../release-input/InspectionDemo-unsigned.ipa --reports ../release-input --out ../release-assets
+python -m tools.package_clients --tag v2.3.1 --exe ../release-input/win/ShipPilot-Online-x64.exe --apk ../release-input/new.apk --previous-apk ../release-input/previous.apk --ipa ../release-input/InspectionDemo-unsigned.ipa --reports ../release-input --out ../release-assets
 ```
 
 A successful run creates a fresh directory containing all three binaries, their individual checksums, the verification report, guides, license, notices and `SHA256SUMS.txt`. Check the hashes again after transfer. If validation fails, correct the inputs. Keep the prior release available.
