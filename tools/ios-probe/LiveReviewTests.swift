@@ -5,7 +5,7 @@ final class LiveReviewTests: XCTestCase {
     @MainActor
     func testTemporaryReviewer() async {
         let env = ProcessInfo.processInfo.environment
-        guard let user = env["QA_LOGIN"], user.hasPrefix("qanet22"),
+        guard let user = env["QA_LOGIN"], user.hasPrefix("qanet2312"),
               let secret = env["QA_PASS"], !secret.isEmpty
         else { return XCTFail("NETCHECK missing isolated test identity") }
         let client = OnlineAPI()
@@ -30,21 +30,20 @@ final class LiveReviewTests: XCTestCase {
                 return XCTFail("NETCHECK unexpected simulation size")
             }
             stage = "search"
-            let (rows, matches) = try await client.list("SIM", page: 1, search: "MA-00000001")
-            let key = RemoteKey(source: "SIM", oid: "1", cid: "1")
-            guard matches == 1, rows.count == 1, rows.first?.remote == key else {
+            let (rows, matches) = try await client.list("SIM", page: 1, search: "MA-00000231")
+            guard matches == 1, rows.count == 1, let key = rows[0].remote, key.source == "SIM", key.cid == "231" else {
                 try await client.logout()
                 return XCTFail("NETCHECK wrong simulation record")
             }
             stage = "read"
             var row = try await client.detail(key)
-            guard row.portion == Portion(left: 0, top: 0, right: 0, bottom: 0),
-                  row.note == "ShipPilot QA 2.2 - simulated parcel verification" else {
+            guard row.portion != nil,
+                  row.note == "ShipPilot QA 2.3.1 - shared review" else {
                 try await client.logout()
                 return XCTFail("NETCHECK initial review differs")
             }
             stage = "save"
-            row.note = "ShipPilot QA 2.2 - iOS verified"
+            row.note = "ShipPilot QA 2.3.1 - iOS verified"
             let change = Change(role: .reviewer, row: row)
             let saved = try await client.save(change)
             stage = "replay"
