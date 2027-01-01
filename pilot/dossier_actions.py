@@ -1,6 +1,7 @@
 """Order-scoped collection, reconciliation and appeal controls."""
 
 import hashlib
+import unicodedata
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
@@ -8,6 +9,7 @@ from psycopg.types.json import Jsonb
 from core.common import digest, require
 from pilot import dossier_pack as pack
 from pilot import dossier_store as store
+from pilot import region
 from pilot.chain_queue import COMMAND, Queue, enabled
 from pilot.chain_queue import valid as matches
 from pilot.dossier_book import (
@@ -56,6 +58,10 @@ def queue(repo):
 
 def note(text):
     valid(isinstance(text, str) and text.isprintable() and 4 <= len(text.strip()) <= 240)
+    # Some printable code points render as blanks. Keep meaningful combining
+    # marks intact, but require at least one independently visible character.
+    valid(any(ch not in "\u115f\u1160\u2800\u3164\uffa0" and
+              unicodedata.category(ch)[0] not in ("M", "Z") for ch in text))
     return text.strip()
 
 
@@ -218,7 +224,7 @@ def command(c, repo, user, b, cmd):
     who = user["username"]
     rights = set(user["permissions"])
     op, cid = b.get("action"), b.get("cid")
-    valid(isinstance(op, str) and op in OPTIONS and set(b) == COMMON | OPTIONS[op])
+    valid(isinstance(op, str) and op in OPTIONS and set(b) - {"region_revision"} == COMMON | OPTIONS[op])
     valid(isinstance(cid, str) and len(cid) <= 128 and (not cid or cid.isprintable()))
     valid(matches(COMMAND, cmd) and cmd == b["command_id"])
     valid(type(b["version"]) is int and type(b["revision"]) is int)
@@ -247,11 +253,16 @@ def command(c, repo, user, b, cmd):
     if other:
         require(other[:2] == (who, fingerprint), 409, "DOSSIER_CONFLICT")
         return dict(version=other[2], replayed=True)
+    if "region_revision" in b:
+        region.guard(c, b["region_revision"])
     order, events = context(c, scope)
     require(order.get("writable", True), 409, "DOSSIER_HOLD")
     require(order["revision"] == b["revision"] and len(events) == b["version"], 409, "DOSSIER_CHANGED")
     case = next((case for case in order["cases"] if str(case["id"]) == cid), None)
     require(case or (not cid and op in JOBS), 404, "ORDER_CASE_MISSING")
+    if case:
+        require(case["state"] != "CANCELLED", 409, "DOSSIER_KIND")
+        require(not any(item["held"] for item in case.get("existing", [])), 409, "DOSSIER_HOLD")
     items = {}
     if op in JOBS:
         body = prepared(c, repo, scope, order, events, case, op, b, who, items)

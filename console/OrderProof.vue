@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import {region} from './region'
-import {computed,ref,onMounted,onUnmounted,watch} from 'vue'
+import {region,refreshRegion} from './region'
+import {language} from './locale'
+import {claims,displayId,matchesDossier} from './orderCases'
+import {saveOnce,checkOriginalProof,outstanding,closeMissing} from './receipts'
+import {computed,ref,shallowRef,nextTick,onBeforeUpdate,onUpdated,onMounted,onUnmounted,watch} from 'vue'
+import ProofDraftChoice from './ProofDraftChoice.vue'
 import {request,type Lab} from './session'
 import {can,principal} from './identity'
-import {go,type Desk} from './workbench'
-import {code,scenarios,price,type Order} from './orders'
+import {go,guardEditor,type Desk} from './workbench'
+import {scenarios,price,type Order} from './orders'
 import {conditions,fileLabel,formatTime} from './chain'
 import ChainDesk from './ChainDesk.vue'
 import AdvicePanel from './AdvicePanel.vue'
@@ -17,21 +21,28 @@ import StepLine from './StepLine.vue'
 import {cover} from './evidence'
 import {operation,phase,decisions,progress,problems,download,type Step,type RecordState} from './dossier'
 
-const props=defineProps<{source:'SIM'|'DESK',order:Order,desk:Desk,lab:Lab}>()
-const emit=defineEmits<{changed:[]}>()
+const props=defineProps<{source:'SIM'|'DESK',order:Order,desk:Desk,lab:Lab,cid:string,disabled:boolean}>()
+const emit=defineEmits<{changed:[],choose:[cid:string],locked:[value:boolean]}>()
 const scope={source:props.source,oid:String(props.order.id)}
-const record=ref<RecordState>(),cid=ref(''),busy=ref(false),error=ref(''),ok=ref(''),synced=ref(false)
+const snapshot=ref<RecordState>(),busy=ref(false),error=ref(''),ok=ref(''),synced=ref(false)
+const cid=computed(()=>props.cid),en=computed(()=>language.value==='en')
+const composing=ref(false)
+const officeNote=ref<HTMLInputElement>(),releaseNote=ref<HTMLInputElement>()
+const record=computed(()=>snapshot.value&&matchesDossier(props.source,props.order,snapshot.value)?snapshot.value:undefined)
 const pending=ref<{action:string,command_id:string,[k:string]:unknown}>()
 const note=ref(''),decision=ref(''),confirmed=ref(false),image=ref(''),picker=ref<HTMLInputElement>()
-const chosen=computed(()=>record.value?.cases.find(c=>c.cid===cid.value))
-const active=computed(()=>props.order.cases.find(c=>String(c.id)===cid.value))
+const alternative=shallowRef<{previous:string,field:HTMLInputElement}>()
+const active=computed(()=>claims(props.source,props.order)?.get(cid.value))
+const chosen=computed(()=>active.value&&record.value?.cases.find(c=>c.cid===cid.value))
+const frozen=computed(()=>chosen.value?.existing?.some(c=>c.held)||active.value?.state==='CANCELLED')
 const office=can('manage')||can('risk')||can('service')
 const manager=can('manage')&&can('approve')
 const sim=props.source==='SIM'
 const capture=props.desk==='shipping'||props.desk==='returns'
 const lane=props.desk==='returns'?'returns':'shipping'
 const ticket=computed(()=>lane==='returns'?cid.value:'')
-const entries=computed(()=>record.value?.events.filter(e=>!e.cid||e.cid===cid.value)||[])
+const entries=computed(()=>record.value?.events.filter(e=>e.cid===''&&['prepare','release','seal'].includes(e.action)||
+  !!chosen.value&&e.cid===cid.value)||[])
 function leg(ref:string){
  return [...entries.value].reverse().find(e=>e.cid===ref&&['prepare','release','seal'].includes(e.action))
 }
@@ -63,59 +74,266 @@ const verdict=computed(()=>{
  return [...entries.value].reverse().find(e=>from.includes(e.action))
 })
 const archive=computed(()=>[...entries.value].reverse().find(e=>['approve','export'].includes(e.action)))
-const valid=computed(()=>note.value.trim().length>=4&&!busy.value&&!pending.value)
 const locked=computed(()=>busy.value||!!pending.value)
+const length=computed(()=>Array.from(note.value.trim()).length)
+const invalid=computed(()=>length.value<4||length.value>240||
+ /[\p{C}\p{Zl}\p{Zp}]|[^\S ]/u.test(note.value)||
+ !/[^\p{M}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u.test(note.value))
+const help=computed(()=>en.value?'Enter 4–240 printable characters.':'请填写 4 至 240 个可打印字符。')
+const valid=computed(()=>!alternative.value&&!invalid.value&&!locked.value&&!props.disabled&&!composing.value&&!frozen.value)
+watch(()=>locked.value||composing.value,value=>emit('locked',value),{flush:'sync'})
 const needsAck=computed(()=>!!chosen.value?.warnings?.length&&decision.value!=='MORE')
-const name=(c:string)=>sim?code(Number(c),'MA-'):c
+const name=(c:string)=>sim?'MA-'+c.padStart(8,'0'):c
 const fileParams=(e:Step)=>({...scope,version:String(e.version)})
-const empty=()=>{note.value='';decision.value='';confirmed.value=false;image.value='';synced.value=false;if(picker.value)picker.value.value=''}
-watch(cid,()=>{empty();ok.value='';error.value=''})
-let alive=true
+const empty=()=>{alternative.value=undefined;note.value='';decision.value='';confirmed.value=false;image.value='';synced.value=false;if(picker.value)picker.value.value=''}
+const dirty=computed(()=>!!(alternative.value||note.value||decision.value||confirmed.value||image.value))
+function takeFieldEdit(compare=false){
+ if(composing.value||locked.value)return false
+ const field=[officeNote.value,releaseNote.value].find(f=>f?.isConnected&&!f.disabled&&f.value!==note.value)
+ if(!field)return false
+ if(compare)alternative.value={previous:alternative.value?.previous??note.value,field}
+ note.value=field.value
+ return true
+}
+// An editing tool can set the DOM value without dispatching input. Vue's
+// next v-model update would then overwrite it, even on an unrelated change.
+// Scope the comparison to the same case and the last painted model only.
+let paintedCase=cid.value,paintedText=note.value
+onBeforeUpdate(()=>{
+ if(paintedCase===cid.value&&paintedText===note.value&&record.value&&!frozen.value)
+  takeFieldEdit(true)
+})
+onUpdated(()=>{paintedCase=cid.value;paintedText=note.value})
+async function chooseDraft(restore:boolean){
+ const draft=alternative.value
+ if(!draft||!draft.field.isConnected||locked.value||props.disabled||composing.value||frozen.value)return
+ if(takeFieldEdit(true))return
+ alternative.value=undefined
+ if(restore)note.value=draft.previous
+ error.value=''
+ await nextTick()
+ if(draft.field.isConnected&&!draft.field.disabled)draft.field.focus()
+}
+function mayLeave(){
+ if(locked.value||composing.value)return false
+ takeFieldEdit()
+ return !dirty.value||window.confirm(en.value?'Discard the unsaved note and attachments for this case?':'放弃这笔售后未保存的说明和附件？')
+}
+const release=guardEditor(()=>{
+ takeFieldEdit()
+ if(!dirty.value&&!composing.value)return true
+ return window.confirm(en.value?'Leave this case? Unsaved text and attachments will be lost.':'离开此案？未保存的文字和附件将丢失。')
+})
+type NoteField=HTMLInputElement&{composing?:boolean}
+let word:{field:NoteField,base:string,last:string,from:number,to:number,own:boolean,replacing?:boolean,
+  shortening?:boolean,escape?:boolean}|undefined
+function beginNote(event:Event){
+ const field=event.target as NoteField
+ if(field.disabled||!field.isConnected)return
+ if(word?.field===field&&composing.value){
+  field.value=word.base
+  field.setSelectionRange(word.from,word.to)
+ }
+ word={field,base:field.value,last:field.value,from:field.selectionStart??0,to:field.selectionEnd??0,own:false}
+ composing.value=true
+}
+function finishNote(){
+ composing.value=false
+ word=undefined
+}
+function cancelNote(event:CompositionEvent){
+ const draft=word
+ if(!draft||event.target!==draft.field||event.data!==''||draft.from===draft.to)return
+ const {field,base,from,to}=draft
+ // Capture runs before v-model commits the browser's final input. A cancelled
+ // replacement may leave a hole, even when selectionchange has not arrived.
+ if(field.value===base.slice(0,from)+base.slice(to)&&(!draft.shortening||draft.escape)){
+  field.value=base
+  field.setSelectionRange(from,to)
+ }
+}
+function markEscape(event:KeyboardEvent){
+ if(word&&event.key==='Escape'&&event.target===word.field)word.escape=true
+}
+// Some input methods stop without compositionend when a text tool replaces
+// the field. Preserve the replacement and exclude the last unaccepted span.
+function trackNote(event:Event){
+ if(event.type==='input'&&alternative.value?.field===event.target&&!(event as InputEvent).isComposing)
+  alternative.value=undefined
+ const prior=word
+ if(!prior||!composing.value||event.target!==prior.field)return
+ const e=event as InputEvent
+ const own=e.isComposing||/composition/i.test(e.inputType??'')
+ const field=prior.field,now=field.value
+ if(event.type==='beforeinput'){
+  prior.own=own
+  // WebKit can drop the first keystroke if we change a full selection during
+  // beforeinput. Leave it intact and consume the browser's actual input.
+  prior.replacing=!own&&!!now&&field.selectionStart===0&&field.selectionEnd===now.length
+  if(prior.replacing)return
+ }
+ if(own||prior.own){
+  if(event.type==='input'){
+   const {base,from,to,last}=prior
+   const left=base.slice(0,from), right=base.slice(to)
+   const prev=Array.from(last.slice(from,last.length-right.length))
+   // Preserve intentional character-by-character deletion of a selected word.
+   prior.shortening=prior.shortening!==false&&prev.length>0&&
+     now===left+prev.slice(0,-1).join('')+right
+   prior.own=false
+   prior.last=now
+  }
+  return
+ }
+ if(event.type==='input'&&!prior.replacing&&now===prior.last&&e.inputType!=='insertReplacementText')return
+ const {base,last,from,to}=prior
+ const left=base.slice(0,from),right=base.slice(to)
+ const start=field.selectionStart??0,caret=field.selectionEnd??now.length
+ const end=last.length-right.length
+ const candidate=last!==base&&end>from&&last.startsWith(left)&&last.endsWith(right)?last.slice(from,end):''
+ if(event.type==='beforeinput'&&now===last){
+  const deletingCandidate=candidate&&start>=from&&caret<=end&&(
+   /^delete(?:Content|Word|SoftLine|HardLine)Backward$/.test(e.inputType)&&caret>from||
+   /^delete(?:Content|Word|SoftLine|HardLine)Forward$/.test(e.inputType)&&start<end)
+  if(deletingCandidate){
+   // One key cancels the open word. Do not also delete an adjacent character.
+   if(!event.cancelable){field.setSelectionRange(from,end);return}
+   event.preventDefault()
+  }
+  // Preserve both endpoints across a removed provisional span. Otherwise
+  // typing at Home or replacing a range inserts at the old composition point.
+  const map=(pos:number)=>pos<=from?pos:pos>=end?to+pos-end:from
+  field.value=base
+  if(!candidate||deletingCandidate||start>=from&&caret<=end)field.setSelectionRange(from,to)
+  else field.setSelectionRange(map(start),map(caret))
+ }else if(event.type==='input'&&!prior.replacing&&candidate){
+  // A matching prefix alone cannot distinguish an append from a replacement.
+  // Only remove a provisional insertion when the reported delta proves it.
+  const inserted=e.data
+  if(from===to&&e.inputType==='insertText'&&inserted&&caret>=end+inserted.length&&
+     now.slice(caret-inserted.length,caret)===inserted&&now.slice(0,caret-inserted.length)+now.slice(caret)===last){
+   field.setRangeText('',from,end,'preserve')
+  }else if(!e.inputType&&now.includes(candidate)){
+   alternative.value={field,previous:base}
+  }
+ }
+ field.composing=false
+ finishNote()
+ note.value=field.value
+ error.value=en.value?'Input was interrupted. Check the note before submitting.':'输入中断，请核对说明后再提交。'
+}
+function blurNote(event:FocusEvent){
+ // A blur without compositionend cannot be treated as confirmation. Preserve
+ // only the last committed text. A later native compositionend can still finish.
+ if(!composing.value)return
+ const el=event.target as HTMLInputElement&{composing?:boolean}
+ el.value=note.value
+ el.composing=false
+ finishNote()
+}
+defineExpose({mayLeave})
+function leavePage(event:BeforeUnloadEvent){
+ takeFieldEdit()
+ // The first word may be visible before the editor emits a committed value.
+ if(dirty.value||composing.value||pending.value){event.preventDefault();event.returnValue=true}
+}
+function pick(event:Event){
+ const input=event.target as HTMLSelectElement
+ if(props.disabled||!mayLeave()){input.value=cid.value;return}
+ emit('choose',input.value)
+}
+let alive=true,sequence=0
+watch(cid,()=>{sequence++;empty();ok.value='';error.value='';finishNote()})
 function fail(e:unknown){
  const reason=e instanceof Error?e.message:''
- error.value=problems[reason.split(' ')[0]]||'操作未完成，请核对网络连接和登录状态。'
- return reason.includes('HTTP 4')
+ error.value=reason.startsWith('STALE_REGION')?(en.value?'Site settings changed. Review them before saving.':'地区设置已变化，保存前请重新核对。'):
+  problems[reason.split(' ')[0]]||'操作未完成，请核对网络连接和登录状态。'
+ if(reason.startsWith('STALE_REGION'))void refreshRegion().catch(()=>{})
 }
 async function read(){
- const data=await request('/dossier/state?'+new URLSearchParams(scope)) as RecordState
- if(!alive)return
- if(!data.cases.some(c=>c.cid===cid.value))cid.value=data.cases[0]?.cid||''
- record.value=data
+ const token=++sequence,user=principal.value
+ const current=()=>alive&&token===sequence&&principal.value===user
+ try{
+  const data=await request('/dossier/state?'+new URLSearchParams(scope)) as RecordState
+  if(!current())return
+  if(data?.source!==scope.source||data.oid!==scope.oid||!Number.isSafeInteger(data.version)||data.version<0||
+     !Array.isArray(data.events)||data.events.some(step=>!step||typeof step.action!=='string')||
+     !Array.isArray(data.cases)||data.cases.some(item=>!item||typeof item.cid!=='string'))throw Error('DOSSIER_CHANGED')
+  snapshot.value=data
+  if(cid.value&&data.cases.filter(c=>c.cid===cid.value).length!==1)emit('choose','')
+  if(!record.value)emit('changed')
+ }catch(e){
+  if(!current())return
+  snapshot.value=undefined
+  fail(e)
+  if(/HTTP (401|403|404)/.test(String(e)))emit('choose','')
+ }
 }
 async function reload(){
- if(busy.value)return
+ if(!mayLeave())return
+ empty()
  busy.value=true;error.value='';ok.value=''
- try{await read();emit('changed')}catch(e){fail(e)}finally{busy.value=false}
+ try{await read()}finally{busy.value=false}
 }
 function send(action:string,extra:Record<string,unknown>={}){
  const data=record.value
- if(!data||locked.value)return
+ if(!data||locked.value||props.disabled||composing.value)return
+ if(takeFieldEdit(true)||alternative.value){
+  error.value=en.value?'The note changed. Review the text before continuing.':'说明已变化，请核对后再继续。'
+  return
+ }
  const laneOp=['prepare','release','seal'].includes(action)
+ if('note' in extra&&!valid.value)return
+ if((!laneOp||ticket.value)&&(!chosen.value||frozen.value))return
  pending.value={...scope,cid:laneOp?ticket.value:cid.value,revision:data.revision,version:data.version,
-  action,command_id:crypto.randomUUID(),...extra}
- void commit()
+  action,command_id:crypto.randomUUID(),region_revision:region.value.revision,...extra}
+ void commit(false)
 }
-async function commit(){
+async function commit(checking:boolean){
  const cmd=pending.value
  if(!cmd||busy.value)return
  busy.value=true;error.value='';ok.value=''
  try{
-  const result=await request('/dossier/actions',{},cmd,cmd.command_id)
-  if(!alive)return
+  const result=checking?await checkOriginalProof(cmd):await saveOnce('dossier',cmd)
+  if(!alive||result.command_id!==cmd.command_id)return
   pending.value=undefined
   ok.value=(result.replayed?'已核对原提交。':'')+operation[cmd.action]+'成功'
   empty()
   await read()
-  if(['seal','judge'].includes(cmd.action))emit('changed')
- }catch(e){if(fail(e))pending.value=undefined}
+ }catch(e){
+  if(!alive)return
+  fail(e)
+  try{
+   if(!checking&&outstanding('dossier')?.command_id!==cmd.command_id)pending.value=undefined
+  }catch{/* A damaged receipt must not silently enable another write. */}
+ }
  finally{busy.value=false}
 }
+async function retirePending(){
+ const cmd=pending.value
+ if(!cmd||busy.value)return
+ busy.value=true
+ try{
+  if(await closeMissing('dossier',en.value,false,cmd.command_id)&&alive&&pending.value===cmd){
+   pending.value=undefined
+   error.value=''
+   ok.value=en.value?'Unsent request closed. Review the draft before submitting.':'未入账请求已关闭，提交前请核对草稿。'
+  }
+ }catch{
+  if(alive)error.value=en.value?'Could not close this request. Check the original action.':'无法关闭此请求，请核对原操作。'
+ }finally{busy.value=false}
+}
 async function save(item:Step){
+ if(props.disabled||locked.value||item.cid!==cid.value||!chosen.value||frozen.value)return
+ takeFieldEdit(true)
  busy.value=true;error.value=''
  try{await download(scope,item);ok.value='申诉包校验通过，已开始下载。'}
  catch(e){fail(e)}finally{busy.value=false}
 }
 function choose(){
+ // Read an edit before FileReader locks the form. Waiting until Vue updates
+ // the disabled input would replace the visible text with the older model.
+ takeFieldEdit(true)
  const file=picker.value?.files?.[0]
  image.value='';error.value=''
  if(!file)return
@@ -131,25 +349,30 @@ function choose(){
  reader.onloadend=()=>{busy.value=false}
  reader.readAsDataURL(file)
 }
-onMounted(()=>void reload())
-onUnmounted(()=>{alive=false})
+onMounted(()=>{window.addEventListener('beforeunload',leavePage);void reload()})
+onUnmounted(()=>{release();alive=false;sequence++;window.removeEventListener('beforeunload',leavePage)})
 </script>
 
 <template>
 <section class="dossier" data-testid="dossier" :aria-busy="busy">
  <header class="case-heading">
-  <h2>{{sim?code(order.id):scope.oid}}</h2>
+  <h2>{{displayId(source,order.id,'MO-')}}</h2>
   <b v-if="stage" class="stage" :data-stage="stage" data-testid="proof-stage">{{phase[stage]}}</b>
-  <button :disabled="locked" @click="reload" data-testid="proof-refresh">刷新证据</button>
+  <button :disabled="locked||disabled||composing" @click="reload" data-testid="proof-refresh">刷新证据</button>
  </header>
  <p v-if="error" role="alert" class="bad">{{error}}</p>
  <p v-if="ok" role="status" class="good" data-testid="proof-ok">{{ok}}</p>
- <p v-if="pending&&!busy" class="bad">提交结果待确认，请勿重新登记。<button @click="commit">原编号重试</button></p>
+ <p v-if="pending&&!busy" class="bad" role="alert">{{en?'Receipt unconfirmed. Do not submit again.':'提交结果待确认，请勿重新登记。'}}
+  <button data-testid="proof-check" @click="commit(true)">{{en?'Check receipt':'核对原回执'}}</button>
+  <button data-testid="proof-close" @click="retirePending">{{en?'Close unsent request':'关闭未入账请求'}}</button>
+ </p>
+ <p v-if="snapshot&&!record&&!busy&&!disabled" class="bad" role="alert">{{en?'Case records changed. Refresh to confirm ownership.':'案件记录已变化，请刷新并核对归属。'}}</p>
  <p v-if="busy" role="status">正在核对单据与文件…</p>
  <template v-if="record">
   <div class="case-pick" v-if="record.cases.length">
-   <label>售后单<select :disabled="locked" data-testid="proof-case" v-model="cid">
-    <option v-for="item in record.cases" :key="item.cid" :value="item.cid">{{name(item.cid)}} · {{item.physical?'实物退回':'仅退款'}}</option>
+   <label>售后单<select :disabled="locked||disabled||composing" data-testid="proof-case" :value="cid" @change="pick">
+    <option v-if="!chosen" value="" disabled>{{en?'Select a case':'请选择售后单'}}</option>
+    <option v-for="item in record.cases" :key="item.cid" :value="item.cid" :disabled="claims(source,order)?.get(item.cid)?.state==='CANCELLED'">{{name(item.cid)}} · {{item.physical?'实物退回':'仅退款'}}</option>
    </select></label>
    <div v-if="active">{{scenarios[active.scenario]||active.kind}}　{{price(active.cents,order.currency)}}</div>
   </div>
@@ -157,7 +380,7 @@ onUnmounted(()=>{alive=false})
   <section v-if="chosen?.existing" class="case-trail">
    <h3>工位案件 · 第 {{chosen.round_no}} 轮</h3>
    <p>原工位结论　{{chosen.decision||'暂无'}}。下方模拟复核不会改写工位判定。</p>
-   <p v-for="(entry,i) in chosen.existing" :key="i">{{entry.station}}　{{entry.net?entry.net+' g':'未称重'}}　{{entry.held?'已冻结或待改绑':entry.integrity==='VERIFIED'&&entry.completeness==='COMPLETE'?'原件已核验':'材料待核实'}}</p>
+   <p v-for="(entry,i) in chosen.existing" :key="i">{{entry.station}}　{{entry.net!=null?entry.net+' g':'未称重'}}　{{entry.held?'已冻结或待改绑':entry.integrity==='VERIFIED'&&entry.completeness==='COMPLETE'?'原件已核验':'材料待核实'}}</p>
   </section>
   <StepLine v-if="chosen" class="journey" :steps="progress(stage==='APPROVED'&&archive?.action==='export'?'DONE':stage)"/>
   <Scale v-if="legs.length===2" :key="cid" class="legs" :class="{plain:!framed}" :hang="framed" :out="legs[0].seal?.net_g" :back="legs[1].seal?.net_g" aria-label="原片与称重">
@@ -184,7 +407,7 @@ onUnmounted(()=>{alive=false})
    </figure>
   </div>
   <p class="origin">当前使用**模拟设备**。采集读数与订单账面值分别保留，补录画面**仅证明本次演练过程**。</p>
-  <section class="capture-task" v-if="capture&&(lane==='shipping'||chosen?.physical)&&job?.action!=='seal'">
+  <section class="capture-task" v-if="capture&&(lane==='shipping'||chosen?.physical&&!frozen)&&job?.action!=='seal'">
    <template v-if="!job||job.action==='release'">
     <p>系统将为{{ticket?name(ticket):'本单发货'}}分配独立采集编号。</p>
     <button class="primary" data-testid="proof-prepare" :disabled="locked" @click="send('prepare')">分配{{ticket?'退货':'发货'}}采集编号</button>
@@ -194,12 +417,14 @@ onUnmounted(()=>{alive=false})
     <ChainDesk :key="job.parcel" :lab="lab" :desk="lane" :ticket="job.parcel" @synced="synced=$event"/>
     <button class="primary" :disabled="locked||!synced" @click="send('seal')" data-testid="proof-seal">{{sim&&order.state==='WAIT'?'归档原片并模拟发货':sim&&ticket&&active?.state==='OPEN'?'归档原片并登记收件':'核验回执并关联订单'}}</button>
     <details v-if="!synced"><summary>编号未用或采集已隔离</summary>
-     <label>结束原因<input v-model="note" maxlength="240" :disabled="locked"></label>
+     <label>结束原因<input ref="releaseNote" :key="cid" autocomplete="off" v-model="note" :disabled="locked" @compositionstart="beginNote" @keydown="markEscape" @compositionend.capture="cancelNote" @compositionend="finishNote" @beforeinput="trackNote" @input.capture="trackNote" @change="finishNote" @blur="blurNote"></label>
+     <small v-if="note&&invalid&&!composing" role="status">{{help}}</small>
      <button class="danger" :disabled="!valid" @click="send('release',{note})">结束本次编号</button>
+     <ProofDraftChoice v-if="alternative&&alternative.field===releaseNote" :previous="alternative.previous" :en="en" :disabled="locked||disabled||composing" @choose="chooseDraft"/>
     </details>
    </template>
   </section>
-  <section v-if="office&&chosen" class="judgement">
+  <section v-if="office&&chosen&&!frozen" :key="cid" class="judgement">
    <h3>售后处理</h3>
    <div v-if="verdict" class="verdict" data-testid="proof-verdict">
     <b>{{operation[verdict.action]}} {{verdict.decision&&decisions[verdict.decision]}}</b>
@@ -209,8 +434,9 @@ onUnmounted(()=>{alive=false})
    <p v-if="stage==='MORE'">风控要求补证。请**按上方意见补充材料**后再复核。</p>
    <p v-if="stage==='APPROVED'">申诉材料已获批准。**追加证据会使原批准失效**，已下载的文件**不能远程收回**。</p>
    <label>处理说明
-    <input v-model="note" :disabled="locked" data-testid="proof-note" maxlength="240" placeholder="写明查验依据，至少 4 个字，勿填个人信息">
+    <input ref="officeNote" v-model="note" autocomplete="off" :disabled="locked" @compositionstart="beginNote" @keydown="markEscape" @compositionend.capture="cancelNote" @compositionend="finishNote" @beforeinput="trackNote" @input.capture="trackNote" @change="finishNote" @blur="blurNote" data-testid="proof-note" :aria-invalid="!!note&&invalid" aria-describedby="proof-length" placeholder="写明查验依据，至少 4 个字，勿填个人信息">
    </label>
+   <small id="proof-length" role="status" v-show="note&&invalid&&!composing">{{help}}</small>
    <div v-if="can('service')||can('manage')">
     <label>补拍照片（选填，模拟样本）<input ref="picker" data-testid="proof-image" :disabled="locked" type="file" accept="image/png,image/jpeg" @change="choose"></label>
     <button data-testid="proof-submit" :disabled="!valid" @click="send('submit',{note,image})">提交售后证据</button>
@@ -237,6 +463,7 @@ onUnmounted(()=>{alive=false})
     <button v-else class="primary" data-testid="proof-export" :disabled="locked" @click="send('export')">生成内部申诉包</button>
     <button class="danger" data-testid="proof-withdraw" :disabled="!valid" @click="send('withdraw',{note})">撤回下载授权</button>
    </div>
+   <ProofDraftChoice v-if="alternative&&alternative.field===officeNote" :previous="alternative.previous" :en="en" :disabled="locked||disabled||composing" @choose="chooseDraft"/>
    <p class="origin">制包**只用于内部核对**，未向平台发送材料或执行退款。</p>
    <button v-if="!sim&&(can('appeal')||can('approve'))" @click="go('service','appeal',cid)">打开原工位申诉交付</button>
    <button v-if="!sim&&can('risk')" @click="go('risk','triage',cid)">打开工位案件</button>
@@ -256,7 +483,7 @@ onUnmounted(()=>{alive=false})
     <p>{{row.note}}</p>
     <ChainFiles :auth="{}" :station="'service'" :dossier="fileParams(row)" :row="{files:row.files!,parcel:'claim',attempt:String(row.version)}"/>
    </details>
-   <AdvicePanel v-if="can('risk')||can('manage')" :key="cid+'-'+record.version+'-'+record.revision" :scope="{...scope,cid}"/>
+   <AdvicePanel v-if="!frozen&&(can('risk')||can('manage'))" :key="cid+'-'+record.version+'-'+record.revision" :scope="{...scope,cid}"/>
   </template>
   <details class="case-trail" v-if="entries.length">
    <summary>处理记录 · {{entries.length}}</summary>

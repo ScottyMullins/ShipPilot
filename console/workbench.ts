@@ -34,6 +34,14 @@ export const network:{tone:Tone,stops:[Desk,string,string][]}[] = [
 ]
 export const roles = Object.keys(desks) as Desk[]
 export const route = ref<Route>()
+// A mounted editor owns this voluntary-navigation check. A forced sign-out
+// always resets the session directly and cannot be vetoed by a draft.
+const editors=new Set<()=>boolean>()
+export function guardEditor(check:()=>boolean){
+  editors.add(check)
+  return ()=>editors.delete(check)
+}
+export function allowNavigation(){return [...editors].every(check=>check())}
 export const trialEnabled=ref(false)
 export const hosted=ref(false)
 export const chainEnabled=ref(false)
@@ -69,6 +77,11 @@ function target(d:Desk,p?:string,focusId?:string):Route{
   return {desk:d,panel:p&&panels.includes(p)?p:panels[0],focusId}
 }
 export function restore(){
+  if(route.value&&!allowNavigation()){
+    const previous=new URLSearchParams({desk:route.value.desk,panel:route.value.panel})
+    history.replaceState(null,'',location.pathname+'?'+previous)
+    return
+  }
   const q=new URLSearchParams(location.search),d=q.get('desk') as Desk
   if(q.get('desk')===MAP&&allowed().length){route.value={desk:allowed()[0],panel:MAP};return}
   const focus=!location.hash && typeof history.state?.focusId==='string'?history.state.focusId:undefined
@@ -77,7 +90,7 @@ export function restore(){
 restore()
 // The full map is the start page for anyone who works at more than one desk.
 export function openMap(){
-  if(!allowed().length)return
+  if(!allowed().length||!allowNavigation())return
   const uri=location.pathname+'?desk='+MAP
   if(uri!==location.pathname+location.search)history.pushState(null,'',uri)
   route.value={desk:route.value?.desk||allowed()[0],panel:MAP}
@@ -86,10 +99,12 @@ export function openMap(){
 export function go(d?:Desk,p?:string,focusId?:string){
   if(d&&!allowed().includes(d))return
   const next=d?target(d,p,focusId):undefined
+  if(!allowNavigation())return
   const uri=location.pathname+(next?'?'+new URLSearchParams({desk:next.desk,panel:next.panel}):'')
   const state=focusId?{focusId}:null
   if(uri!==location.pathname+location.search)history.pushState(state,'',uri)
   else history.replaceState(state,'',uri)
   route.value=next
   window.scrollTo(0,0)
+  return true
 }

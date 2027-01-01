@@ -19,6 +19,7 @@ class ServiceFailure(val code: String) : Exception(code)
 data class Operator(val name: String, val change: Boolean, val roles: Set<DemoRole>, val advice: Boolean)
 data class Batch(val rows: List<CaseRecord>, val total: Int, val page: Int, val size: Int)
 data class Suggestion(val summary: String, val mode: String? = null)
+data class Verified(val saved: CaseRecord, val current: CaseRecord)
 
 interface MobileService {
     fun checkConnection()
@@ -29,6 +30,8 @@ interface MobileService {
     fun list(source: String, page: Int, query: String): Batch
     fun detail(item: CaseRecord): CaseRecord
     fun save(item: CaseRecord, action: String, id: String): CaseRecord
+    fun verify(item: CaseRecord, action: String, pending: Pending): Verified?
+    fun resume(): Operator
     fun advice(item: CaseRecord): Suggestion
 }
 
@@ -59,6 +62,25 @@ internal fun actionBody(item: CaseRecord, action: String, id: String): JSONObjec
     return body
 }
 
+private fun receipt(doc: JSONObject, item: CaseRecord, action: String, id: String, base: String): CaseRecord {
+    require(doc.getString("command_id") == id && doc.getString("action") == action &&
+        doc.getString("base_version") == base)
+    return record(doc).also {
+        require(it.sameCase(item) && it.version != base && it.version.matches(Regex("[a-f0-9]{64}")))
+    }
+}
+
+internal fun verified(doc: JSONObject, item: CaseRecord, action: String, pending: Pending): Verified? {
+    if (doc.getString("status") == "PENDING") return null
+    require(doc.getString("status") == "CONFIRMED")
+    val original = receipt(doc.getJSONObject("receipt"), item, action, pending.id, pending.base)
+    val current = record(doc.getJSONObject("current"))
+    require(pending.matches(original, action) && current.sameCase(item) &&
+        current.version.matches(Regex("[a-f0-9]{64}")) && current.version != pending.base)
+    if (current.version == original.version) require(current == original)
+    return Verified(original, current)
+}
+
 internal fun operator(obj: JSONObject): Operator {
     val p = obj.getJSONArray("permissions")
     val permissions = (0 until p.length()).map { p.getString(it) }.toSet()
@@ -69,7 +91,10 @@ internal fun operator(obj: JSONObject): Operator {
         "risk" in permissions || "manage" in permissions)
 }
 
-internal fun failure(status: Int, reason: String) = ServiceFailure(when {
+internal fun failure(status: Int, reason: String, annotation: Boolean = false) = ServiceFailure(when {
+    annotation && status == 409 && reason in setOf(
+        "DOSSIER_HOLD", "RECONCILIATION_HOLD", "SWITCH_ISOLATED", "SWITCH_PAUSED",
+    ) -> "HOLD"
     status == 429 || reason == "ACCOUNT_LOCKED" -> "LOCKED"
     reason == "INVALID_LOGIN" -> "LOGIN"
     reason == "CURRENT_PASSWORD" -> "PASSWORD"
@@ -82,20 +107,24 @@ internal fun failure(status: Int, reason: String) = ServiceFailure(when {
 })
 
 /** One origin, one in-memory operator session. Never follow redirects with account data. */
-class OnlineApi : MobileService {
-    private var session = ""
-    private var actor = ""
+class OnlineApi : MobileService, ReceiptProbe {
+    private data class Session(val cookie: String, val actor: String)
+    @Volatile private var session: Session? = null
 
     override fun forget() {
-        actor = ""
-        session = ""
+        session = null
     }
 
     private fun request(path: String, body: JSONObject? = null, command: String? = null): JSONObject {
-        return readWithRetry(body == null && path != "/identity/status") { once(path, body, command) }
+        val principal = session
+        return readWithRetry(body == null && path != "/identity/status") {
+            // A cancelled read can finish after logout. Never retry it as a different operator.
+            if (session !== principal) throw ServiceFailure("EXPIRED")
+            once(path, body, command, principal)
+        }
     }
 
-    private fun once(path: String, body: JSONObject?, command: String?): JSONObject {
+    private fun once(path: String, body: JSONObject?, command: String?, principal: Session?): JSONObject {
         val origin = BuildConfig.API_ORIGIN
         val conn = ShipPilotApp.connect(URL(origin + path))
         try {
@@ -107,9 +136,9 @@ class OnlineApi : MobileService {
             conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("X-Active", "1")
             conn.setRequestProperty("X-Workbench", "1")
-            if (session.isNotEmpty()) {
-                conn.setRequestProperty("Cookie", session)
-                conn.setRequestProperty("X-User", actor)
+            if (principal != null) {
+                conn.setRequestProperty("Cookie", principal.cookie)
+                conn.setRequestProperty("X-User", principal.actor)
             }
             if (body != null) {
                 conn.requestMethod = "POST"
@@ -136,7 +165,7 @@ class OnlineApi : MobileService {
             } ?: ""
             if (status !in 200..299) {
                 val reason = runCatching { JSONObject(result).optString("code") }.getOrDefault("")
-                throw failure(status, reason)
+                throw failure(status, reason, annotation = path.startsWith("/mobile/v1/"))
             }
             if (conn.contentType?.substringBefore(";") != "application/json") throw ServiceFailure("UNAVAILABLE")
             val data = JSONObject(result)
@@ -145,8 +174,7 @@ class OnlineApi : MobileService {
                     .flatMap { it.value }.map { it.substringBefore(";").trim() }
                     .singleOrNull { it.matches(Regex("ship_[a-zA-Z0-9_]+=[a-zA-Z0-9_-]{43}")) }
                     ?: throw ServiceFailure("UNAVAILABLE")
-                actor = data.getString("username")
-                session = cookie
+                session = Session(cookie, data.getString("username"))
             }
             return data
         } catch (e: IOException) {
@@ -158,7 +186,7 @@ class OnlineApi : MobileService {
 
     override fun checkConnection() {
         // No typed username or password is transmitted by this request.
-        if (session.isNotEmpty()) throw ServiceFailure("UNAVAILABLE")
+        if (session != null) throw ServiceFailure("UNAVAILABLE")
         val status = request("/identity/status")
         if (!status.optBoolean("secure") || !status.optBoolean("hosted") ||
             status.optBoolean("setup", true) || !status.isNull("user")) {
@@ -169,6 +197,11 @@ class OnlineApi : MobileService {
     override fun login(name: String, password: String): Operator {
         forget()
         return operator(request("/identity/login", JSONObject().put("username", name).put("password", password)))
+    }
+
+    override fun resume(): Operator {
+        val user = request("/identity/status").optJSONObject("user") ?: throw ServiceFailure("EXPIRED")
+        return operator(user)
     }
 
     override fun password(current: String, password: String) =
@@ -185,18 +218,32 @@ class OnlineApi : MobileService {
             doc.getInt("total"), doc.getInt("page"), doc.getInt("size"))
     }
 
-    private fun checked(item: CaseRecord, result: CaseRecord): CaseRecord {
-        if(item.source != result.source || item.oid != result.oid || item.cid != result.cid ||
-            !result.version.matches(Regex("[0-9a-f]{64}"))) throw ServiceFailure("UNAVAILABLE")
-        return result
+    override fun detail(item: CaseRecord) =
+        record(request("/mobile/v1/case?" + item.query())).also {
+            if (!item.sameCase(it) || !it.version.matches(Regex("[a-f0-9]{64}"))) throw ServiceFailure("UNAVAILABLE")
+        }
+
+    override fun beforeWrite(item: CaseRecord, action: String, pending: Pending) {
+        try {
+            if (verify(item, action, pending) != null) throw ServiceFailure("CONFLICT")
+        } catch (error: Exception) {
+            if (error is ServiceFailure && error.code in setOf("EXPIRED", "DENIED", "CONFLICT", "LOCKED", "HOLD")) throw error
+            throw ServiceFailure("NO_RECEIPTS")
+        }
     }
-    override fun detail(item: CaseRecord) = checked(item,record(request("/mobile/v1/case?" + item.query())))
+
     override fun save(item: CaseRecord, action: String, id: String): CaseRecord {
-        val response=request("/mobile/v1/actions", actionBody(item, action, id), id)
-        val row=checked(item,record(response))
-        if(response.opt("replayed") !is Boolean || row.version==item.version ||
-            (if(action=="mark") row.portion!=item.portion else row.note!=item.note)) throw ServiceFailure("UNAVAILABLE")
-        return row
+        val response = request("/mobile/v1/actions", actionBody(item, action, id), id)
+        val saved = receipt(response, item, action, id, item.version)
+        require(response.opt("replayed") is Boolean &&
+            if (action == "mark") saved.portion == item.portion else saved.note == item.note)
+        return saved
+    }
+
+    override fun verify(item: CaseRecord, action: String, pending: Pending): Verified? {
+        val path = "/mobile/v1/actions?" + item.query() + "&action=" + enc(action) +
+            "&command_id=" + enc(pending.id) + "&version=" + enc(pending.base)
+        return verified(request(path), item, action, pending)
     }
 
     override fun advice(item: CaseRecord): Suggestion {

@@ -222,7 +222,7 @@ def command(c, repo, user, cmd, data):
     )
     valid(cmd == data.get("command_id"))
     request_hash = digest(data)
-    body = {k: v for k, v in data.items() if k not in {"action", "command_id"}}
+    body = {k: v for k, v in data.items() if k not in {"action", "command_id", "region_revision"}}
     c.execute("select pg_advisory_xact_lock(580223,130)")
     ready = trade_schema.exists(c)
     if ready:
@@ -233,6 +233,10 @@ def command(c, repo, user, cmd, data):
         if previous:
             require((actor, request_hash) == previous[:2], 409, "ORDER_CONFLICT")
             return dict(previous[2], replayed=True)
+    # Legacy clients omit this field. New clients bind it to the intent digest,
+    # so a lost receipt remains recoverable even after a supervisor changes region.
+    if "region_revision" in data:
+        region.guard(c, data["region_revision"])
     require(not repo.data.get("protection"), 409, "RECONCILIATION_HOLD")
     enforce(repo, None, "/v1/orders/events", "POST", op)
     require(not repo.data.get("switching", {}).get("paused"), 409, "SWITCH_PAUSED")

@@ -80,6 +80,17 @@ def test_cross_identity_isolation(desk, key):
     assert desk(revision=2) is None
 
 
+def test_regional_order_snapshot_and_invalid_replacements(desk):
+    stage = command()
+    stage["body"]["region_revision"] = 0
+    saved = desk(stage)
+    assert saved["body"]["region_revision"] == 0
+    for invalid in (-1, 2147483648, True, "0", None):
+        with pytest.raises(Problem, match="RECOVERY_FIELDS"):
+            desk(stage | {"body": stage["body"] | {"region_revision": invalid}})
+        assert desk() == saved
+
+
 def test_rollback_and_expiration(desk, monkeypatch):
     clock = [datetime.now(timezone.utc)]
     monkeypatch.setattr(recovery, "now", lambda: clock[0])

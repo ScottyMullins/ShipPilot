@@ -100,7 +100,21 @@ def leg(events, cid):
 
 
 def fact(order, case):
-    return {**{k: v for k, v in order.items() if k not in ("cases", "remaining", "revision")}, "case": case}
+    hidden = ("cases", "remaining", "revision", "_legacy_evidence")
+    record = {**{k: v for k, v in order.items() if k not in hidden}, "case": case}
+    if "evidence" in order:
+        # Distinguish new DESK approvals from the old order-wide projection.
+        record["evidence_scope"] = "SHIPMENT"
+    return record
+
+
+def matches_legacy_fact(order, case, expected):
+    if "_legacy_evidence" not in order:
+        return False
+    record = fact(order, case)
+    record.pop("evidence_scope")
+    record["evidence"] = order["_legacy_evidence"]
+    return digest(record) == expected
 
 
 def inspect_case(order, case, events):
@@ -141,7 +155,7 @@ def inspect_case(order, case, events):
     current = digest(fact(order, case))
     if last and last["action"] in ("judge", "request", "approve", "reject", "withdraw"):
         body = last["body"]
-        if body["facts"] != current:
+        if body["facts"] != current and not matches_legacy_fact(order, case, body["facts"]):
             warnings.append("订单或售后记录已变化，请重新复核")
         elif last["action"] in ("reject", "withdraw"):
             stage = "REWORK"
@@ -178,6 +192,16 @@ def basis(order, cid):
 def context(c, scope):
     order = get_order(c, *scope)
     events = store.history(c, *scope)
+    if scope[0] == "DESK" and any("facts" in e["body"] for e in events):
+        # Reconstruct the original signed input only for comparison. Return
+        # bindings must never enter a new report or a sibling case's display.
+        order["_legacy_evidence"] = trade_read.rows(
+            c,
+            """select e.station_id station,e.integrity,e.completeness
+            from ship_p1.binding b join ship_p1.evidence e using(tenant_id,evidence_id)
+            where b.tenant_id='DEMO' and b.order_id=%s and b.ended_at is null order by b.started_at""",
+            (scope[1],),
+        )
     return order, events
 
 

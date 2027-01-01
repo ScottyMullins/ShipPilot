@@ -1,4 +1,7 @@
 import {computed, shallowRef} from 'vue'
+import {pollingAllowed, principal} from './identity'
+import {request} from './session'
+import {receiptChange,outstanding} from './receipts'
 
 type Area = {
   country:string, locale:string, time_zone:string, currency:string, carriers:string[], platforms:string[]
@@ -19,17 +22,83 @@ const demo:Region={
 }
 export const region=shallowRef<Region>(demo)
 export const zone=computed(()=>region.value.time_zone)
-export function setRegion(config:Region=demo) {
-  if(!Number.isSafeInteger(config.revision) || !config.carriers?.length || !config.platforms?.length ||
-     (config!==demo && (!config.zones?.includes(config.time_zone) || !config.currencies?.includes(config.currency)))) {
+export const pendingRegion=shallowRef<Region>()
+export const regionBlocked=shallowRef(false)
+export const settingsBusy=shallowRef(false)
+export const settingsIntent=computed(()=>{
+  void receiptChange.value
+  try{return !!outstanding('region')}catch{return true}
+})
+export const businessIntent=computed(()=>{
+  void receiptChange.value
+  try{return !!outstanding('orders')||!!outstanding('dossier')}catch{return true}
+})
+export const reviewBusy=shallowRef(false)
+export const reviewProblem=shallowRef('')
+export const reviewBlocked=computed(()=>regionBlocked.value||businessIntent.value||settingsBusy.value||settingsIntent.value)
+let checking:Promise<void>|undefined
+function validate(config:Region) {
+  if(!Number.isSafeInteger(config?.revision)||config.revision<0||config.revision>2147483647||
+     !Array.isArray(config.carriers)||!config.carriers.length||!Array.isArray(config.platforms)||!config.platforms.length||
+     !config.zones?.includes(config.time_zone)||!config.currencies?.includes(config.currency)||
+     !config.presets?.some(p=>p.locale===config.locale)||!config.presets.some(p=>p.country===config.country)) {
     throw Error('REGION_FIELDS')
   }
   // Never silently interpret times in the device zone on an older browser.
-  if(config!==demo){
-    try { formatter(config.time_zone) }
-    catch { throw Error('REGION_ZONE_UNSUPPORTED') }
-  }
+  try { formatter(config.time_zone) }
+  catch { throw Error('REGION_ZONE_UNSUPPORTED') }
+}
+export function setRegion(config:Region=demo) {
+  if(config===demo){
+    regionBlocked.value=settingsBusy.value=false
+  }else validate(config)
+  pendingRegion.value=undefined
+  reviewProblem.value=''
+  checking=undefined
+  reviewBusy.value=false
   region.value={...demo,...config}
+}
+export const siteFields=['country','locale','time_zone','currency','warehouse','factory','platforms','carriers'] as const
+function same(left:Region,right:Region) {
+  return left.revision===right.revision&&siteFields.every(k=>String(left[k])===String(right[k]))
+}
+// An observation never rebases an open form. A confirmation is for one particular
+// version only, and a second supervisor may publish another change during review.
+async function check(approved?:Region) {
+  const base=region.value, owner=principal.value
+  const active=()=>owner===principal.value&&base===region.value&&pollingAllowed()
+  try{
+    const latest:Region=await request('/region')
+    if(!active())return
+    validate(latest)
+    // A delayed response cannot withdraw a newer review or roll back a live view.
+    if(latest.revision<Math.max(base.revision,pendingRegion.value?.revision??0))return
+    reviewProblem.value=''
+    if(approved&&same(latest,approved)&&!reviewBlocked.value){
+      setRegion(latest)
+    }else if(!pendingRegion.value||!same(latest,pendingRegion.value)){
+      pendingRegion.value=same(latest,base)?undefined:latest
+    }
+  }catch(error){
+    if(active())reviewProblem.value=(error as Error).message==='REGION_ZONE_UNSUPPORTED'?'zone':'offline'
+  }
+}
+export async function refreshRegion() {
+  if(!pollingAllowed()||reviewBusy.value||!region.value.warehouse)return
+  if(!checking)checking=check()
+  const task=checking
+  try{await task}finally{if(checking===task)checking=undefined}
+}
+export async function acceptRegion() {
+  const approved=pendingRegion.value, base=region.value
+  if(!approved||reviewBlocked.value||reviewBusy.value)return
+  reviewBusy.value=true
+  try{
+    await checking
+    if(base===region.value&&approved===pendingRegion.value&&!reviewBlocked.value)await check(approved)
+  }finally{
+    if(base===region.value)reviewBusy.value=false
+  }
 }
 export const shortName=(code:string,labels:Record<string,string>)=>Object.hasOwn(labels,code)?labels[code]:code
 export const platformName=(code:string)=>shortName(code,region.value.platform_names)
@@ -88,16 +157,22 @@ export function instant(local:string) {
 
 export const wholeUnits=(currency:string)=>currency==='JPY'||currency==='KRW'
 const numberFormats=new Map<string,Intl.NumberFormat>()
-export function price(cents:number|undefined, currency:string=region.value.currency){
-  if(cents==null)return ''
-  const locale=region.value.locale
+const knownCurrencies=new Set(Intl.supportedValuesOf('currency'))
+export function price(cents:number|undefined, currency:string|undefined,locale=region.value.locale){
+  if(typeof cents!=='number'||!Number.isSafeInteger(cents)||typeof currency!=='string'||!knownCurrencies.has(currency))return ''
   // Preserve fractional amounts on any historical record, including zero-decimal currencies.
   const decimals=wholeUnits(currency)&&cents%100===0?0:2
+  try{
+    locale=typeof locale==='string'&&locale?Intl.NumberFormat.supportedLocalesOf([locale])[0]||'en-US':'en-US'
+  }catch{locale='en-US'}
   const key=locale+'-'+currency+'-'+decimals
   let format=numberFormats.get(key)
   if(!format){
     format=new Intl.NumberFormat(locale,{style:'currency',currency,currencyDisplay:'code',minimumFractionDigits:decimals,maximumFractionDigits:decimals})
     numberFormats.set(key,format)
   }
-  return format.format(cents/100)
+  // Feed decimal digits directly to Intl, avoiding rounding in a floating quotient.
+  const raw=String(Math.abs(cents)).padStart(3,'0')
+  const amount=(cents<0?'-':'')+raw.slice(0,-2)+'.'+raw.slice(-2)
+  return (format.format as (value:string|number)=>string)(amount)
 }

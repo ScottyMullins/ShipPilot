@@ -37,6 +37,7 @@ CURRENCIES = sorted(set(
 ))
 CODE = re.compile("[A-Z][A-Z0-9_-]{0,31}")
 OP = "setWarehouseRegion"
+MAX_REVISION = 2147483647
 
 
 @lru_cache(maxsize=1)
@@ -50,7 +51,7 @@ def validate(body):
         require(test, 422, "REGION_FIELDS")
 
     valid(type(body) is dict and set(body) == set(DEFAULT))
-    valid(type(body["revision"]) is int and 0 <= body["revision"] < 2147483647)
+    valid(type(body["revision"]) is int and 0 <= body["revision"] <= MAX_REVISION)
     valid(body["currency"] in CURRENCIES and body["time_zone"] in zones())
     valid(isinstance(body["country"], str) and body["country"] in PRESETS)
     valid(isinstance(body["locale"], str) and body["locale"] in LOCALES)
@@ -81,6 +82,16 @@ def localize(c):
     # Standalone generators can also operate in an empty disposable database.
     settings = current(c) if c.execute("select to_regclass('ship_p1.command_log')").fetchone()[0] else DEFAULT
     c.execute("select set_config('TimeZone',%s,true)", (settings["time_zone"],))
+    return settings
+
+
+def guard(c, revision):
+    """Pin the reviewed settings until commit. Check replay receipts before calling."""
+    require(type(revision) is int and 0 <= revision <= MAX_REVISION, 422, "REGION_FIELDS")
+    c.execute("select pg_advisory_xact_lock_shared(580223,131)")
+    # The transaction might have waited for another writer since its initial read.
+    settings = localize(c)
+    require(settings["revision"] == revision, 409, "STALE_REGION")
     return settings
 
 
@@ -121,24 +132,50 @@ def link(env, settings):
 
 def handle(env, request, user, body):
     post = request.method == "POST"
+    receipt = "x-operation-digest" in request.headers
     require(
         request.method in ("GET", "POST") and not request.query_params
         and (user.get("tenant"), user.get("shop"), user.get("warehouse")) == ("DEMO", "SHOP-A", "WH1")
-        and (not post or "manage" in user["permissions"]),
+        and (not (post or receipt) or "manage" in user["permissions"]),
         403, "REGION_DENIED",
     )
+    if receipt:
+        from pilot.operation_status import proof
+
+        key, expected = proof(request)
+
+    def confirmed(saved, replayed):
+        return dict(action="region", status="committed", command_id=key, fingerprint=expected,
+                    revision=saved["revision"], replayed=replayed)
+
     repo = getattr(env, "repo", None)
     with env.app.state.db.transaction("DEMO") as c:
+        if not post and receipt:
+            row = c.execute(
+                """select result_ref from command_log where tenant_id='DEMO' and actor_id=%s
+                   and operation=%s and idem_key=%s and digest=%s and status_code=200""",
+                (user["username"], OP, key, expected),
+            ).fetchone()
+            if not row:
+                return {"status": "unconfirmed"}
+            return confirmed(validate(row["result_ref"]), True)
         if post:
             require(not site_names.central(env), 409, "REGION_CENTRAL")
+            from pilot import operation_status
+            if receipt and "close_missing" in body:
+                return operation_status.close_missing(c, repo, request, user, "region", body)
             validate(body)
             keys = request.headers.getlist("idempotency-key")
             require(len(keys) == 1, 422, "REGION_FIELDS")
             ctx = uow.Context("DEMO", user["username"], str(uuid4()))
             ident, fp = uow.command_key(ctx, OP, uuid_text(keys[0]), body)
-            c.execute("select pg_advisory_xact_lock(580223,131)")
+            if receipt:
+                require(fp == expected, 422, "REGION_FIELDS")
+            operation_status.reserve(c, user["username"], "region", ident[3])
             prior = uow.committed(c, ident, fp)
             if prior:
+                if receipt:
+                    return confirmed(prior["result_ref"], True)
                 return dict(prior["result_ref"], zones=zones(), currencies=CURRENCIES, **CATALOG)
             if repo:
                 from pilot.continuity import enforce
@@ -154,6 +191,7 @@ def handle(env, request, user, body):
             require(c.execute("select 1 from pg_timezone_names where name=%s", (body["time_zone"],)).fetchone(),
                     422, "REGION_FIELDS")
             if body != saved:
+                require(saved["revision"] < MAX_REVISION, 409, "REGION_REVISION_LIMIT")
                 saved = dict(body, revision=saved["revision"] + 1)
                 audit.append(c, ctx, "WAREHOUSE_REGION", "SHOP-A", saved)
             c.execute(
@@ -163,4 +201,7 @@ def handle(env, request, user, body):
             )
             if repo:
                 repo.change()
-    return dict(link(env, saved), zones=zones(), currencies=CURRENCIES, **CATALOG)
+    linked = link(env, saved)
+    if receipt:
+        return confirmed(linked, False)
+    return dict(linked, zones=zones(), currencies=CURRENCIES, **CATALOG)

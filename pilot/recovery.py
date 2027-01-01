@@ -71,6 +71,10 @@ def pending(repo, req, user, data):
             }[action]
             if action == "dispatch" and "carrier" not in body:
                 fields.remove("carrier")
+            if "region_revision" in body:
+                revision = body["region_revision"]
+                validate(type(revision) is int and 0 <= revision <= 2147483647)
+                fields.add("region_revision")
             validate(set(body) == fields | {"action", "command_id"})
             if action == "create":
                 lines = body["lines"]

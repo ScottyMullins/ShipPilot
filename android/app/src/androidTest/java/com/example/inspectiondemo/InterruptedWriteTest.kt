@@ -1,78 +1,116 @@
 package com.example.inspectiondemo
+
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import org.junit.Assert.*
-import org.junit.Rule
-import org.junit.Test
+import androidx.compose.ui.text.input.TextFieldValue
 import com.example.inspectiondemo.data.*
 import com.example.inspectiondemo.domain.*
 import java.util.UUID
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
 
 class InterruptedWriteTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
     private val user = UUID.randomUUID().toString()
     private val submitted = mutableListOf<String>()
-    private var row = CaseRecord(ParcelCase("R", null, null),null,"","SIM","1","1","READY","v1")
+    private val checked = mutableListOf<String>()
+    private val original = CaseRecord(ParcelCase("R", null, null), null, "", "SIM", "1", "1", "READY", "a".repeat(64))
+    private var row = original
+    private var receipt: CaseRecord? = null
     private val service = object : MobileService by OnlineApi() {
         override fun login(name: String, password: String) =
-            Operator(name,false,setOf(DemoRole.Reviewer),false)
-        override fun list(source: String,page: Int,query: String) = Batch(listOf(row),1,page,20)
+            Operator(name, false, setOf(DemoRole.Reviewer), false)
+        override fun list(source: String, page: Int, query: String) = Batch(listOf(row), 1, page, 20)
         override fun detail(item: CaseRecord) = row
-        override fun save(item: CaseRecord,action: String,id: String): CaseRecord {
+        override fun save(item: CaseRecord, action: String, id: String): CaseRecord {
             submitted += id
-            if (submitted.size == 1) throw ServiceFailure("TIMEOUT")
-            row = item.copy(version="v2")
-            return row
+            throw ServiceFailure("TIMEOUT")
+        }
+        override fun verify(item: CaseRecord, action: String, pending: Pending): Verified? {
+            checked += pending.id
+            assertEquals(original.version, pending.base)
+            assertEquals("note", action)
+            return receipt?.let { Verified(it, row) }
         }
     }
+
     private lateinit var model: DemoViewModel
     private fun step(call: () -> Unit) {
         app.runOnIdle(call)
-        app.waitUntil(10000) { !model.state.busy }
+        // Observe the result after the main thread has applied the entire request callback.
+        app.waitUntil(10000) { app.runOnUiThread { !model.state.busy } }
     }
-    private fun open(who:String=user) {
+    private fun open(who: String = user) {
         model = DemoViewModel(service)
-        model.vault = DraftStore(app.activity)
-        step { model.login(who,"test") }
+        model.vault = DraftStore(app.activity.applicationContext)
+        step { model.login(who, "test") }
         step { model.chooseRole(DemoRole.Reviewer) }
-        step { model.openCase("R") }
+        step { model.openCase(model.state.cases.single()) }
     }
     private fun interrupt() {
         open()
-        step { model.editNote("sample") }
-        step { model.saveNote();model.saveNote() }
-        assertEquals("TIMEOUT",model.state.error)
-        assertEquals(1,submitted.size)
+        val owner = model.state.open!!.owner
+        step { model.editNote(owner, TextFieldValue("sample")) }
+        step { model.saveNote(owner); model.saveNote(owner) }
+        assertEquals("PENDING", model.state.error)
+        assertEquals(1, submitted.size)
+        assertEquals(submitted.single(), model.state.open?.pending?.id)
     }
+
     @Test fun restartReusesIdAndClearsOnSuccess() {
         interrupt()
         open("someone-else")
         assertFalse(model.recovered)
+        assertNull(model.state.open?.pending)
+        assertEquals("", model.state.open?.note)
         open()
-        assertTrue(model.recovered)
-        assertEquals("sample",model.state.open?.noteText)
-        step { model.saveNote() }
-        assertEquals(2,submitted.size)
-        assertEquals(submitted[0],submitted[1])
+        assertEquals(submitted.single(), model.state.open?.pending?.id)
+        step { model.saveNote(model.state.open!!.owner) }
+        step { model.verifySave() }
+        assertEquals("PENDING", model.state.error)
+        assertEquals(submitted, checked)
+        row = row.copy(version = "b".repeat(64), note = "sample")
+        receipt = row
+        step { model.verifySave() }
+        assertEquals(1, submitted.size)
+        assertEquals(List(2) { submitted.single() }, checked)
+        assertTrue(model.state.open!!.confirmed)
+        val key = draftScope(user, DemoRole.Reviewer, row)
+        app.waitUntil(8000) { model.vault!!.read(key) == null }
         open()
         assertFalse(model.recovered)
-        assertEquals("sample",model.state.open?.record?.note)
+        assertNull(model.state.open?.pending)
+        assertEquals("sample", model.state.open?.record?.note)
     }
-    @Test fun staleDraftDoesNotOverwriteEvenAfterDismissal(){
+
+    @Test fun staleDraftDoesNotOverwriteEvenAfterDismissal() {
         interrupt()
-        row=row.copy(version="v2",note="elsewhere")
+        receipt = row.copy(version = "b".repeat(64), note = "sample")
+        row = row.copy(version = "c".repeat(64), note = "elsewhere")
         open()
-        assertEquals("CONFLICT",model.state.error)
-        step { model.dismissError(); model.saveNote() }
-        assertEquals("CONFLICT",model.state.error)
-        assertEquals(1,submitted.size)
-        assertEquals("elsewhere",row.note)
+        assertEquals(submitted.single(), model.state.open?.pending?.id)
+        val owner = model.state.open!!.owner
+        step { model.dismissError(); model.editNote(owner, TextFieldValue("sample")); model.saveNote(owner) }
+        assertEquals("elsewhere", model.state.open?.note)
+        step { model.verifySave() }
+        assertTrue(model.state.open!!.superseded)
+        assertEquals(1, submitted.size)
+        assertEquals(submitted, checked)
+        assertEquals("elsewhere", model.state.open?.record?.note)
     }
+
     @Test fun committedResponseLostDoesNotPromptResubmit() {
         interrupt()
-        row=row.copy(version="v2",note="sample")
+        row = row.copy(version = "b".repeat(64), note = "sample")
         open()
         assertFalse(model.recovered)
-        step { model.saveNote() }
-        assertEquals(1,submitted.size)
+        assertFalse(model.state.open!!.confirmed)
+        step { model.saveNote(model.state.open!!.owner) }
+        assertEquals(1, submitted.size)
+        receipt = row
+        step { model.verifySave() }
+        assertEquals(submitted, checked)
+        assertTrue(model.state.open!!.confirmed)
+        assertNull(model.state.open?.pending)
     }
 }

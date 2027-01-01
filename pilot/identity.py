@@ -413,6 +413,12 @@ class Gateway:
             finally:
                 held.close()
         except Problem as exc:
+            conflict = exc.code in ("ORDER_CONFLICT", "DOSSIER_CONFLICT") or (
+                path == "/region" and exc.code == "IDEMPOTENCY_CONFLICT"
+            )
+            if conflict and hasattr(req.state, "principal"):
+                await run_in_threadpool(self.accounts.record_conflict, req.state.principal["username"],
+                                        exc.code, req.headers.get("idempotency-key", "")[:36])
             where = {"field": exc.field} if exc.field and exc.code.startswith("NAME_") else {}
             response = reply({"code": exc.code} | where, exc.status)
         await response(scope, receive, send)

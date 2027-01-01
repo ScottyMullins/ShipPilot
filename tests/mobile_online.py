@@ -8,6 +8,7 @@ import httpx
 import psycopg
 import pytest
 
+from core.common import digest
 from lab.cluster import temporary
 from lab.server import serve
 from pilot import persist_pg as pg
@@ -73,8 +74,11 @@ def command(row, action, **values):
     return dict(key, command_id=str(uuid4()), action=action, **values)
 
 
-def post(client, body, status=200):
-    response = client.post(BASE + "actions", json=body, headers={"Idempotency-Key": body["command_id"]})
+def post(client, body, status=200, *, exact=False):
+    headers = {"Idempotency-Key": body["command_id"]}
+    if exact:
+        headers["X-Operation-Digest"] = digest(body)
+    response = client.post(BASE + "actions", json=body, headers=headers)
     assert response.status_code == status, (body["action"], response.status_code, response.text[:200])
     return response.json()
 
@@ -270,3 +274,179 @@ def test_verified_whole_grams(raw, grams):
     assert live_weight([row], False) is None
     assert live_weight([row, row], True) is None
     assert live_weight([dict(row, held=True)], True) is None
+
+
+def lookup(client, body, status=200):
+    return get(client, "actions", status, **{k: v for k, v in body.items() if k not in ("note", "portion")})
+
+
+@pytest.fixture(scope="module")
+def guarded_cases(tmp_path_factory):
+    from tests.dossier_flow import Session
+    from tests.s1_cases import bind_return
+    from tests.storage_service import order
+
+    root = tmp_path_factory.mktemp("guarded")
+    with locked(root), Repository(root).live() as env, serve(env.app) as url, ExitStack() as stack:
+        clients = Session(env, url, stack, team(env)).c
+        service = clients["service"]
+        order(service)
+        row, = get(service, "cases", source="DESK")["items"]
+        body = command(row, "note", note=NOTE)
+        saved = post(service, body)
+        oid, cid = row["oid"], row["cid"]
+        with env.freeze, psycopg.connect(env.owner) as c:
+            c.execute("set local search_path=ship_p1,pg_catalog")
+            for sibling, state in (("0031", "CANCELLED"), ("31", "OPEN")):
+                c.execute("""insert into return_case(tenant_id,return_id,platform,shop_id,external_return_no,
+                    order_id,kind,status,expected_tracking,reason_code)
+                    select tenant_id,%s,platform,shop_id,%s,order_id,'REFUND_ONLY',%s,expected_tracking,reason_code
+                    from return_case where tenant_id='DEMO' and return_id=%s""", (sibling, sibling, state, cid))
+            eid = bind_return(c, oid, cid)
+            c.execute("insert into hold values ('DEMO',%s,%s,'sample','operator',now(),now(),null,null)",
+                      (uuid4(), eid))
+        yield clients, env, body, saved
+
+
+@pytest.mark.parametrize("reason", ["cancelled", "held"])
+@pytest.mark.parametrize("action", ["mark", "note"])
+def test_mobile_write_guard(guarded_cases, reason, action):
+    clients, env, original, _ = guarded_cases
+    client = clients["returns" if action == "mark" else "service"]
+    cid = "0031" if reason == "cancelled" else original["cid"]
+    # Read after the transition, so a stale-version check alone cannot pass.
+    row = case(client, original["oid"], cid, "DESK")
+    assert (row["stage"] == "CANCELLED") == (reason == "cancelled")
+    data = command(row, action, **(dict(portion=MARK) if action == "mark" else dict(note="invalid update")))
+    assert post(client, data, 409)["code"] == "MOBILE_CONFLICT"
+    assert lookup(client, data) == {"status": "PENDING"}
+    assert case(client, original["oid"], cid, "DESK") == row
+    with psycopg.connect(env.owner) as c:
+        for table, key in (("ship_mobile.mobile_event", "command"), ("ship_p1.command_log", "idem_key")):
+            assert not c.execute(f"select 1 from {table} where {key}=%s", (data["command_id"],)).fetchone()
+
+
+def test_mobile_guard_preserves_prior_receipt_and_sibling(guarded_cases):
+    clients, _, original, saved = guarded_cases
+    client = clients["service"]
+    current = case(client, original["oid"], original["cid"], "DESK")
+    assert current["version"] != saved["version"]
+    receipt = {k: v for k, v in saved.items() if k != "replayed"}
+    assert lookup(client, original) == dict(status="CONFIRMED", receipt=receipt, current=current)
+    assert post(client, original, 409)["code"] == "MOBILE_CONFLICT"
+    assert post(client, original, exact=True) == dict(saved, replayed=True)
+    valid = case(client, original["oid"], "31", "DESK")
+    assert post(client, command(valid, "note", note="still writable"))["note"] == "still writable"
+
+
+def test_mobile_legacy_replay_after_new_annotation(lab):
+    clients, _ = lab
+    client = clients["service"]
+    body = command(case(client, 18), "note", note="first")
+    proof = ("X-Operation-Digest", digest(body))
+    for fields in ([("X-Operation-Digest", "a" * 64)], [proof, proof]):
+        headers = [("Idempotency-Key", body["command_id"]), *fields]
+        assert client.post(BASE + "actions", json=body, headers=headers).status_code == 422
+    assert lookup(client, body) == {"status": "PENDING"}
+    saved = post(client, body)
+    latest = post(clients["risk"], command(saved, "note", note="latest"))
+    # Legacy clients display a successful POST directly as the latest row.
+    assert post(client, body, 409)["code"] == "MOBILE_CONFLICT"
+    assert lookup(client, body) == dict(
+        status="CONFIRMED",
+        receipt={k: v for k, v in saved.items() if k != "replayed"},
+        current={k: latest[k] for k in FIELDS},
+    )
+
+
+def test_annotation_receipt_after_lost_response(lab):
+    clients, env = lab
+    client = clients["service"]
+    row = case(client, 14)
+    body = command(row, "note", note="a" * 490 + "🙂\n你好한글かなe\u0301")
+    assert len(body["note"]) == 500
+    assert lookup(client, body) == {"status": "PENDING"}
+    assert case(client, 14) == row
+    # Lose the first HTTP response. A later writer must not mask this result.
+    client.post(BASE + "actions", json=body, headers={"Idempotency-Key": body["command_id"]})
+    first = lookup(client, body)
+    assert first["status"] == "CONFIRMED"
+    saved = first["receipt"]
+    assert saved["note"] == body["note"] and saved["command_id"] == body["command_id"]
+    assert saved["base_version"] == row["version"] != saved["version"]
+    assert first["current"] == {k: saved[k] for k in FIELDS}
+    post(clients["risk"], command(first["current"], "note", note="Later"))
+    latest = case(client, 14)
+    assert lookup(client, body) == dict(status="CONFIRMED", receipt=saved, current=latest)
+    assert post(client, body, exact=True) == dict(saved, replayed=True)
+    post(client, dict(body, note="Another"), 409)
+    assert case(client, 14) == latest
+    with env.freeze, psycopg.connect(env.owner) as c:
+        params = (body["command_id"],)
+        assert c.execute("select count(*) from ship_mobile.mobile_event where command=%s", params).fetchone() == (1,)
+        assert c.execute(
+            "select count(*) from ship_p1.command_log where operation='mobile.annotation.v1' and idem_key=%s",
+            params,
+        ).fetchone() == (1,)
+        audit = c.execute(
+            """select action,canonical_body from ship_p1.audit_log
+               where convert_from(canonical_body,'UTF8')::jsonb->'payload_json'->>'operation'=%s
+               order by chain_seq""", params
+        ).fetchall()
+        assert [r[0] for r in audit] == ["MOBILE_NOTE", "MOBILE_COLLISION"]
+        assert all(body["note"].encode() not in bytes(r[1]) for r in audit)
+        assert pg.verify(env.owner)["mobile"]["mobile_event"] >= 2
+
+
+def test_annotation_receipt_permissions_and_binding(lab):
+    clients, _ = lab
+    m = clients["manage"]
+    body = command(case(m, 1), "note", note="Review privately")
+    post(m, body)
+    lookup(clients["returns"], body, 403)
+    lookup(clients["ops"], body, 403)
+    for other in ("service", "risk"):
+        assert lookup(clients[other], body) == {"status": "PENDING"}
+    for change in (dict(source="DESK"), dict(action="mark"), dict(version="0" * 64),
+                   dict(oid="2", cid="2"), dict(command_id=str(uuid4()))):
+        assert lookup(m, body | change) == {"status": "PENDING"}
+    for change in (dict(version="bad"), dict(command_id="bad"), dict(extra="x")):
+        lookup(m, body | change, 422)
+    with httpx.Client(base_url=m.base_url, trust_env=False, headers={"X-Workbench": "1"}) as guest:
+        lookup(guest, body, 401)
+
+
+def test_annotation_identical_parallel_and_redacted(lab):
+    clients, env = lab
+    m, intake = clients["manage"], clients["returns"]
+    post(m, command(case(m, 16), "note", note="Hidden"))
+    body = command(case(intake, 16), "mark", portion=MARK)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = pool.map(lambda _: post(intake, body), range(2))
+    assert {first.pop("replayed"), second.pop("replayed")} == {True, False}
+    assert first == second and first["note"] == "" and first["portion"] == MARK
+    result = lookup(intake, body)
+    assert result["receipt"] == first and result["current"]["note"] == ""
+    assert case(m, 16)["note"] == "Hidden"
+    with env.freeze, psycopg.connect(env.owner) as c:
+        assert c.execute(
+            "select count(*) from ship_mobile.mobile_event where command=%s", (body["command_id"],)
+        ).fetchone() == (1,)
+
+
+def test_annotation_receipt_rollback(lab, monkeypatch):
+    from pilot import mobile_api
+
+    clients, _ = lab
+    m = clients["manage"]
+    row = case(m, 17)
+    body = command(row, "note", note="No partial write")
+
+    def fail(*args):
+        raise RuntimeError("simulated audit outage")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(mobile_api, "journal", fail)
+        post(m, body, 503)
+    assert lookup(m, body) == {"status": "PENDING"}
+    assert case(m, 17) == row

@@ -110,12 +110,20 @@
     <string name="note_unsaved">修改尚未保存</string>
     <string name="note_saved">已保存到服务器</string>
     <string name="note_too_long">已输入 %1$d 个字符，最多 %2$d 个</string>
-    <string name="save_failed">保存结果尚未确认，已保留你的修改。</string>
+    <string name="save_failed">本次修改尚未保存。</string>
 
     <!-- Requests and confirmations -->
     <string name="busy">正在连接服务器…</string>
     <string name="error_title">操作未完成</string>
-    <string name="error_save">连接中断，暂时无法确认是否保存成功。请重试原请求，核对保存结果。</string>
+    <string name="error_save">暂时无法确认是否保存成功。请核对原操作，核对时不会再次提交。若一直没有结果，请联系主管。</string>
+    <string name="check_receipt">核对保存结果</string>
+    <string name="saved_newer">已确认此次保存。案件后来又有更新，当前显示最新版本。</string>
+    <string name="pending_leave">离开会清除本地草稿。使用同一账号和岗位重开此案，可继续核对原操作。</string>
+    <string name="journal_error">本机无法更新保存记录。请重新打开此案，核对状态后再继续。</string>
+    <string name="finish_input">请先确认输入法候选词，再保存。</string>
+    <string name="draft_notice">草稿在本机加密保存，最多保留七天。</string>
+    <string name="error_hold">当前操作已暂停，请联系主管核对后再继续。</string>
+    <string name="no_receipts">无法确认服务器是否支持核对保存结果。本次修改尚未提交，请检查网络和服务版本后再保存。</string>
     <string name="error_network">请检查网络连接后重试。</string>
     <string name="error_login">请核对账号和密码后重新登录。</string>
     <string name="error_denied">当前账号没有执行此操作的权限。</string>
@@ -154,4 +162,8 @@
     <string name="link_busy">服务暂不可用</string>
     <string name="link_recovered">已恢复草稿，请核对后保存。</string>
     <string name="link_storage">草稿无法保存到本机，请勿关闭此页面。</string>
+    <string name="resume_title">需要核对登录状态</string>
+    <string name="resume_hint">暂时无法核对权限，已隐藏草稿。联网后可重试，也可以放弃未保存的修改并退出登录。</string>
+    <string name="discard_logout">放弃修改并退出登录</string>
+    <string name="cancel_read">取消查询</string>
 </resources>

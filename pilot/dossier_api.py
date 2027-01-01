@@ -14,6 +14,7 @@ from pilot import dossier_store as store
 from pilot.chain_api import PREVIEWS
 from pilot.chain_queue import enabled
 from pilot.dossier_actions import command
+from pilot import operation_status
 from pilot.dossier_book import RETURN, SHIP, STAFF, context, inspect_case, leg, present
 from pilot.identity import reply
 from pilot.trade_write import valid
@@ -120,7 +121,8 @@ def handle(repo, req, user, data):
     path = req.url.path
     require(
         (req.method, path)
-        in (("GET", "/dossier/state"), ("POST", "/dossier/actions"), ("GET", "/dossier/file")),
+        in (("GET", "/dossier/state"), ("POST", "/dossier/actions"), ("GET", "/dossier/file"),
+            ("GET", "/dossier/receipt"), ("POST", "/dossier/close-missing")),
         404,
         "DOSSIER_MISSING",
     )
@@ -132,10 +134,19 @@ def handle(repo, req, user, data):
             region.localize(c)
             c.execute("set local lock_timeout='5s'")
             c.execute("set local statement_timeout='90s'")
+            if path == "/dossier/close-missing":
+                return reply(operation_status.close_missing(c, repo, req, user, "dossier", data))
             if req.method == "POST":
                 valid(not params and len(req.headers.getlist("idempotency-key")) == 1)
+                confirmation = operation_status.validate_intent(req, data)
+                operation_status.reserve(c, user["username"], "dossier", req.headers["idempotency-key"])
                 result = command(c, repo, user, data, req.headers["idempotency-key"])
+                result.update(confirmation)
+                if confirmation:
+                    result.update(source=data["source"], oid=data["oid"], cid=data["cid"])
                 return reply(dict(result, simulated=True, production_open=False))
+            if path == "/dossier/receipt":
+                return reply(operation_status.read(c, req, user, "dossier"))
             file = path == "/dossier/file"
             valid(set(params) == ({"source", "oid", "version", "name"} if file else {"source", "oid"}))
             scope = params["source"], params["oid"]

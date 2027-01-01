@@ -167,7 +167,7 @@ async function run(){
    const before=await countOrders()
    const receipts=[]
    manager.on('request',req=>{
-     if(req.method()==='POST'&&new URL(req.url()).pathname==='/orders/actions')receipts.push({key:req.headers()['idempotency-key'],body:req.postDataJSON()})
+     if(req.method()==='POST'&&new URL(req.url()).pathname==='/orders/actions')receipts.push({key:req.headers()['idempotency-key'],digest:req.headers()['x-operation-digest'],body:req.postDataJSON()})
    })
    await manager.evaluate(()=>{
      const original=window.fetch.bind(window)
@@ -185,16 +185,31 @@ async function run(){
    await manager.locator('[data-testid=orders][aria-busy=false]').waitFor()
    const oid=await manager.evaluate(()=>window.committedOid)
    check('partial-receipt-held',oid>0&&await id(manager,'trade-retry').isVisible()&&receipts.length===1)
+   // A new browser profile has no local receipt. Recover from the hosted slot.
+   const ticket=await manager.evaluate(()=>{
+     const key=Object.keys(localStorage).find(k=>k.startsWith('review.pending.')&&k.endsWith('.orders'))
+     if(!key)return null
+     const value=JSON.parse(localStorage.getItem(key))
+     localStorage.removeItem(key)
+     return value
+   })
+   assert.deepEqual(ticket,{action:'create',command_id:receipts[0].key,fingerprint:receipts[0].digest})
    await manager.reload({waitUntil:'domcontentloaded'})
    await id(manager,'trade-retry').waitFor()
    check('restart-no-resubmit',receipts.length===1&&await id(manager,'trade-new').isDisabled())
-   const replay=manager.waitForResponse(r=>r.url()===url+'/orders/actions')
+   const replay=manager.waitForResponse(r=>r.url()===url+'/orders/receipt'&&r.request().method()==='GET')
    await id(manager,'trade-retry').click()
-   const result=await (await replay).json()
+   const answer=await replay
+   const result=await answer.json()
    await id(manager,'trade-ok').waitFor()
-   assert.equal(receipts.length,2)
+   assert.equal(receipts.length,1)
    assert.equal(receipts[0].key,receipts[0].body.command_id)
-   assert.deepEqual(receipts[0],receipts[1])
+   assert.equal(answer.request().headers()['idempotency-key'],receipts[0].key)
+   assert.equal(answer.request().headers()['x-operation-digest'],receipts[0].digest)
+   assert.equal(result.command_id,receipts[0].key)
+   assert.equal(result.fingerprint,receipts[0].digest)
+   assert.equal(result.status,'committed')
+   assert.equal(result.action,'create')
    assert.equal(result.replayed,true)
    assert.equal(result.oid,oid)
    assert.equal(await countOrders(),before+1)

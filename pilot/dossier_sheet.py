@@ -61,7 +61,7 @@ def post(names, code):
     return f"<b>{escape(names[code])}</b> <code>{escape(code)}</code>" if names.get(code) else escape(code)
 
 
-def build(ticket, label, order, case, history, files, names=None):
+def build(ticket, label, order, case, history, files, names=None, *, amount=""):
     names = names or {}
     sealed = {bool(e["cid"]): e["body"] for e in history if e["action"] == "seal"}
     sent = sealed.get(False, {}).get("net_g")
@@ -104,6 +104,10 @@ def build(ticket, label, order, case, history, files, names=None):
     place = escape(site_names.place(names))
     where = f"<p><b>{place}</b></p>\n" if place else ""
     booked = f" · <b>{grams(order.get('net'))}</b>" if isinstance(order.get("net"), int) else ""
+    if not refund and case.get("net") is not None:
+        booked += f' · {both(("账面退回净重", "Listed return weight"))} <b>{grams(case["net"])}</b>'
+    if amount:
+        booked += f' · {both(("申请金额", "Claim amount"))} <b>{escape(amount)}</b>'
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">

@@ -110,12 +110,20 @@
     <string name="note_unsaved">Unsaved changes</string>
     <string name="note_saved">Saved on the server</string>
     <string name="note_too_long">%1$d characters entered, maximum %2$d</string>
-    <string name="save_failed">Save unconfirmed. Your changes are still here.</string>
+    <string name="save_failed">Your changes have not been saved.</string>
 
     <!-- Requests and confirmations -->
     <string name="busy">Contacting the server…</string>
     <string name="error_title">Action incomplete</string>
-    <string name="error_save">The connection was interrupted. Retry the same request to check the save result.</string>
+    <string name="error_save">Save not confirmed. Check the original operation. This will not send changes again. If it stays pending, contact a supervisor.</string>
+    <string name="check_receipt">Check save status</string>
+    <string name="saved_newer">Your save was confirmed. This case has since changed. Showing the latest version.</string>
+    <string name="pending_leave">Leaving clears your local draft. Reopen this case under the same account and role to check the original save.</string>
+    <string name="journal_error">Could not update local save tracking. Reopen this case and check the status before continuing.</string>
+    <string name="finish_input">Confirm your keyboard selection before saving.</string>
+    <string name="draft_notice">Edits are encrypted on this device for up to seven days.</string>
+    <string name="error_hold">This operation is on hold. Contact a supervisor before continuing.</string>
+    <string name="no_receipts">Could not check whether the server supports receipts. Nothing was sent. Check your connection and server version before saving.</string>
     <string name="error_network">Check your connection and try again.</string>
     <string name="error_login">Check your username and password, then sign in again.</string>
     <string name="error_denied">This account does not have access to this action.</string>
@@ -154,4 +162,8 @@
     <string name="link_busy">Service unavailable</string>
     <string name="link_recovered">Draft restored. Review before saving.</string>
     <string name="link_storage">Cannot protect the draft. Keep this screen open.</string>
+    <string name="resume_title">Session check required</string>
+    <string name="resume_hint">Could not check access. Your draft is hidden. Try again when connected, or discard unsaved edits and sign out.</string>
+    <string name="discard_logout">Discard and sign out</string>
+    <string name="cancel_read">Cancel check</string>
 </resources>
