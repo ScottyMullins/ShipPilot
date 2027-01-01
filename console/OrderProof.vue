@@ -34,7 +34,7 @@ const record=computed(()=>snapshot.value&&matchesDossier(props.source,props.orde
 const pending=ref<{action:string,command_id:string,[k:string]:unknown}>()
 let original:Ticket|undefined
 const note=ref(''),decision=ref(''),confirmed=ref(false),image=ref(''),picker=ref<HTMLInputElement>()
-const alternative=shallowRef<{previous:string,field:HTMLInputElement,peer?:boolean}>()
+const alternative=shallowRef<{previous:string,field:HTMLInputElement,peer?:boolean,extra?:string}>()
 const active=computed(()=>claims(props.source,props.order)?.get(cid.value))
 const chosen=computed(()=>active.value&&record.value?.cases.find(c=>c.cid===cid.value))
 const frozen=computed(()=>chosen.value?.existing?.some(c=>c.held)||active.value?.state==='CANCELLED')
@@ -103,16 +103,18 @@ function takeFieldEdit(compare=false){
 // Scope the comparison to the same case and the last painted model only.
 let paintedCase=cid.value,paintedText=note.value
 onBeforeUpdate(()=>{
- if(paintedCase===cid.value&&paintedText===note.value&&record.value&&!frozen.value)
-  takeFieldEdit(true)
+ if(paintedCase===cid.value&&paintedText===note.value&&record.value&&!frozen.value){
+  if(word)protectPeer(word.field)
+  else takeFieldEdit(true)
+ }
 })
 onUpdated(()=>{paintedCase=cid.value;paintedText=note.value})
-async function chooseDraft(restore:boolean){
+async function chooseDraft(restore:boolean|'extra'){
  const draft=alternative.value
  if(!draft||!draft.field.isConnected||locked.value||props.disabled||composing.value||frozen.value)return
  if(takeFieldEdit(true))return
  alternative.value=undefined
- if(restore)note.value=draft.previous
+ if(restore)note.value=restore==='extra'?(draft.extra??draft.previous):draft.previous
  error.value=''
  await nextTick()
  if(draft.field.isConnected&&!draft.field.disabled)draft.field.focus()
@@ -158,18 +160,26 @@ function rejectRetired(event:Event){
 // the other one without an event. Capture it before Vue mirrors this edit.
 function protectPeer(field:NoteField){
  const other:NoteField|undefined=field===officeNote.value?releaseNote.value:officeNote.value
- if(!other||!owns(other)||other.disabled||other.composing||other.value===note.value||
-    other.value===paintedText||alternative.value?.peer)return
- alternative.value={field,previous:other.value,peer:true}
+ if(!owns(field)||!other||!owns(other)||other.disabled||other.composing||
+    other.value===note.value||other.value===paintedText)return
+ // Pin the first offer until an explicit choice. A later tool edit must
+ // not replace the only copy of that draft while the operator types.
+ const previous=alternative.value?.previous??other.value
+ const extra=other.value===previous?alternative.value?.extra:other.value
+ alternative.value={field,previous,extra,peer:true}
+ // A cancelled composition can leave the model unchanged. Consume the
+ // captured value so a later render cannot reclassify it as a fresh edit.
+ other.value=note.value
 }
-let warningField:NoteField|undefined,warningUntil=0
-function interruptedInput(field:NoteField){
- warningField=field
+let warningUntil=0
+function interruptedInput(){
  warningUntil=performance.now()+2500
  interrupted.value=true
 }
-function edited(field:NoteField){
- if(field===warningField||performance.now()>=warningUntil)interrupted.value=false
+function edited(){
+ // A single keystroke can interrupt a candidate and produce a second
+ // input in the same turn. Keep the warning through that edit.
+ if(performance.now()>=warningUntil)interrupted.value=false
 }
 let selection:{field:NoteField,value:string,from:number,to:number}|undefined
 function rememberSelection(event:Event){
@@ -180,13 +190,42 @@ function rememberSelection(event:Event){
  const from=field.selectionStart??0,to=field.selectionEnd??0
  selection={field,value:field.value,from,to}
 }
-const rangeEvents={compositionupdate:reportWord,focus:rememberSelection,select:rememberSelection,selectionchange:rememberSelection,
+// During a busy frame a trusted click can arrive before the selection
+// catches up. Only a stationary, unmodified mouse click ends a selection.
+// A direction change alone can also be a script reselecting the same text.
+let mousePick:{field:NoteField,x:number,y:number,from:number,to:number,value:string}|undefined
+function startPick(e:PointerEvent){
+ mousePick=undefined
+ const field=e.target as NoteField
+ if(!e.isTrusted||!e.isPrimary||e.pointerType!=='mouse'||e.button!==0||
+    e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||!owns(field))return
+ const from=field.selectionStart??0,to=field.selectionEnd??0
+ if(from!==to)mousePick={field,x:e.clientX,y:e.clientY,from,to,value:field.value}
+}
+function movePick(e:PointerEvent){
+ if(mousePick&&(Math.abs(e.clientX-mousePick.x)>1||Math.abs(e.clientY-mousePick.y)>1))mousePick=undefined
+}
+function clearPick(){mousePick=undefined}
+function endPick(e:MouseEvent){
+ const pick=mousePick
+ clearPick()
+ if(!pick||!e.isTrusted||e.defaultPrevented||e.detail!==1||e.button!==0||
+    e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||pick.field!==e.target||
+    Math.abs(e.clientX-pick.x)>1||Math.abs(e.clientY-pick.y)>1)return
+ const {field,from,to,value}=pick
+ if(!owns(field)||field!==document.activeElement||field.value!==value||
+    field.selectionStart!==from||field.selectionEnd!==to)return
+ selection={field,value,from:to,to}
+}
+const rangeEvents={pointerdown:startPick,pointermove:movePick,pointercancel:clearPick,dragstart:clearPick,click:endPick,
+                   compositionupdate:reportWord,focus:rememberSelection,select:rememberSelection,selectionchange:rememberSelection,
                    keyup:rememberSelection,pointerup:rememberSelection}
 let word:{field:NoteField,base:string,last:string,from:number,to:number,own:boolean,replacing?:boolean,
   selected:boolean,reports:string[],cursor?:number,escape?:boolean,blurred?:boolean}|undefined
 function beginNote(event:Event){
  const field=event.target as NoteField
  if(rejectRetired(event)||field.disabled)return
+ clearPick()
  if(word&&word.field!==field){
   if(document.activeElement!==field){event.stopImmediatePropagation();return}
   resolveBlur(word)
@@ -205,6 +244,7 @@ function beginNote(event:Event){
   // next word. Map it onto the confirmed text before the IME writes, and
   // leave an external replacement and its selection completely untouched.
   const {base,last,from,to}=word
+  if(last!==base)interruptedInput()
   const limit=last.length-(base.length-to)
   if(cursor!==undefined)cursor=cursor<=from?cursor:cursor<limit?to:to+cursor-limit
   let a=field.selectionStart??0,b=field.selectionEnd??0
@@ -224,6 +264,7 @@ function beginNote(event:Event){
 }
 function finishNote(){
  if(word)word.field.composing=false
+ clearPick()
  selection=undefined
  composing.value=false
  word=undefined
@@ -252,8 +293,9 @@ function endNote(event:CompositionEvent){
  }
  // Consume the completion here. There must be no second model input
  // treated as a tool edit when a cancelled selection was restored.
+ protectPeer(field)
  note.value=field.value
- edited(field)
+ edited()
  finishNote()
 }
 function markEscape(event:KeyboardEvent){
@@ -269,7 +311,11 @@ function trackNote(event:Event){
  if(rejectRetired(event))return
  const field=event.target as NoteField
  if(word&&word.field!==field){
-  if(document.activeElement!==field){event.stopImmediatePropagation();return}
+  if(document.activeElement!==field){
+   if(event.type==='input'&&!(event as InputEvent).isComposing)protectPeer(word.field)
+   event.stopImmediatePropagation()
+   return
+  }
   resolveBlur(word)
  }
  if(event.type==='input'&&!word&&!(event as InputEvent).isComposing){
@@ -277,7 +323,7 @@ function trackNote(event:Event){
   // reported edit first so the comparison cannot mistake it for a silent one.
   protectPeer(field)
   note.value=field.value
-  edited(field)
+  edited()
  }
  if(event.type==='input')selection=undefined
  if(event.type==='input'&&alternative.value?.field===event.target&&!alternative.value?.peer&&!(event as InputEvent).isComposing)
@@ -334,30 +380,39 @@ function trackNote(event:Event){
      now.slice(caret-inserted.length,caret)===inserted&&now.slice(0,caret-inserted.length)+now.slice(caret)===last){
    field.setRangeText('',from,end,'preserve')
   }else if(!e.inputType&&now.includes(candidate)){
-   alternative.value={field,previous:base}
+   alternative.value??={field,previous:base}
   }
  }
+ protectPeer(field)
  field.composing=false
  finishNote()
  note.value=field.value
- interruptedInput(field)
+ interruptedInput()
 }
 function resolveBlur(draft:NonNullable<typeof word>){
  const {field,base,last}=draft
  if(word!==draft||!owns(field))return
+ protectPeer(field)
  if(field.value!==last&&field.value!==base){
-  alternative.value={previous:alternative.value?.previous??base,field,peer:alternative.value?.peer}
+  alternative.value??={previous:base,field}
   note.value=field.value
  }else note.value=field.value=base
  finishNote()
- interruptedInput(field)
+ interruptedInput()
 }
 function blurNote(event:FocusEvent){
  if(rejectRetired(event))return
+ clearPick()
  if(selection?.field===event.target)selection=undefined
  const draft=word
  if(!draft||draft.field!==event.target)return
  draft.blurred=true
+ // An external replacement is already visible at blur. Show the pending
+ // choice now, even if the timer below is delayed by a busy tab. The
+ // composition lock still prevents accepting it before the end settles.
+ protectPeer(draft.field)
+ if(draft.field.value!==draft.last&&draft.field.value!==draft.base)
+  alternative.value??={field:draft.field,previous:draft.base}
  // Some keyboards finish after blur. A newer composition, another visit
  // or a retired field invalidates this callback without touching the note.
  setTimeout(()=>resolveBlur(draft),0)
@@ -374,7 +429,7 @@ function pick(event:Event){
  emit('choose',input.value)
 }
 let alive=true,sequence=0
-watch(cid,()=>{visit={};warningField=undefined;sequence++;finishNote();empty();ok.value='';error.value=''}, {flush:'sync'})
+watch(cid,()=>{visit={};warningUntil=0;sequence++;finishNote();empty();ok.value='';error.value=''}, {flush:'sync'})
 function fail(e:unknown){
  const reason=e instanceof Error?e.message:''
  error.value=reason.startsWith('STALE_REGION')?(en.value?'Site settings changed. Review them before saving.':'地区设置已变化，保存前请重新核对。'):
@@ -554,7 +609,7 @@ onUnmounted(()=>{release();alive=false;sequence++;window.removeEventListener('be
      <label>结束原因<input ref="releaseNote" :key="cid" autocomplete="off" v-note-owner v-model="note" :disabled="locked" v-on="rangeEvents" @compositionstart.capture="beginNote" @keydown="markEscape" @compositionend.capture="endNote" @beforeinput="trackNote" @input.capture="trackNote" @change.capture="guardChange" @blur="blurNote"></label>
      <small v-if="note&&invalid&&!composing" role="status">{{help}}</small>
      <button class="danger" :disabled="!valid" @click="send('release',{note})">结束本次编号</button>
-     <ProofDraftChoice v-if="alternative&&alternative.field===releaseNote" :previous="alternative.previous" :en="en" :disabled="locked||disabled||composing" @choose="chooseDraft"/>
+     <ProofDraftChoice v-if="alternative&&alternative.field===releaseNote" :previous="alternative.previous" :extra="alternative.extra" :en="en" :disabled="locked||disabled||composing" @choose="chooseDraft"/>
     </details>
    </template>
   </section>
@@ -597,7 +652,7 @@ onUnmounted(()=>{release();alive=false;sequence++;window.removeEventListener('be
     <button v-else class="primary" data-testid="proof-export" :disabled="locked" @click="send('export')">生成内部申诉包</button>
     <button class="danger" data-testid="proof-withdraw" :disabled="!valid" @click="send('withdraw',{note})">撤回下载授权</button>
    </div>
-   <ProofDraftChoice v-if="alternative&&alternative.field===officeNote" :previous="alternative.previous" :en="en" :disabled="locked||disabled||composing" @choose="chooseDraft"/>
+   <ProofDraftChoice v-if="alternative&&alternative.field===officeNote" :previous="alternative.previous" :extra="alternative.extra" :en="en" :disabled="locked||disabled||composing" @choose="chooseDraft"/>
    <p class="origin">制包**只用于内部核对**，未向平台发送材料或执行退款。</p>
    <button v-if="!sim&&(can('appeal')||can('approve'))" @click="go('service','appeal',cid)">打开原工位申诉交付</button>
    <button v-if="!sim&&can('risk')" @click="go('risk','triage',cid)">打开工位案件</button>

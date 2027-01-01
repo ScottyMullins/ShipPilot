@@ -443,6 +443,30 @@ async function run(){
    await field.focus()
    await field.evaluate((f,i)=>{f.setSelectionRange(i,i);f.dispatchEvent(new Event('selectionchange',{bubbles:true}))},pos)
  }
+ await verifyEdit('busy keyboard selection',async()=>{
+   await place(originalLine,9)
+   await field.evaluate(f=>{
+     f.addEventListener('compositionstart',()=>{
+       f.dataset.startedAt=[f.selectionStart,f.selectionEnd].join('-')
+     },{capture:true,once:true})
+   })
+   const busy=page.evaluate(()=>{
+     const until=performance.now()+240
+     while(performance.now()<until){}
+   })
+   await page.waitForTimeout(35)
+   // Queue the keys before the word, without waiting for a busy page.
+   // An early word with no actual selection must fail this control.
+   const keys=[]
+   for(let i=0;i<2;i++)for(const type of ['rawKeyDown','keyUp']){
+     keys.push(cdp.send('Input.dispatchKeyEvent',{type,key:'ArrowLeft',code:'ArrowLeft',
+       windowsVirtualKeyCode:37,nativeVirtualKeyCode:37,modifiers:8}))
+   }
+   await Promise.all([busy,...keys,compose('g')])
+   assert.equal(await field.getAttribute('data-started-at'),'7-9')
+   await compose('')
+   await checkProofWrite('busy keyboard cancellation',originalLine)
+ })
  for(const [text,a,b,parts] of [['let it go on',7,9,['g']],['see the box',4,7,['th','t']]]){
    await verifyEdit('ED-02 '+a,async()=>{
      await place(text,b)
@@ -484,13 +508,18 @@ async function run(){
      if(kind==='without-change'){
        await field.press('End')
        await field.press('x')
-       assert.equal(await interrupted(),0)
+       assert.equal(await interrupted(),1)
+       await page.waitForTimeout(2600)
        await field.press('Backspace')
+       assert.equal(await interrupted(),0)
      }
+     if(kind==='tool')await page.waitForTimeout(2600)
      await checkProofWrite(kind,expected)
    })
  }
  for(const [word,pos,parts] of [
+   ['go',2,['gon','go','g']],['b',1,['b']],['a\u0301',2,['a\u0301']],
+   ['\u{1f469}\u200d\u{1f4bb}',5,['\u{1f469}\u200d\u{1f4bb}']],
    ['go',2,['go','g']],['Damaged',7,['Damage','Dama','D']],['Damaged',7,['Damage','Damag','Dam']],
    ['the',2,['te','e']],['go',0,['o']],['cafe\u0301',5,['caf','ca','c']],
    ['g\u{1f44d}\u{1f3fd}',5,['g']]

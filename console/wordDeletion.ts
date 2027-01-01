@@ -12,7 +12,20 @@ export function deletingWord(value:string,start:number,end:number,cursor:number|
  const before=value.slice(0,start),after=value.slice(end)
  if(/\s/u.test(span)||/[\p{L}\p{M}\p{N}]$/u.test(before)||/^[\p{L}\p{M}\p{N}]/u.test(after))return false
  const first=reports[0]
- const lost=Math.min(countLetters(span)-countLetters(first),Array.from(span).length-Array.from(first).length)
+ // Some keyboards echo one complete grapheme before removing it, or
+ // extend the reopened word and then shrink back through its exact text.
+ // A new candidate that grows again is not evidence of deletion.
+ if(first===span&&reports.length===1&&countLetters(span)===1)return true
+ if(first.length>span.length&&first.startsWith(span)){
+   const back=reports.indexOf(span)
+   if(back<1)return false
+   for(let i=1;i<=back;i++){
+     if(!reports[i-1].startsWith(reports[i])||reports[i]===reports[i-1])return false
+   }
+   reports=reports.slice(back)
+   if(reports.length===1)return countLetters(span)===1
+ }
+ const lost=Math.min(countLetters(span)-countLetters(reports[0]),Array.from(span).length-Array.from(reports[0]).length)
  if(lost>2)return false
  // A deletion may remove a prefix, suffix or a continuous range around
  // the caret. Prefix/suffix lengths avoid scanning all possible splits.

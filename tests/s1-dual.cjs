@@ -68,6 +68,55 @@ async function run(){
   await f.evaluate(n=>n.dispatchEvent(new FocusEvent('blur')))
   await compose('g');await compose('')
   await check('let it go on')
+  // Editing tools can target the inactive field in the middle of a word.
+  // Check both directions and make sure the choice gates both write paths.
+  for(const [tool,current] of [[b,f],[f,b]]){
+   for(const mode of ['silent','reported','blur','cancel','abandoned']){
+    await f.fill('ABCD')
+    await current.focus()
+    await current.press('End')
+    if(mode==='abandoned')await current.evaluate(n=>{
+      n.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
+      n.setRangeText('n',4,4,'end')
+      n.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:'n'}))
+    })
+    else await compose('n')
+    await tool.evaluate((n,report)=>{
+      n.value='text of a tool'
+      if(report)n.dispatchEvent(new Event('input',{bubbles:true}))
+    },mode==='reported')
+    if(mode==='blur'||mode==='abandoned')await current.blur()
+    else if(mode==='cancel')await compose('')
+    else await ime.send('Input.insertText',{text:'new'})
+    const previous=id('proof-draft-previous')
+    await previous.waitFor({timeout:2000})
+    assert.equal(await previous.textContent(),'text of a tool')
+    const release=p.locator('.capture-task details button.danger')
+    assert.ok(await save.isDisabled()&&await release.isDisabled())
+    await save.evaluate(n=>n.click())
+    await release.evaluate(n=>n.click())
+    if(mode==='reported'||mode==='silent')await check('ABCDnew')
+    if(mode==='abandoned'||mode==='cancel')await check('ABCD')
+    const keep=mode==='reported'
+    await id(keep?'proof-draft-keep':'proof-draft-restore').click()
+    await check(keep?'ABCDnew':'text of a tool')
+   }
+  }
+  for(const [button,expected] of [['restore','ABCD'],['use-extra','a third text'],['keep','a second textx']]){
+    await f.fill('ABCD')
+    await b.evaluate(n=>n.value='a second text')
+    await save.click()
+    assert.equal(await id('proof-draft-previous').textContent(),'ABCD')
+    await f.evaluate(n=>n.value='a third text')
+    await b.focus()
+    await b.press('End')
+    await b.press('x')
+    assert.equal(await id('proof-draft-previous').textContent(),'ABCD')
+    assert.equal(await id('proof-draft-extra').textContent(),'a third text')
+    assert.ok(await save.isDisabled())
+    await id('proof-draft-'+button).click()
+    await check(expected)
+  }
   // The opposite input can change without a notification. Typing into
   // either field must preserve that unreported version until a decision.
   for(const [tool,current,restore] of [[b,f,true],[f,b,false]]){
@@ -91,7 +140,7 @@ async function run(){
   await id('proof-close').waitFor()
   assert.deepEqual(sent,[['410','31','ABCDxy','submit']])
   assert.deepEqual(errors,[])
-  console.log('PASS ED-07 and ED-08 across both inputs, both choices and one intercepted request')
+  console.log('PASS dual input ownership, interrupted edits, previous text and one intercepted request')
  }finally{await browser.close()}
 }
 run().catch(e=>{const line=String(e.stack).match(/s1-dual\.cjs:(\d+)/)?.[1];console.error('AssertionError: dual input at line '+line);process.exitCode=1})
