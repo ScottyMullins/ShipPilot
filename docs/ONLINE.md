@@ -2,7 +2,7 @@
 
 [简体中文](ONLINE.zh-CN.md)
 
-Open **ShipPilot-2.3.1-Windows-x64.exe** on a connected Windows x64 PC with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The client opens the managed ShipPilot site over HTTPS. Sign in with the account your administrator assigned. Use **中文** on the sign-in page or in the top bar to switch languages.
+Open **[ShipPilot-2.4.0-Windows-x64.exe](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/ShipPilot-2.4.0-Windows-x64.exe)** on a connected Windows x64 PC with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The client opens the managed ShipPilot site over HTTPS. Sign in with the account your administrator assigned. Use **中文** on the sign-in page or in the top bar to switch languages. Select **Practice → Business** to check [business access](business.md).
 
 The desktop window and the web console use the same server accounts, orders, original media, case history and recognition records. A new PC can open existing server records after sign-in. Opening the EXE does not migrate data from a standalone installation. Keep that installation and its backups if you still need its records.
 

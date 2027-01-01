@@ -8,16 +8,16 @@
 
 > **Business desk · 2.4.0** is closed by default. Only a supervisor can enable it for selected staff. [Record orders, weights and originals](docs/business.md) on an authorized site. Use synthetic data for practice. There is no connection to live stores, physical warehouse equipment or refunds.
 
-The downloads below are the published 2.3.1 clients. The 2.4.0 workspace runs on the updated web service.
+Get all three clients from [ShipPilot 2.4.0 Online](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.4.0). Check [SHA-256 digests](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/SHA256SUMS.txt) before installing or signing. On mobile, business orders open in the system browser with a separate sign-in.
 
 ## Try ShipPilot
 
 Use an assigned account and an internet connection for the hosted service. **[Run from source](#run-from-source)** to try it on your own PC without a hosted account.
 
 - **[Web console](docs/role-workstations.md)** — Open the HTTPS address from your administrator. Choose a station to see the parcels waiting for your team.
-- **[Windows 2.3.1 EXE](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)** — Work with the same records on a Windows x64 PC with .NET Framework 4.8 and Edge WebView2. [Windows guide](docs/ONLINE.md)
-- **[Android 2.3.1 APK](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)** — Mark a parcel diagram, compare weights and share a review note on Android 8 or later. The app does not take photos. [Android guide](android/README.md)
-- **[iOS 2.3.1 unsigned IPA](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)** — Use the same inspection records and notes on iOS 16 or later. Sign the app for your device before installation. [iOS guide](ios/README.md)
+- **[Windows 2.4.0 EXE](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/ShipPilot-2.4.0-Windows-x64.exe)** — Work with the same records on a Windows x64 PC with .NET Framework 4.8 and Edge WebView2. [Windows guide](docs/ONLINE.md)
+- **[Android 2.4.0 APK](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/ShipPilot-2.4.0-Android.apk)** — Mark a parcel diagram, compare weights and share a review note on Android 8 or later. The app does not take photos. [Android guide](android/README.md)
+- **[iOS 2.4.0 unsigned IPA](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/ShipPilot-2.4.0-iOS-unsigned.ipa)** — Use the same inspection records and notes on iOS 16 or later. Sign the app for your device before installation. [iOS guide](ios/README.md)
 
 <details>
 <summary>Verify a download or move from version 1.9</summary>
@@ -103,7 +103,7 @@ Use `.\verify-baseline.cmd --mode full` for the complete historical baseline. Fo
 
 | Area | Source |
 | --- | --- |
-| Clients | [Web console](console) · [Built assets](public) · [Android](android) |
+| Clients | [Web console](console) · [Built assets](public) · [Android](android) · [iOS](ios) |
 | Warehouse operations | [Workstations and approvals](pilot) · [Capture](edge) · [Adapters](adapters) |
 | Data and deployment | [Database](db) · [API contracts](contracts) · [Deployment](deploy) |
 | Verification | [Tests](tests) · [Tools](tools) · [Acceptance archive](docs/README.md#acceptance-archive) |

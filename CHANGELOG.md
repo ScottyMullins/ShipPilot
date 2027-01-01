@@ -2,11 +2,11 @@
 
 [简体中文](CHANGELOG.zh-CN.md)
 
-## 2.4.0 · Business records and original evidence
+## [2.4.0 · Business records and original evidence](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.4.0)
 
 - **Separate business and practice.** Supervisors choose which staff can use the business workspace. Preview XLSX or UTF-8 CSV imports before committing a batch.
 - **Keep original evidence.** Record manual weights and original media for a shipment or for individual returns. Review, approve and [verify signed archives](docs/business.md) without a cloud call.
-- **Open the business desk.** Use Windows or the web. The mobile source builds link to it in the system browser without passing credentials.
+- **Open the business desk.** Use Windows or the web. On Android and iOS, open business orders in the system browser and check the account there. No app session is shared.
 
 ## [2.3.1 · Review notes and save receipts](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)
 
