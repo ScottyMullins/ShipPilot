@@ -321,6 +321,26 @@ async function run(){
  assert.equal(await field.inputValue(),lostDraft)
  await closer.close()
  console.log('PASS closing an earlier proof keeps both drafts and never retires a newer ticket')
+ // Observe the request before the simulated delivery failure, then close
+ // only that missing request and check the editable note again.
+ async function checkProofWrite(mode,expected){
+   const displayed=await field.inputValue()
+   assert.equal(displayed,expected,mode)
+   const start=calls.length
+   const request=page.waitForRequest(r=>r.method()==='POST'&&r.url()===url+'/dossier/actions')
+   await save.click()
+   const posted=(await request).postDataJSON()
+   await id('proof-close').waitFor()
+   assert.deepEqual([displayed,posted.note,calls.length-start],[expected,expected,1],mode)
+   assert.deepEqual([posted.oid,posted.cid,posted.action],[saved.oid,saved.cid,'submit'],mode)
+   const closed=page.waitForResponse(r=>r.url()===url+'/dossier/close-missing')
+   await id('proof-close').click()
+   assert.deepEqual((await (await closed).json()).command_id,posted.command_id)
+   await page.locator('[data-testid=dossier][aria-busy=false]').waitFor()
+   assert.equal(await id('proof-close').count(),0)
+   assert.equal(await field.inputValue(),expected)
+   assert.deepEqual(await tickets(),[])
+ }
  // Ctrl+A before a second IME session must replace the selection made
  // now, not insert at the position of an earlier unfinished word.
  for(const [mode,expected] of [['all','replacement'],['tool','replacement'],['middle','AreplacementD'],
@@ -342,23 +362,61 @@ async function run(){
    await compose('rep')
    if(mode.endsWith('cancel'))await compose('')
    else await commit('replacement')
-   const displayed=await field.inputValue()
-   const start=calls.length
-   const request=page.waitForRequest(r=>r.method()==='POST'&&r.url()===url+'/dossier/actions')
-   await save.click()
-   const posted=(await request).postDataJSON()
-   await id('proof-close').waitFor()
-   assert.deepEqual([displayed,posted.note,calls.length-start],[expected,expected,1],mode)
-   assert.deepEqual([posted.oid,posted.cid,posted.action],[saved.oid,saved.cid,'submit'],mode)
-   const closed=page.waitForResponse(r=>r.url()===url+'/dossier/close-missing')
-   await id('proof-close').click()
-   assert.deepEqual((await (await closed).json()).command_id,posted.command_id)
-   await page.locator('[data-testid=dossier][aria-busy=false]').waitFor()
-   assert.equal(await id('proof-close').count(),0)
-   assert.equal(await field.inputValue(),expected)
-   assert.deepEqual(await tickets(),[])
+   await checkProofWrite(mode,expected)
  }
  console.log('PASS a second composition preserves the new range and exact outbound note')
+ // The reports "g", "" can represent either a cancelled replacement of
+ // a selected "go" or deletion from a caret. Only the latter removes it.
+ const originalLine='let it go on'
+ for(const mode of ['backward','forward','accepted','caret','busy','lost-end']){
+   await field.fill(originalLine)
+   await field.press('End')
+   if(mode==='busy'){
+     await field.fill('ABCD')
+     const selection=field.evaluate(f=>{
+       f.setSelectionRange(0,4,'backward')
+       const end=performance.now()+250
+       while(performance.now()<end){}
+     })
+     await page.waitForTimeout(35)
+     await Promise.all([selection,compose('A')])
+     await compose('AB')
+     await compose('A')
+     await compose('')
+     await checkProofWrite(mode,'ABCD')
+     continue
+   }
+   await field.evaluate((f,pos)=>f.setSelectionRange(pos,pos),mode==='forward'?7:9)
+   if(mode==='lost-end'){
+     await field.evaluate(f=>{
+       f.setSelectionRange(7,9)
+       f.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
+       f.setRangeText('TEMP',7,9,'end')
+       f.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,inputType:'insertCompositionText',data:'TEMP'}))
+       f.setSelectionRange(7,11,'backward')
+       f.dispatchEvent(new Event('select',{bubbles:true}))
+     })
+     await compose('g')
+   }else if(mode==='caret'){
+     await cdp.send('Input.imeSetComposition',{text:'g',selectionStart:1,selectionEnd:1,replacementStart:7,replacementEnd:9})
+   }else{
+     const key=mode==='forward'?'Shift+ArrowRight':'Shift+ArrowLeft'
+     await field.press(key)
+     await field.press(key)
+     assert.deepEqual(await field.evaluate(f=>[f.selectionStart,f.selectionEnd]),[7,9])
+     await compose('g')
+   }
+   if(mode==='accepted')await commit('stay')
+   else await compose('')
+   await checkProofWrite(mode,mode==='caret'?'let it  on':mode==='accepted'?'let it stay on':originalLine)
+ }
+ await field.fill('ok')
+ await field.press('Control+a')
+ await compose('o')
+ await compose('')
+ assert.equal(await field.inputValue(),'ok')
+ assert.ok(await save.isDisabled())
+ console.log('PASS selected short words, caret deletion, busy cancellation and exact outbound notes')
  const endProof=calls.length
  await field.fill('Unsaved local text')
  await logout()
