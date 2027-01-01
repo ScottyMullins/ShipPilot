@@ -42,6 +42,14 @@
     ],
     [
       "tests.business_files",
+      "test_blank_inline_optional"
+    ],
+    [
+      "tests.business_files",
+      "test_blank_inline_required"
+    ],
+    [
+      "tests.business_files",
       "test_excel_csv_same"
     ],
     [
@@ -190,6 +198,10 @@
     ],
     [
       "tests.business_flow",
+      "test_exclude_before_sealing"
+    ],
+    [
+      "tests.business_flow",
       "test_import"
     ],
     [
@@ -202,7 +214,15 @@
     ],
     [
       "tests.business_flow",
+      "test_noncanonical_target_rejected"
+    ],
+    [
+      "tests.business_flow",
       "test_reject_swapped_bytes"
+    ],
+    [
+      "tests.business_flow",
+      "test_replace_corrupt_staging"
     ],
     [
       "tests.business_flow",

@@ -17,7 +17,7 @@ N = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 
 
-def workbook(row=ROW, extra="", count=1):
+def workbook(row=ROW, extra="", count=1, blank=()):
     out = BytesIO()
     with ZipFile(out,"w",ZIP_DEFLATED) as z:
         z.writestr("xl/workbook.xml", f'<workbook xmlns="{N}" xmlns:r="{R}"><sheets>'+
@@ -28,6 +28,9 @@ def workbook(row=ROW, extra="", count=1):
         z.writestr("xl/sharedStrings.xml",f'<sst xmlns="{N}"><si><t>{fields[0]}</t></si></sst>')
         cells = '<c r="A2" t="s"><v>0</v></c>'
         for i,v in enumerate(fields[1:],1):
+            if i in blank:
+                cells += f'<c r="{chr(65+i)}2" t="inlineStr"></c>'
+                continue
             kind = "n" if i in (3,4,5) else "str"
             cells += f'<c r="{chr(65+i)}2" t="{kind}">{extra if i==1 else ""}<v>{v}</v></c>'
         z.writestr("xl/worksheets/sheet1.xml", f'<worksheet xmlns="{N}"><sheetData><row r="1">{header}</row><row r="2">{cells}</row></sheetData></worksheet>')
@@ -84,6 +87,18 @@ def test_reject_row(i,bad):
 
 def test_formula_rejected_even_with_cached_result():
     assert parse("xlsx",workbook(extra="<f>1+2</f>"))["errors"]==[{"row":2,"field":"sku"}]
+
+
+def test_blank_inline_optional():
+    result = parse("xlsx", workbook(blank=(7,8)))
+    assert result["errors"] == []
+    assert result["orders"][0]["tracking_no"] == result["orders"][0]["carrier"] == ""
+
+
+def test_blank_inline_required():
+    result = parse("xlsx", workbook(blank=(1,7,8)))
+    assert result["errors"] == [{"row":2,"field":"sku"}]
+    assert result["orders"] == []
 
 
 def test_multi_item_and_collision():

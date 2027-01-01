@@ -117,7 +117,10 @@ def excel(raw):
                 elif kind == "s":
                     v = shared[integer(v, 0, len(shared)-1)]
                 elif kind == "inlineStr":
-                    v = _strings(cell.find(SHEET+"is"))
+                    # Spreadsheet writers can emit an explicitly blank inline cell without an is node.
+                    inline = cell.find(SHEET+"is")
+                    check(inline is not None or (not len(cell) and not (cell.text or "").strip()))
+                    v = _strings(inline) if inline is not None else ""
                 elif kind == "n" and v:
                     numeric.add(idx)
                     if "s" in cell.attrib:

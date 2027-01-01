@@ -18,7 +18,7 @@ export type Item={order_no:string,tracking_no:string,carrier:string,currency?:st
   lines:{product:string,sku:string,quantity:number,unit_g:number,price_hundredths?:number}[]}
 export type Order={order_no:string,revision:number,state:string,details:Omit<Item,'order_no'>,ship:Leg,shipment_review?:Claim,claims:Record<string,Claim>,
   source:Stamp & {batch:string,method:string,file_sha256?:string,row?:number},
-  history?:(Stamp & {action:string,revision:number,claim:string,reason:string})[]}
+  excluded?:(Stamp & {file:Original,reason:string})[],history?:(Stamp & {action:string,revision:number,claim:string,reason:string})[]}
 export type Preview={orders:Item[],rows:number,sha256:string,errors:{field:string,row:number}[]}
 export const blank=()=>({order_no:'',sku:'',product:'',quantity:'1',unit_g:'',unit_price:'',currency:region.value.currency,tracking_no:'',carrier:''})
 export const labels=()=>({
@@ -31,6 +31,7 @@ export function label(key:string){
     PACKING:t('Packing','待发货'),SHIPPED:t('Shipped','已发货'),CANCELLED:t('Cancelled','已作废'),
     RECEIVING:t('Receiving','待收货'),REVIEW:t('Awaiting review','待复核'),REVIEWED:t('Reviewed','已复核'),
     REQUESTED:t('Approval pending','待批准'),APPROVED:t('Archived','已归档'),
+    exclude:t('Exclude original','排除错传原件'),
     edit:t('Edit order','编辑订单'),cancel:t('Cancel order','作废订单'),weight:t('Manual weight','人工称重'),
     seal:t('Seal record','封存记录'),claim:t('Open return','新建退货'),attach:t('Upload original','上传原件'),
     review:t('Record review','提交复核'),request:t('Request archive','申请归档'),approve:t('Approve archive','批准归档'),
@@ -57,6 +58,7 @@ export function fault(code?:string){
     BIZ_DUPLICATE:t('This order or original is already recorded.','订单或原件已存在。'),
     BIZ_MEDIA:t('Unreadable or unsupported media. Check the source file.','无法读取或不支持此格式，请检查原件。'),
     BIZ_SIZE:t('File type or size exceeds the stated limits.','文件类型或大小超出限制。'),
+    BIZ_PART_CONFLICT:t('A part differs. Select the source file again.','文件分片不一致，请重新选择原文件。'),
     BIZ_WEIGHT:t('Gross weight must exceed all deductions.','毛重必须大于全部扣重。'),
     BIZ_HOLD:t('The administrator paused this operation.','管理员已暂停此操作。'),
     BIZ_QUOTA:t('Too many unfinished uploads. Resume one or wait for expiry.','未完成的上传过多，请续传或等待过期。'),
@@ -117,7 +119,14 @@ export async function stage(file:File,order:Order,claim:string,revision:number,p
     if(!parts.includes(part)){
       const content=await encode(file.slice(part*chunk,(part+1)*chunk))
       check()
-      await request(base+'part',scope(revision),{upload,part,content})
+      try{await request(base+'part',scope(revision),{upload,part,content})}
+      catch(e){
+        if((e as {code?:string}).code==='BIZ_PART_CONFLICT'){
+          check()
+          await request(base+'abandon',scope(revision),{upload}).catch(()=>{})
+        }
+        throw e
+      }
     }
     progress(Math.min(100,Math.floor((part+1)*chunk/file.size*100)))
   }

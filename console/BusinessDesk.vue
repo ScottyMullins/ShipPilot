@@ -9,7 +9,17 @@ import {base,binary,blank,encode,fail,fault,label,labels,query,save,scope,stage,
   type Access,type Claim,type List,type Order,type Original,type Preview} from './business'
 
 const confirmClear=()=>{if(leave()&&window.confirm(t('Only clear after checking the record with your supervisor. Continue?','请先和主管核对记录。确认移除本机提醒？')))remember('')}
-const decision=ref('')
+const decision=ref(''),draft=ref('')
+function mark(group:string){
+  draft.value=group
+  dirty.value=true
+}
+function other(group:string){return !!draft.value&&draft.value!==group}
+function exclude(file:Original){
+  if(!leave())return
+  const reason=window.prompt(t('Why exclude this file? Its original and history will be retained.','请填写排除原因。原件和操作记录会保留。'))
+  if(reason?.trim())void run(()=>change('exclude',{id:file.id,reason:reason.trim()}))
+}
 const emit=defineEmits<{exit:[],logout:[]}>()
 const owner=principal.value!,manager=can('manage'),desk=manager||can('service')
 const access=ref<Access>(),selected=ref<string[]>([]),settings=ref(false),enabled=ref(false)
@@ -37,7 +47,7 @@ function hide(){
 }
 function clear(){
   hide()
-  dirty.value=false
+  draft.value='';dirty.value=false
   decision.value=note.value=newClaim.value=batchReason.value=checksum.value=''
   weight.value={gross_g:'',tare_g:'0',other_g:'0'}
   sheet=undefined;preview.value=undefined;offset.value=0
@@ -183,7 +193,12 @@ function upload(e:Event){
       if(order.value!==d||id.value!==cid||access.value?.revision!==rev)throw fail('BIZ_ACCESS_CHANGED')
     })
     progress.value=-1
-    await change('attach',uid,cid)
+    try{await change('attach',uid,cid)}
+    catch(e){
+      if(['BIZ_DIGEST','BIZ_MEDIA'].includes((e as {code?:string}).code||''))
+        await api('abandon',{upload:uid}).catch(()=>{})
+      throw e
+    }
   },true)
 }
 async function download(f?:Original,view=false){
@@ -333,6 +348,7 @@ onUnmounted(()=>{
           <div class="row">
             <span class="state">{{label(order.state)}} · r{{order.revision}}</span>
             <span>{{order.details.carrier}} {{order.details.tracking_no}}</span>
+            <button v-if="dirty" @click="leave()&&clear()">{{t('Discard input','放弃输入')}}</button>
             <button data-testid="biz-refresh" @click="run(()=>read(order!.order_no,id),true)">{{t('Refresh order','刷新订单')}}</button>
             <button v-if="editable&&order.details.lines.length===1" @click="start('edit')">{{label('edit')}}</button>
           </div>
@@ -350,7 +366,7 @@ onUnmounted(()=>{
                   <summary>{{t('Source and batch','来源与批次')}}</summary>
                   <code>{{order.source.batch}}</code>
                   <p v-if="order.source.file_sha256">SHA-256 <code>{{order.source.file_sha256}}</code> · {{t('Row','行')}} {{order.source.row}}</p>
-                  <form v-if="editable" @input="dirty=true" @submit.prevent>
+                  <form v-if="editable&&!other('cancel')" @input="mark('cancel')" @submit.prevent>
                     <label>{{t('Reason for cancellation','作废原因')}}<input v-model="batchReason" maxlength="250"></label>
                     <button :disabled="!batchReason.trim()" @click="run(()=>change('cancel',batchReason))">{{label('cancel')}}</button>
                     <button v-if="order.source.file_sha256&&manager" :disabled="!batchReason.trim()" @click="run(()=>change('undo',batchReason))">{{label('undo')}}</button>
@@ -363,11 +379,16 @@ onUnmounted(()=>{
                 <button v-for="c in order.claims" class="pick" :key="c.claim_no" :data-claim="c.claim_no" :aria-pressed="c.claim_no===id" @click="choose(c.claim_no)">
                   {{c.claim_no}} · {{label(c.state)}}
                 </button>
-                <form v-if="desk" @input="dirty=true" @submit.prevent="run(()=>change('claim',note,newClaim.trim()))">
+                <form v-if="desk&&!other('claim')" @input="mark('claim')" @submit.prevent="run(()=>change('claim',note,newClaim.trim()))">
                   <label>{{t('New return ID','新退货单号')}}<input name="claim" v-model="newClaim" maxlength="80" required></label>
                   <label>{{t('Return reason','退货原因')}}<input name="reason" v-model="note" maxlength="250" required></label>
                   <button data-testid="biz-claim" :disabled="!note.trim()||!newClaim.trim()">{{label('claim')}}</button>
                 </form>
+              </section>
+              <section v-if="order.excluded?.length">
+                <details><summary>{{t('Excluded originals','已排除原件')}} · {{order.excluded.length}}</summary>
+                  <p v-for="e in order.excluded" :key="e.file.id">{{e.file.claim_no||t('Shipment','发货记录')}} · {{e.by}} · {{e.reason}}<code>{{e.file.sha256}}</code></p>
+                </details>
               </section>
               <section v-if="order.history">
                 <details><summary>{{t('Audit history','操作记录')}} · {{order.history.length}}</summary>
@@ -390,7 +411,7 @@ onUnmounted(()=>{
                   <small>{{leg.weight.by}} · {{siteStamp(leg.weight.at)}}</small>
                   <p v-if="id&&order.ship.weight">{{t('Return minus shipment','退货与发货净重差')}} · {{leg.weight.net_g-order.ship.weight.net_g}} g</p>
                 </template>
-                <form v-if="capture" @input="dirty=true" @submit.prevent="run(()=>change('weight',{...weight}))">
+                <form v-if="capture&&!other('weight')" @input="mark('weight')" @submit.prevent="run(()=>change('weight',{...weight}))">
                   <div class="grid weights">
                     <label>{{t('Gross (g)','毛重（克）')}}<input inputmode="numeric" name="gross" v-model="weight.gross_g" maxlength="9" pattern="[0-9]+" required></label>
                     <label>{{t('Packaging (g)','包装（克）')}}<input inputmode="numeric" name="tare" v-model="weight.tare_g" maxlength="9" pattern="[0-9]+" required></label>
@@ -403,7 +424,7 @@ onUnmounted(()=>{
                 <h3>{{t('Original files','原始文件')}} · {{leg.media.length}}</h3>
                 <template v-if="capture">
                   <p>{{t('Use authorized, unedited files only. JPEG / PNG ≤16 MiB, MP4 / MOV ≤128 MiB and 15 min. Up to 32 files and 256 MiB per record. Select the same file to resume within 24 hours.','仅限已获授权的未编辑文件。JPEG / PNG ≤16 MiB，MP4 / MOV ≤128 MiB 且不超过 15 分钟。每次发货或退货最多 32 个文件、256 MiB。24 小时内重新选择原文件可续传。')}}</p>
-                  <input type="file" name="original" accept=".jpg,.jpeg,.png,.mp4,.mov" :aria-label="label('attach')" @change="upload">
+                  <input :disabled="dirty" type="file" name="original" accept=".jpg,.jpeg,.png,.mp4,.mov" :aria-label="label('attach')" @change="upload">
                 </template>
                 <div v-for="f in leg.media" class="line" :key="f.id">
                   <b>{{f.kind.toUpperCase()}} · {{f.width}} × {{f.height}} · {{f.bytes.toLocaleString()}} B</b>
@@ -411,6 +432,7 @@ onUnmounted(()=>{
                   <div v-if="original" class="row">
                     <button @click="run(()=>download(f,true))">{{t('Preview','预览')}}</button>
                     <button @click="run(()=>download(f))">{{t('Save original','下载原件')}}</button>
+                    <button v-if="capture&&manager" @click="exclude(f)">{{label('exclude')}}</button>
                   </div>
                 </div>
                 <template v-if="showing">
@@ -433,7 +455,7 @@ onUnmounted(()=>{
                   <button v-if="manager&&can('approve')" class="primary" data-testid="biz-export" @click="run(()=>download())">{{t('Verify and download ZIP','核验并下载 ZIP')}}</button>
                   <label v-if="checksum">ZIP SHA-256<code data-testid="biz-digest">{{checksum}}</code></label>
                 </div>
-                <form v-if="manager||can('risk')&&claim.state==='REVIEW'||desk&&claim.state==='REVIEWED'" @input="dirty=true" @submit.prevent>
+                <form v-if="!other('decision')&&(manager||can('risk')&&claim.state==='REVIEW'||desk&&claim.state==='REVIEWED')" @input="mark('decision')" @submit.prevent>
                   <label>{{t('Record your decision and reason','填写处理意见和依据')}}<textarea name="decision" v-model="decision" maxlength="500" rows="3"/></label>
                   <div class="row">
                     <button v-if="claim.state==='REVIEW'&&(manager||can('risk'))" :disabled="!decision.trim()" data-testid="biz-review" @click="run(()=>change('review',decision))">{{label('review')}}</button>

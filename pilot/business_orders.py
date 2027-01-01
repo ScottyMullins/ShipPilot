@@ -124,7 +124,7 @@ def undo(c, user, cmd, data):
     why=sheet.text(data["reason"],250)
     rows=c.execute("select ref,document from ship_business.biz_order where batch=%s",(batch,)).fetchall()
     state(rows and all(d["revision"]==1 and d["source"]["method"] in ("csv","xlsx") for _,d in rows))
-    state(not c.execute("select 1 from ship_business.biz_upload u join ship_business.biz_order o using(ref) where o.batch=%s",(batch,)).fetchone())
+    state(not c.execute("select 1 from ship_business.biz_upload u join ship_business.biz_order o using(ref) where o.batch=%s and (u.sealed or u.touched>=now()-interval '24 hours')",(batch,)).fetchone())
     for ref,doc in rows:
         doc.update(revision=2,state="CANCELLED")
         store(c,ref,doc)
@@ -141,7 +141,8 @@ def uuid_text(value):
 def writable(doc,cid,rights):
     allowed("manage" in rights or ("returns" if cid else "shipping") in rights)
     if cid:
-        claim=doc["claims"].get(sheet.identifier(cid))
+        valid(sheet.identifier(cid)==cid)
+        claim=doc["claims"].get(cid)
         state(claim and claim["state"]=="RECEIVING")
         return claim["intake"]
     state(doc["state"]=="PACKING")
@@ -175,13 +176,22 @@ def mutate(c,env,user,rights,cmd,op,b):
         else:
             why=sheet.text(v,250)
             doc["state"]="CANCELLED"
-    elif op in ("weight","attach","seal"):
+    elif op in ("weight","attach","seal","exclude"):
         current=writable(doc,cid,rights)
         if op=="weight":
             if current["weight"]:
                 current.setdefault("previous_weights",[]).append(current["weight"])
                 state(len(current["previous_weights"])<=100)
             current["weight"]=weigh(v,user)
+        elif op=="exclude":
+            allowed(manager)
+            fields(v,"id reason")
+            why=sheet.text(v["reason"],250)
+            item=next((f for f in current["media"] if f["id"]==v["id"]),None)
+            require(item,404,"BIZ_MISSING")
+            current["media"].remove(item)
+            doc.setdefault("excluded",[]).append(dict(file=item,reason=why,**actor(user)))
+            state(len(doc["excluded"])<=64)
         elif op=="attach":
             state(len(current["media"])<32)
             current["media"].append(finish(c,user,ref,cid,b["revision"],v))
@@ -243,6 +253,7 @@ def begin(c, user, rights, b):
     require(type(size) is int and 0<size<=(media.IMAGE_LIMIT if kind in ("jpg","png") else media.LIMIT),413,"BIZ_SIZE")
     valid(sheet.identifier(ref)==ref)
     stage=writable(get(c,ref,rev),cid,rights)
+    state(len(stage["media"])<32)
     require(not any(x["sha256"]==sha for x in stage["media"]),409,"BIZ_DUPLICATE")
     require(sum(x["bytes"] for x in stage["media"])+size<=proof.MAX_ARCHIVE//2,413,"BIZ_SIZE")
     c.execute("delete from ship_business.biz_upload where not sealed and touched<now()-interval '24 hours'")

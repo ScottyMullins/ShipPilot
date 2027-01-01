@@ -229,6 +229,16 @@ def test_end_to_end_archive(live,tmp_path):
     q=dict(ref=ref,claim="C1",revision=15)
     ok(a.get(URL+"archive",params=q),403)
     ok(m.get(URL+"archive",params=dict(q,claim="C2")),409)
+    with psycopg.connect(env.owner) as c:
+        original_doc=c.execute("select document from ship_business.biz_order where ref=%s",(ref,)).fetchone()[0]
+        c.execute("""update ship_business.biz_order set document=jsonb_set(document,
+                  '{claims,C1,proof,signature}',to_jsonb(repeat('0',128))) where ref=%s""",(ref,))
+    try:
+        assert ok(m.get(URL+"archive",params=q),409)["code"]=="BIZ_DIGEST"
+    finally:
+        from psycopg.types.json import Jsonb
+        with psycopg.connect(env.owner) as c:
+            c.execute("update ship_business.biz_order set document=%s where ref=%s",(Jsonb(original_doc),ref))
     response=m.get(URL+"archive",params=q)
     assert response.status_code==200
     pin=doc["claims"]["C1"]["archive"]["fingerprint"]
@@ -330,3 +340,66 @@ def test_scope_change_closes_old_pages(live):
     for c in clients.values():
         c.headers["X-Business-Scope"]=str(cfg["revision"]+3)
     assert ok(r.get(URL+"orders?q=&page=1"))["page"]==1
+
+def test_exclude_before_sealing(live):
+    clients,env=live
+    m,s,a=clients["manage"],clients["shipping"],clients["service"]
+    ref="CORRECT"
+    cmd(m,"create",dict(MANUAL,order_no=ref))
+    attach(s,ref,1,photo(),"png")
+    uid=get(m,ref)["ship"]["media"][0]["id"]
+    value=dict(id=uid,reason="Wrong parcel")
+    do(s,"exclude",ref,2,value,code=403)
+    do(m,"exclude",ref,2,dict(value,reason="   "),code=422)
+    do(m,"exclude",ref,2,value)
+    assert "excluded" not in get(s,ref)
+    assert get(m,ref)["excluded"][0]["file"]["id"]==uid
+    ok(m.get(URL+"original",params=dict(ref=ref,revision=3,claim="",id=uid)),404)
+    do(s,"weight",ref,3,WEIGHT)
+    do(s,"seal",ref,4,code=409)
+    attach(s,ref,4,photo("JPEG"),"jpg")
+    do(s,"seal",ref,5)
+    do(m,"exclude",ref,6,value,code=409)
+    do(m,"review",ref,6,"Check")
+    do(a,"request",ref,7,"File")
+    do(m,"approve",ref,8,"OK")
+    result=m.get(URL+"archive",params=dict(ref=ref,revision=9,claim=""))
+    assert result.status_code==200
+    with zipfile.ZipFile(io.BytesIO(result.content)) as z:
+        assert uid.encode() not in z.read("manifest.json")
+        assert not any(name.endswith(".png") for name in z.namelist())
+    with env.freeze:
+        assert pg.verify(env.owner)["business"]["biz_upload"]>0
+
+
+def test_replace_corrupt_staging(live):
+    clients,_=live
+    m,s=clients["manage"],clients["shipping"]
+    ref="REPLACE"
+    cmd(m,"create",dict(MANUAL,order_no=ref))
+    data=photo()
+    uid=begin(s,ref,1,data,"png")["upload"]
+    part(s,uid,0,b"0"*len(data))
+    do(s,"attach",ref,1,uid,code=409)
+    ok(m.post(URL+"abandon",json=dict(upload=uid)),404)
+    ok(s.post(URL+"abandon",json=dict(upload=uid)))
+    attach(s,ref,1,data,"png")
+    new=get(m,ref)["ship"]["media"][0]["id"]
+    assert new!=uid
+    ok(s.post(URL+"abandon",json=dict(upload=new)),404)
+
+
+def test_noncanonical_target_rejected(live):
+    clients,_=live
+    m=clients["manage"]
+    ref="EXACT"
+    cmd(m,"create",dict(MANUAL,order_no=ref))
+    do(m,"weight",ref,1,WEIGHT)
+    attach(m,ref,2,photo(),"png")
+    do(m,"seal",ref,3)
+    do(m,"claim",ref,4,"Sample","C1")
+    do(m,"weight",ref,5,WEIGHT," C1",422)
+    raw=photo()
+    b=dict(ref=ref,revision=5,claim="C1 ",bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),kind="png")
+    ok(m.post(URL+"begin",json=b),422)
+    assert get(m,ref)["revision"]==5

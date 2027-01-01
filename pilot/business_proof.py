@@ -1,7 +1,6 @@
 """A signed business package is a snapshot of operator-supplied evidence, never device attestation."""
 
 import hashlib
-import json
 import re
 import shutil
 import zipfile

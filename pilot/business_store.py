@@ -79,6 +79,11 @@ def reconcile(c):
                 if f["id"] in files or f["order_no"]!=ref or f["claim_no"]!=cid:
                     raise RuntimeError("BUSINESS_FILE_LINK")
                 files[f["id"]] = (f["order_no"],f["claim_no"],f["bytes"],f["sha256"])
+        for excluded in doc.get("excluded",[]):
+            f=excluded["file"]
+            if f["id"] in files or f["order_no"]!=ref:
+                raise RuntimeError("BUSINESS_EXCLUDED")
+            files[f["id"]]=(ref,f["claim_no"],f["bytes"],f["sha256"])
         for cid,case in [("", doc.get("shipment_review",{})),*doc["claims"].items()]:
             if case.get("proof"):
                 proof = case["proof"]

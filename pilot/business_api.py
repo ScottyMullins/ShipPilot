@@ -3,6 +3,7 @@
 import tempfile
 
 import psycopg
+from cryptography.exceptions import InvalidSignature
 from psycopg.types.json import Jsonb
 from starlette.responses import StreamingResponse
 
@@ -52,6 +53,8 @@ def configure(c,env,user,cfg,cmd,b):
 
 def present(c, ref, rights):
     doc=orders.get(c,ref)
+    if "manage" not in rights:
+        doc.pop("excluded",None)
     cases=list(doc["claims"].values())
     if "shipment_review" in doc:
         cases.append(doc["shipment_review"])
@@ -103,7 +106,10 @@ def download(c, env, rights, q, archive):
             pin=proof.fingerprint(env.anchor_sign.public_key().public_bytes_raw())
             record=case["proof"]["manifest"]
             require(record["order_no"]==doc["order_no"] and record["claim_no"]==q["claim"],409,"BIZ_DIGEST")
-            checksum=proof.write_package(c,case["proof"],pin,target)
+            try:
+                checksum=proof.write_package(c,case["proof"],pin,target)
+            except (InvalidSignature,ValueError,TypeError,KeyError) as exc:
+                raise Problem(409,"BIZ_DIGEST") from exc
             return stream(target,"ShipPilot-"+checksum[:16]+".zip","application/zip",checksum)
         allowed("manage" in rights or "originals" in rights or ("returns" if q["claim"] else "shipping") in rights)
         leg=case["intake"] if q["claim"] else doc["ship"]
@@ -184,7 +190,13 @@ def dispatch(c,repo,req,user,data):
         allowed(rights & {"manage","service"})
         return reply(orders.read_sheet(c,data))
     require(not repo.data.get("protection") and not switch_policy.suspended(env,"service"),409,"BIZ_HOLD")
-    if route in ("begin","part"):
+    if route=="abandon":
+        fields(data,"upload")
+        uid=data["upload"]
+        orders.upload(c,uid,name)
+        c.execute("delete from ship_business.biz_upload where id=%s and actor=%s and not sealed",(uid,name))
+        result=dict(abandoned=True)
+    elif route in ("begin","part"):
         op=orders.begin if route=="begin" else orders.put
         result=op(c,name,rights,data)
     elif route=="command":
