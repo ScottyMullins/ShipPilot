@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Compare competing notes.** When a tool changes the other field while you compose a word, the original draft and the latest competing text stay available. Choose the version to keep, then submit separately.
+- **Keep each case separate.** Switching cases now retires the previous note field. Delayed input cannot replace the next draft. When input stops unexpectedly, review the warning before submitting.
 - **Keep selected words.** Cancelling a replacement in a review note restores the selected text. Deleting a short word from the cursor still removes it.
 - **Review the right return.** Orders with multiple claims now show the weight and evidence for the selected claim. A missing measurement stays blank.
 - **Check interrupted saves.** The review desk looks up the original receipt before allowing another submission. Compare recovered text with the earlier draft before saving.

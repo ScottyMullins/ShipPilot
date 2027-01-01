@@ -98,7 +98,7 @@ async function run(){
   }
   // Deliver no selectionchange between selecting the word and composing.
   for(const [kind,parts,expected] of [
-   ['cancel',['TEMP',''],'ABCD'],['delete',['B',''],'AD'],['escape',['B',''],'ABCD']
+   ['cancel',['TEMP',''],'ABCD'],['cancel-prefix',['B',''],'ABCD'],['escape',['B',''],'ABCD']
   ]){
    await note.fill('ABCD')
    await note.evaluate((f,{kind,parts})=>{
@@ -115,6 +115,11 @@ async function run(){
    },{kind,parts})
    check('delayed-selection-'+kind,await note.inputValue()===expected)
   }
+  // A real Delete key on exactly the same selection still removes it.
+  await note.fill('ABCD')
+  await note.evaluate(f=>f.setSelectionRange(1,3))
+  await note.press('Delete')
+  check('explicit-delete-partial-word',await note.inputValue()==='AD')
   // Replace the visible note as an editing tool can, without an input event.
   // A different control changes the same view before the next submit.
   const opinion=id('proof-decision')
