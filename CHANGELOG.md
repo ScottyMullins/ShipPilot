@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Keep each case separate.** Switching cases now retires the previous note field. Delayed input cannot replace the next draft. When input stops unexpectedly, review the warning before submitting.
 - **Keep selected words.** Cancelling a replacement in a review note restores the selected text. Deleting a short word from the cursor still removes it.
 - **Review the right return.** Orders with multiple claims now show the weight and evidence for the selected claim. A missing measurement stays blank.
 - **Check interrupted saves.** The review desk looks up the original receipt before allowing another submission. Compare recovered text with the earlier draft before saving.

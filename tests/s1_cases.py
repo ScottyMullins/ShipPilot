@@ -39,6 +39,10 @@ def test_browser_cross_view(split_order):
     # the browser process with that session in memory only.
     client = split_order.c["manage"]
     subprocess.run(
+        ["node", "tests/s1-editor.cjs"], check=True, timeout=180, cwd=Path(__file__).parents[1],
+        env=dict(os.environ, TRADE_URL=str(client.base_url), TRADE_SESSION=json.dumps(dict(client.cookies))),
+    )
+    subprocess.run(
         ["node", "tests/s1_cases.cjs"], check=True, timeout=180, cwd=Path(__file__).parents[1],
         env=dict(os.environ, TRADE_URL=str(client.base_url), TRADE_SESSION=json.dumps(dict(client.cookies))),
     )

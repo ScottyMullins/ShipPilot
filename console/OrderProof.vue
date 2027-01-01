@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {region,refreshRegion} from './region'
+import {deletingWord} from './wordDeletion'
 import {language} from './locale'
 import {claims,displayId,matchesDossier} from './orderCases'
 import {saveOnce,checkOriginalProof,closeMissing} from './receipts'
 import type {Ticket} from './receiptMatch'
-import {computed,ref,shallowRef,nextTick,onBeforeUpdate,onUpdated,onMounted,onUnmounted,watch} from 'vue'
+import {computed,ref,shallowRef,nextTick,onBeforeUpdate,onUpdated,onMounted,onBeforeUnmount,onUnmounted,watch} from 'vue'
 import ProofDraftChoice from './ProofDraftChoice.vue'
 import {request,type Lab} from './session'
 import {can,principal} from './identity'
@@ -27,7 +28,7 @@ const emit=defineEmits<{changed:[],choose:[cid:string],locked:[value:boolean]}>(
 const scope={source:props.source,oid:String(props.order.id)}
 const snapshot=ref<RecordState>(),busy=ref(false),error=ref(''),ok=ref(''),synced=ref(false)
 const cid=computed(()=>props.cid),en=computed(()=>language.value==='en')
-const composing=ref(false)
+const composing=ref(false),interrupted=ref(false)
 const officeNote=ref<HTMLInputElement>(),releaseNote=ref<HTMLInputElement>()
 const record=computed(()=>snapshot.value&&matchesDossier(props.source,props.order,snapshot.value)?snapshot.value:undefined)
 const pending=ref<{action:string,command_id:string,[k:string]:unknown}>()
@@ -87,7 +88,7 @@ watch(()=>locked.value||composing.value,value=>emit('locked',value),{flush:'sync
 const needsAck=computed(()=>!!chosen.value?.warnings?.length&&decision.value!=='MORE')
 const name=(c:string)=>sim?'MA-'+c.padStart(8,'0'):c
 const fileParams=(e:Step)=>({...scope,version:String(e.version)})
-const empty=()=>{alternative.value=undefined;note.value='';decision.value='';confirmed.value=false;image.value='';synced.value=false;if(picker.value)picker.value.value=''}
+const empty=()=>{interrupted.value=false;alternative.value=undefined;note.value='';decision.value='';confirmed.value=false;image.value='';synced.value=false;if(picker.value)picker.value.value=''}
 const dirty=computed(()=>!!(alternative.value||note.value||decision.value||confirmed.value||image.value))
 function takeFieldEdit(compare=false){
  if(composing.value||locked.value)return false
@@ -129,23 +130,50 @@ const release=guardEditor(()=>{
 type NoteField=HTMLInputElement&{composing?:boolean}
 // A keyboard or pointer selection before composition is evidence of a
 // replacement. A range opened by the input method itself is not.
+// Issue a distinct owner on every visit, even a return to the same claim.
+// A detached input retains the framework's model listeners. Reject events
+// before they can touch the new draft, including during keyed unmount.
+let visit={}
+const owners=new WeakMap<NoteField,object>()
+const vNoteOwner={
+ beforeMount(field:NoteField){owners.set(field,visit)},
+ beforeUnmount(field:NoteField){
+  owners.delete(field)
+  field.composing=false
+  if(word?.field===field)finishNote()
+ }
+}
+function owns(field:NoteField){
+ return field.isConnected&&owners.get(field)===visit&&
+   (officeNote.value===field||releaseNote.value===field)
+}
+function rejectRetired(event:Event){
+ const field=event.target as NoteField
+ if(owns(field))return false
+ field.composing=false
+ event.stopImmediatePropagation()
+ return true
+}
 let selection:{field:NoteField,value:string,from:number,to:number}|undefined
 function rememberSelection(event:Event){
  // A missing compositionend can leave the first word open. Keep a later
  // selection for the next word without changing the current word's decision.
  const field=event.target as NoteField
+ if(!owns(field))return
  const from=field.selectionStart??0,to=field.selectionEnd??0
- selection=from===to?undefined:{field,value:field.value,from,to}
+ selection={field,value:field.value,from,to}
 }
-const rangeEvents={select:rememberSelection,selectionchange:rememberSelection,
+const rangeEvents={compositionupdate:reportWord,focus:rememberSelection,select:rememberSelection,selectionchange:rememberSelection,
                    keyup:rememberSelection,pointerup:rememberSelection}
 let word:{field:NoteField,base:string,last:string,from:number,to:number,own:boolean,replacing?:boolean,
-  selected:boolean,shortening?:boolean,escape?:boolean}|undefined
+  selected:boolean,reports:string[],cursor?:number,escape?:boolean,blurred?:boolean}|undefined
 function beginNote(event:Event){
  const field=event.target as NoteField
- if(field.disabled||!field.isConnected)return
+ if(rejectRetired(event)||field.disabled)return
  const selected=selection?.field===field&&selection.value===field.value&&
-   selection.from===field.selectionStart&&selection.to===field.selectionEnd
+   selection.from!==selection.to&&selection.from===field.selectionStart&&selection.to===field.selectionEnd
+ let cursor=selection?.field===field&&selection.value===field.value&&selection.from===selection.to?
+   selection.from:undefined
  selection=undefined
  if(word?.field===field&&composing.value&&field.value===word.last){
   // The old IME may never have finished. A new selection belongs to the
@@ -153,6 +181,7 @@ function beginNote(event:Event){
   // leave an external replacement and its selection completely untouched.
   const {base,last,from,to}=word
   const limit=last.length-(base.length-to)
+  if(cursor!==undefined)cursor=cursor<=from?cursor:cursor<limit?to:to+cursor-limit
   let a=field.selectionStart??0,b=field.selectionEnd??0
   const direction=field.selectionDirection??'none'
   if(a===0&&b===last.length&&b>0)b=base.length
@@ -165,31 +194,60 @@ function beginNote(event:Event){
   field.value=base
   field.setSelectionRange(a,b,direction)
  }
- word={field,base:field.value,last:field.value,from:field.selectionStart??0,to:field.selectionEnd??0,own:false,selected}
+ word={field,base:field.value,last:field.value,from:field.selectionStart??0,to:field.selectionEnd??0,own:false,selected,cursor,reports:[]}
  composing.value=true
 }
 function finishNote(){
+ if(word)word.field.composing=false
  selection=undefined
  composing.value=false
  word=undefined
 }
-function cancelNote(event:CompositionEvent){
+function guardChange(event:Event){
+ if(rejectRetired(event))return
+ // Vue also interprets change as a composition end. A candidate at
+ // focus loss has no confirmation yet. Give the native end priority.
+ if(word?.field===event.target)event.stopImmediatePropagation()
+}
+function endNote(event:CompositionEvent){
+ if(rejectRetired(event))return
  const draft=word
- if(!draft||event.target!==draft.field||event.data!==''||draft.from===draft.to)return
+ if(!draft||event.target!==draft.field){
+  event.stopImmediatePropagation()
+  return
+ }
  const {field,base,from,to}=draft
- // Capture runs before v-model commits the browser's final input. A cancelled
- // replacement may leave a hole, even when selectionchange has not arrived.
- if(field.value===base.slice(0,from)+base.slice(to)&&(draft.selected||!draft.shortening||draft.escape)){
+ const left=base.slice(0,from),right=base.slice(to)
+ if(event.data===''&&from!==to&&field.value===left+right&&
+    (draft.selected||draft.escape||!deletingWord(base,from,to,draft.cursor,draft.reports))){
   field.value=base
   field.setSelectionRange(from,to)
+ }else if(event.data&&draft.blurred&&field.value===draft.last){
+  field.value=left+event.data+right
  }
+ // Consume the completion here. There must be no second model input
+ // treated as a tool edit when a cancelled selection was restored.
+ note.value=field.value
+ interrupted.value=false
+ finishNote()
 }
 function markEscape(event:KeyboardEvent){
- if(word&&event.key==='Escape'&&event.target===word.field)word.escape=true
+ if(word&&event.target===word.field)word.escape=event.key==='Escape'||event.code==='Escape'
+}
+function reportWord(event:CompositionEvent){
+ if(word&&event.target===word.field&&event.data&&word.reports.at(-1)!==event.data)
+   word.reports.push(event.data)
 }
 // Some input methods stop without compositionend when a text tool replaces
 // the field. Preserve the replacement and exclude the last unaccepted span.
 function trackNote(event:Event){
+ if(rejectRetired(event))return
+ if(event.type==='input'&&!word&&!(event as InputEvent).isComposing){
+  // A render can run between capture and Vue's model listener. Commit this
+  // reported edit first so the comparison cannot mistake it for a silent one.
+  note.value=(event.target as NoteField).value
+  interrupted.value=false
+ }
  if(event.type==='input')selection=undefined
  if(event.type==='input'&&alternative.value?.field===event.target&&!(event as InputEvent).isComposing)
   alternative.value=undefined
@@ -207,12 +265,10 @@ function trackNote(event:Event){
  }
  if(own||prior.own){
   if(event.type==='input'){
-   const {base,from,to,last}=prior
-   const left=base.slice(0,from), right=base.slice(to)
-   const prev=Array.from(last.slice(from,last.length-right.length))
-   // Preserve intentional character-by-character deletion of a selected word.
-   prior.shortening=prior.shortening!==false&&prev.length>0&&
-     now===left+prev.slice(0,-1).join('')+right
+   const {base,from,to}=prior
+   const left=base.slice(0,from),right=base.slice(to)
+   const part=now.slice(from,now.length-right.length)
+   if(part&&now===left+part+right&&prior.reports.at(-1)!==part)prior.reports.push(part)
    prior.own=false
    prior.last=now
   }
@@ -253,17 +309,26 @@ function trackNote(event:Event){
  field.composing=false
  finishNote()
  note.value=field.value
- error.value=en.value?'Input was interrupted. Check the note before submitting.':'输入中断，请核对说明后再提交。'
+ interrupted.value=true
 }
 function blurNote(event:FocusEvent){
+ if(rejectRetired(event))return
  selection=undefined
- // A blur without compositionend cannot be treated as confirmation. Preserve
- // only the last committed text. A later native compositionend can still finish.
- if(!composing.value)return
- const el=event.target as HTMLInputElement&{composing?:boolean}
- el.value=note.value
- el.composing=false
- finishNote()
+ const draft=word
+ if(!draft||draft.field!==event.target)return
+ draft.blurred=true
+ // Some keyboards finish after blur. A newer composition, another visit
+ // or a retired field invalidates this callback without touching the note.
+ setTimeout(()=>{
+  const {field,base,last}=draft
+  if(word!==draft||!owns(field))return
+  if(field.value!==last&&field.value!==base){
+   alternative.value={previous:base,field}
+   note.value=field.value
+  }else note.value=field.value=base
+  finishNote()
+  interrupted.value=true
+ },0)
 }
 defineExpose({mayLeave})
 function leavePage(event:BeforeUnloadEvent){
@@ -277,7 +342,7 @@ function pick(event:Event){
  emit('choose',input.value)
 }
 let alive=true,sequence=0
-watch(cid,()=>{sequence++;empty();ok.value='';error.value='';finishNote()})
+watch(cid,()=>{visit={};sequence++;finishNote();empty();ok.value='';error.value=''}, {flush:'sync'})
 function fail(e:unknown){
  const reason=e instanceof Error?e.message:''
  error.value=reason.startsWith('STALE_REGION')?(en.value?'Site settings changed. Review them before saving.':'地区设置已变化，保存前请重新核对。'):
@@ -385,6 +450,7 @@ function choose(){
  reader.readAsDataURL(file)
 }
 onMounted(()=>{window.addEventListener('beforeunload',leavePage);void reload()})
+onBeforeUnmount(()=>{visit={};finishNote()})
 onUnmounted(()=>{release();alive=false;sequence++;window.removeEventListener('beforeunload',leavePage)})
 </script>
 
@@ -396,6 +462,7 @@ onUnmounted(()=>{release();alive=false;sequence++;window.removeEventListener('be
   <button :disabled="locked||disabled||composing" @click="reload" data-testid="proof-refresh">刷新证据</button>
  </header>
  <p v-if="error" role="alert" class="bad">{{error}}</p>
+ <p v-if="interrupted" role="alert" class="bad" data-testid="proof-interruption">{{en?'Input was interrupted. Check the note before submitting.':'输入中断，请核对说明后再提交。'}}</p>
  <p v-if="ok" role="status" class="good" data-testid="proof-ok">{{ok}}</p>
  <p v-if="pending&&!busy" class="bad" role="alert">{{en?'Receipt unconfirmed. Do not submit again.':'提交结果待确认，请勿重新登记。'}}
   <button data-testid="proof-check" @click="commit(true)">{{en?'Check receipt':'核对原回执'}}</button>
@@ -452,7 +519,7 @@ onUnmounted(()=>{release();alive=false;sequence++;window.removeEventListener('be
     <ChainDesk :key="job.parcel" :lab="lab" :desk="lane" :ticket="job.parcel" @synced="synced=$event"/>
     <button class="primary" :disabled="locked||!synced" @click="send('seal')" data-testid="proof-seal">{{sim&&order.state==='WAIT'?'归档原片并模拟发货':sim&&ticket&&active?.state==='OPEN'?'归档原片并登记收件':'核验回执并关联订单'}}</button>
     <details v-if="!synced"><summary>编号未用或采集已隔离</summary>
-     <label>结束原因<input ref="releaseNote" :key="cid" autocomplete="off" v-model="note" :disabled="locked" v-on="rangeEvents" @compositionstart="beginNote" @keydown="markEscape" @compositionend.capture="cancelNote" @compositionend="finishNote" @beforeinput="trackNote" @input.capture="trackNote" @change="finishNote" @blur="blurNote"></label>
+     <label>结束原因<input ref="releaseNote" :key="cid" autocomplete="off" v-note-owner v-model="note" :disabled="locked" v-on="rangeEvents" @compositionstart.capture="beginNote" @keydown="markEscape" @compositionend.capture="endNote" @beforeinput="trackNote" @input.capture="trackNote" @change.capture="guardChange" @blur="blurNote"></label>
      <small v-if="note&&invalid&&!composing" role="status">{{help}}</small>
      <button class="danger" :disabled="!valid" @click="send('release',{note})">结束本次编号</button>
      <ProofDraftChoice v-if="alternative&&alternative.field===releaseNote" :previous="alternative.previous" :en="en" :disabled="locked||disabled||composing" @choose="chooseDraft"/>
@@ -469,7 +536,7 @@ onUnmounted(()=>{release();alive=false;sequence++;window.removeEventListener('be
    <p v-if="stage==='MORE'">风控要求补证。请**按上方意见补充材料**后再复核。</p>
    <p v-if="stage==='APPROVED'">申诉材料已获批准。**追加证据会使原批准失效**，已下载的文件**不能远程收回**。</p>
    <label>处理说明
-    <input ref="officeNote" v-model="note" autocomplete="off" :disabled="locked" v-on="rangeEvents" @compositionstart="beginNote" @keydown="markEscape" @compositionend.capture="cancelNote" @compositionend="finishNote" @beforeinput="trackNote" @input.capture="trackNote" @change="finishNote" @blur="blurNote" data-testid="proof-note" :aria-invalid="!!note&&invalid" aria-describedby="proof-length" placeholder="写明查验依据，至少 4 个字，勿填个人信息">
+    <input ref="officeNote" v-note-owner v-model="note" autocomplete="off" :disabled="locked" v-on="rangeEvents" @compositionstart.capture="beginNote" @keydown="markEscape" @compositionend.capture="endNote" @beforeinput="trackNote" @input.capture="trackNote" @change.capture="guardChange" @blur="blurNote" data-testid="proof-note" :aria-invalid="!!note&&invalid" aria-describedby="proof-length" placeholder="写明查验依据，至少 4 个字，勿填个人信息">
    </label>
    <small id="proof-length" role="status" v-show="note&&invalid&&!composing">{{help}}</small>
    <div v-if="can('service')||can('manage')">

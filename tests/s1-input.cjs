@@ -417,6 +417,95 @@ async function run(){
  assert.equal(await field.inputValue(),'ok')
  assert.ok(await save.isDisabled())
  console.log('PASS selected short words, caret deletion, busy cancellation and exact outbound notes')
+ // A note must agree in the visible field, the submitted body and the
+ // recovered editor. Abort only the local synthetic POST, as above.
+ const interrupted=()=>page.locator('[data-testid=dossier] [role=alert], [data-testid=proof-interruption]').filter({hasText:/Input was interrupted/}).count()
+ const failures=[]
+ async function verifyEdit(label,body){
+   try{await body()}
+   catch(e){failures.push(label);console.log('FAIL',label,e.message.slice(0,170))}
+ }
+ const place=async (text,pos)=>{
+   await field.fill(text)
+   await field.focus()
+   await field.evaluate((f,i)=>{f.setSelectionRange(i,i);f.dispatchEvent(new Event('selectionchange',{bubbles:true}))},pos)
+ }
+ for(const [text,a,b,parts] of [['let it go on',7,9,['g']],['see the box',4,7,['th','t']]]){
+   await verifyEdit('ED-02 '+a,async()=>{
+     await place(text,b)
+     for(let i=a;i<b;i++)await field.press('Shift+ArrowLeft')
+     await field.evaluate(f=>{f.blur();f.focus()})
+     assert.deepEqual(await field.evaluate(f=>[f.selectionStart,f.selectionEnd]),[a,b])
+     for(const s of parts)await compose(s)
+     await compose('')
+     await checkProofWrite('focus restored',text)
+   })
+ }
+ for(const a of [0,1,2])await verifyEdit('ED-03 '+a,async()=>{
+   await place('ABCD',4)
+   const busy=field.evaluate((f,a)=>{
+     f.setSelectionRange(a,a+2)
+     const end=performance.now()+250
+     while(performance.now()<end){}
+   },a)
+   await page.waitForTimeout(35)
+   await Promise.all([busy,compose('ABC'[a])])
+   await compose('')
+   await checkProofWrite('delayed partial selection','ABCD')
+ })
+ for(const kind of ['with-change','without-change','tool','late-end','late-change-end']){
+   await verifyEdit('ED-04 '+kind,async()=>{
+     await place('ABCD',4)
+     await field.evaluate((f,kind)=>{
+       f.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
+       f.setRangeText('TEMP',4,4,'end')
+       f.dispatchEvent(new InputEvent('input',{bubbles:true,data:'TEMP',isComposing:true,inputType:'insertCompositionText'}))
+       if(kind==='tool')f.value='text of a tool'
+       if(kind==='with-change'||kind==='late-change-end')f.dispatchEvent(new Event('change',{bubbles:true}))
+       f.dispatchEvent(new FocusEvent('blur'))
+       if(kind.startsWith('late'))f.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'ka'}))
+     },kind)
+     await page.waitForTimeout(45)
+     const expected=kind==='tool'?'text of a tool':kind.startsWith('late')?'ABCDka':'ABCD'
+     assert.equal(await field.inputValue(),expected)
+     assert.equal(await interrupted(),kind.startsWith('late')?0:1)
+     if(kind==='tool'){
+       assert.ok(await save.isDisabled())
+       assert.equal(await id('proof-draft-previous').textContent(),'ABCD')
+       await id('proof-draft-keep').click()
+     }
+     if(kind==='without-change'){
+       await field.press('End')
+       await field.press('x')
+       assert.equal(await interrupted(),0)
+       await field.press('Backspace')
+     }
+     await checkProofWrite(kind,expected)
+   })
+ }
+ for(const [word,pos,parts] of [
+   ['go',2,['go','g']],['Damaged',7,['Damage','Dama','D']],['Damaged',7,['Damage','Damag','Dam']],
+   ['the',2,['te','e']],['go',0,['o']],['cafe\u0301',5,['caf','ca','c']],
+   ['g\u{1f44d}\u{1f3fd}',5,['g']]
+ ])await verifyEdit('ED-05 '+word+' '+pos+' '+parts.length,async()=>{
+   await place('a '+word+' box',pos+2)
+   const [first,...rest]=parts
+   await cdp.send('Input.imeSetComposition',{text:first,selectionStart:first.length,selectionEnd:first.length,replacementStart:2,replacementEnd:2+word.length})
+   for(const s of rest)await compose(s)
+   await compose('')
+   await checkProofWrite('delete a complete word','a  box')
+ })
+ await verifyEdit('ED-06 cancel',async()=>{
+   await place(originalLine,9)
+   await field.press('Shift+ArrowLeft')
+   await field.press('Shift+ArrowLeft')
+   await compose('x')
+   await compose('')
+   assert.equal(await interrupted(),0)
+   await checkProofWrite('ordinary cancellation',originalLine)
+ })
+ assert.deepEqual(failures,[])
+ console.log('PASS ED-02 through ED-06, exact outgoing notes and completion state')
  const endProof=calls.length
  await field.fill('Unsaved local text')
  await logout()
