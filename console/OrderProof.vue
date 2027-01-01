@@ -132,9 +132,23 @@ let word:{field:NoteField,base:string,last:string,from:number,to:number,own:bool
 function beginNote(event:Event){
  const field=event.target as NoteField
  if(field.disabled||!field.isConnected)return
- if(word?.field===field&&composing.value){
-  field.value=word.base
-  field.setSelectionRange(word.from,word.to)
+ if(word?.field===field&&composing.value&&field.value===word.last){
+  // The old IME may never have finished. A new selection belongs to the
+  // next word. Map it onto the confirmed text before the IME writes, and
+  // leave an external replacement and its selection completely untouched.
+  const {base,last,from,to}=word
+  const limit=last.length-(base.length-to)
+  let a=field.selectionStart??0,b=field.selectionEnd??0
+  const direction=field.selectionDirection??'none'
+  if(a===0&&b===last.length&&b>0)b=base.length
+  else if(a>=from&&b<=limit){a=from;b=to}
+  else{
+   const map=(pos:number)=>pos<=from?pos:pos<limit?to:to+pos-limit
+   a=map(a)
+   b=map(b)
+  }
+  field.value=base
+  field.setSelectionRange(a,b,direction)
  }
  word={field,base:field.value,last:field.value,from:field.selectionStart??0,to:field.selectionEnd??0,own:false}
  composing.value=true

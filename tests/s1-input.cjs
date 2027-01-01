@@ -321,6 +321,44 @@ async function run(){
  assert.equal(await field.inputValue(),lostDraft)
  await closer.close()
  console.log('PASS closing an earlier proof keeps both drafts and never retires a newer ticket')
+ // Ctrl+A before a second IME session must replace the selection made
+ // now, not insert at the position of an earlier unfinished word.
+ for(const [mode,expected] of [['all','replacement'],['tool','replacement'],['middle','AreplacementD'],
+                                ['cancel','ABCD'],['tool-cancel','EARLIER']]){
+   await field.fill('ABCD')
+   await field.press('End')
+   if(mode.startsWith('tool')){
+     await compose('TEMP')
+     await field.evaluate(f=>{f.value='EARLIER'})
+   }else await field.evaluate((f,mode)=>{
+     const at=mode==='middle'?2:4
+     f.setSelectionRange(at,at)
+     f.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
+     f.setRangeText('TEMP',at,at,'end')
+     f.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,inputType:'insertCompositionText',data:'TEMP'}))
+   },mode)
+   if(mode==='middle')await field.evaluate(f=>f.setSelectionRange(1,7,'backward'))
+   else await field.press('Control+a')
+   await compose('rep')
+   if(mode.endsWith('cancel'))await compose('')
+   else await commit('replacement')
+   const displayed=await field.inputValue()
+   const start=calls.length
+   const request=page.waitForRequest(r=>r.method()==='POST'&&r.url()===url+'/dossier/actions')
+   await save.click()
+   const posted=(await request).postDataJSON()
+   await id('proof-close').waitFor()
+   assert.deepEqual([displayed,posted.note,calls.length-start],[expected,expected,1],mode)
+   assert.deepEqual([posted.oid,posted.cid,posted.action],[saved.oid,saved.cid,'submit'],mode)
+   const closed=page.waitForResponse(r=>r.url()===url+'/dossier/close-missing')
+   await id('proof-close').click()
+   assert.deepEqual((await (await closed).json()).command_id,posted.command_id)
+   await page.locator('[data-testid=dossier][aria-busy=false]').waitFor()
+   assert.equal(await id('proof-close').count(),0)
+   assert.equal(await field.inputValue(),expected)
+   assert.deepEqual(await tickets(),[])
+ }
+ console.log('PASS a second composition preserves the new range and exact outbound note')
  const endProof=calls.length
  await field.fill('Unsaved local text')
  await logout()
