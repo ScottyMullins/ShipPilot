@@ -13,5 +13,9 @@ final class LiveButtonTests: XCTestCase {
                       "NETCHECK verification not displayed")
         XCTAssertFalse(app.buttons["online.submit"].isEnabled)
         XCTAssertFalse(app.buttons["role.reviewer"].exists)
+        let desk = app.descendants(matching: .any).matching(identifier: "business.browser").firstMatch
+        if !desk.exists || !desk.isHittable { app.swipeUp() }
+        XCTAssertTrue(desk.waitForExistence(timeout: 8))
+        XCTAssertTrue(desk.isEnabled)
     }
 }

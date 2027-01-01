@@ -1,14 +1,14 @@
-name: Check iOS 2.3.1 on a synthetic case
+name: Check iOS 2.4.0 on a synthetic case
 on:
   push:
-    branches: [qa/online-231-5620850]
+    branches: [qa/online-240-a13124b]
     paths: ['.github/workflows/online-probe.yml', 'tools/ios-probe/**']
 permissions:
   contents: read
 jobs:
   live:
-    if: github.repository == 'ScottyMullins/ShipPilot' && github.actor == 'ScottyMullins' && github.ref == 'refs/heads/qa/online-231-5620850'
-    environment: ios-trial-231-5620850
+    if: github.repository == 'ScottyMullins/ShipPilot' && github.actor == 'ScottyMullins' && github.ref == 'refs/heads/qa/online-240-a13124b'
+    environment: ios-trial-240-a13124b
     runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
@@ -38,7 +38,7 @@ jobs:
       - name: Test the release candidate without credentials
         run: |
           set -euo pipefail
-          python3 tools/client_versions.py --tag v2.3.1
+          python3 tools/client_versions.py --tag v2.4.0
           printf '\n' >> ios/InspectionDemoTests/OnlineTests.swift
           cat tools/ios-probe/InterruptedWriteTests.swift >> ios/InspectionDemoTests/OnlineTests.swift
           cp tools/ios-probe/LiveReviewTests.swift ios/InspectionDemoTests/
@@ -57,7 +57,7 @@ jobs:
             >"$log" 2>&1 || rc=$?
           grep -E 'NETCHECK|^Test Case |Executed [0-9]+ tests|^xcodebuild: error:|TEST (SUCCEEDED|FAILED)' "$log" | tail -28 || true
           if [ "$rc" -ne 0 ]; then exit "$rc"; fi
-          for t in testNativeSession testAnonymousCaseBoundary testLiveButton testRestartAndReplayAfterTimeout testStaleDraftCannotBeResubmitted; do
+          for t in testNativeSession testBusinessEntry testAnonymousCaseBoundary testLiveButton testRestartAndReplayAfterTimeout testStaleDraftCannotBeResubmitted; do
             grep -q "$t.*passed" "$log"
           done
 
