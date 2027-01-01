@@ -127,11 +127,26 @@ const release=guardEditor(()=>{
  return window.confirm(en.value?'Leave this case? Unsaved text and attachments will be lost.':'离开此案？未保存的文字和附件将丢失。')
 })
 type NoteField=HTMLInputElement&{composing?:boolean}
+// A keyboard or pointer selection before composition is evidence of a
+// replacement. A range opened by the input method itself is not.
+let selection:{field:NoteField,value:string,from:number,to:number}|undefined
+function rememberSelection(event:Event){
+ // A missing compositionend can leave the first word open. Keep a later
+ // selection for the next word without changing the current word's decision.
+ const field=event.target as NoteField
+ const from=field.selectionStart??0,to=field.selectionEnd??0
+ selection=from===to?undefined:{field,value:field.value,from,to}
+}
+const rangeEvents={select:rememberSelection,selectionchange:rememberSelection,
+                   keyup:rememberSelection,pointerup:rememberSelection}
 let word:{field:NoteField,base:string,last:string,from:number,to:number,own:boolean,replacing?:boolean,
-  shortening?:boolean,escape?:boolean}|undefined
+  selected:boolean,shortening?:boolean,escape?:boolean}|undefined
 function beginNote(event:Event){
  const field=event.target as NoteField
  if(field.disabled||!field.isConnected)return
+ const selected=selection?.field===field&&selection.value===field.value&&
+   selection.from===field.selectionStart&&selection.to===field.selectionEnd
+ selection=undefined
  if(word?.field===field&&composing.value&&field.value===word.last){
   // The old IME may never have finished. A new selection belongs to the
   // next word. Map it onto the confirmed text before the IME writes, and
@@ -150,10 +165,11 @@ function beginNote(event:Event){
   field.value=base
   field.setSelectionRange(a,b,direction)
  }
- word={field,base:field.value,last:field.value,from:field.selectionStart??0,to:field.selectionEnd??0,own:false}
+ word={field,base:field.value,last:field.value,from:field.selectionStart??0,to:field.selectionEnd??0,own:false,selected}
  composing.value=true
 }
 function finishNote(){
+ selection=undefined
  composing.value=false
  word=undefined
 }
@@ -163,7 +179,7 @@ function cancelNote(event:CompositionEvent){
  const {field,base,from,to}=draft
  // Capture runs before v-model commits the browser's final input. A cancelled
  // replacement may leave a hole, even when selectionchange has not arrived.
- if(field.value===base.slice(0,from)+base.slice(to)&&(!draft.shortening||draft.escape)){
+ if(field.value===base.slice(0,from)+base.slice(to)&&(draft.selected||!draft.shortening||draft.escape)){
   field.value=base
   field.setSelectionRange(from,to)
  }
@@ -174,6 +190,7 @@ function markEscape(event:KeyboardEvent){
 // Some input methods stop without compositionend when a text tool replaces
 // the field. Preserve the replacement and exclude the last unaccepted span.
 function trackNote(event:Event){
+ if(event.type==='input')selection=undefined
  if(event.type==='input'&&alternative.value?.field===event.target&&!(event as InputEvent).isComposing)
   alternative.value=undefined
  const prior=word
@@ -239,6 +256,7 @@ function trackNote(event:Event){
  error.value=en.value?'Input was interrupted. Check the note before submitting.':'输入中断，请核对说明后再提交。'
 }
 function blurNote(event:FocusEvent){
+ selection=undefined
  // A blur without compositionend cannot be treated as confirmation. Preserve
  // only the last committed text. A later native compositionend can still finish.
  if(!composing.value)return
@@ -434,7 +452,7 @@ onUnmounted(()=>{release();alive=false;sequence++;window.removeEventListener('be
     <ChainDesk :key="job.parcel" :lab="lab" :desk="lane" :ticket="job.parcel" @synced="synced=$event"/>
     <button class="primary" :disabled="locked||!synced" @click="send('seal')" data-testid="proof-seal">{{sim&&order.state==='WAIT'?'归档原片并模拟发货':sim&&ticket&&active?.state==='OPEN'?'归档原片并登记收件':'核验回执并关联订单'}}</button>
     <details v-if="!synced"><summary>编号未用或采集已隔离</summary>
-     <label>结束原因<input ref="releaseNote" :key="cid" autocomplete="off" v-model="note" :disabled="locked" @compositionstart="beginNote" @keydown="markEscape" @compositionend.capture="cancelNote" @compositionend="finishNote" @beforeinput="trackNote" @input.capture="trackNote" @change="finishNote" @blur="blurNote"></label>
+     <label>结束原因<input ref="releaseNote" :key="cid" autocomplete="off" v-model="note" :disabled="locked" v-on="rangeEvents" @compositionstart="beginNote" @keydown="markEscape" @compositionend.capture="cancelNote" @compositionend="finishNote" @beforeinput="trackNote" @input.capture="trackNote" @change="finishNote" @blur="blurNote"></label>
      <small v-if="note&&invalid&&!composing" role="status">{{help}}</small>
      <button class="danger" :disabled="!valid" @click="send('release',{note})">结束本次编号</button>
      <ProofDraftChoice v-if="alternative&&alternative.field===releaseNote" :previous="alternative.previous" :en="en" :disabled="locked||disabled||composing" @choose="chooseDraft"/>
@@ -451,7 +469,7 @@ onUnmounted(()=>{release();alive=false;sequence++;window.removeEventListener('be
    <p v-if="stage==='MORE'">风控要求补证。请**按上方意见补充材料**后再复核。</p>
    <p v-if="stage==='APPROVED'">申诉材料已获批准。**追加证据会使原批准失效**，已下载的文件**不能远程收回**。</p>
    <label>处理说明
-    <input ref="officeNote" v-model="note" autocomplete="off" :disabled="locked" @compositionstart="beginNote" @keydown="markEscape" @compositionend.capture="cancelNote" @compositionend="finishNote" @beforeinput="trackNote" @input.capture="trackNote" @change="finishNote" @blur="blurNote" data-testid="proof-note" :aria-invalid="!!note&&invalid" aria-describedby="proof-length" placeholder="写明查验依据，至少 4 个字，勿填个人信息">
+    <input ref="officeNote" v-model="note" autocomplete="off" :disabled="locked" v-on="rangeEvents" @compositionstart="beginNote" @keydown="markEscape" @compositionend.capture="cancelNote" @compositionend="finishNote" @beforeinput="trackNote" @input.capture="trackNote" @change="finishNote" @blur="blurNote" data-testid="proof-note" :aria-invalid="!!note&&invalid" aria-describedby="proof-length" placeholder="写明查验依据，至少 4 个字，勿填个人信息">
    </label>
    <small id="proof-length" role="status" v-show="note&&invalid&&!composing">{{help}}</small>
    <div v-if="can('service')||can('manage')">
