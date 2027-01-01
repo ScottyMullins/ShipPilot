@@ -24,6 +24,7 @@ def main():
         env.update(external_temp(Path(folder)))
         run(out, "orders", [*PY, "pytest", "-q", "-W", "error", "-p", "no:cacheprovider",
                             "--tb=short", "tests/business_files.py", "tests/business_flow.py",
+                            "tests/backup_schedule.py",
                             "--basetemp=" + str(Path(folder) / "t"), "--junitxml=" + str(xml)], env)
         count = junit(xml, inventory["tests"])
         run(out, "desk", [*PY, "tools.hosting_walk", str(out / "ui"), "--business"], env)

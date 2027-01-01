@@ -1,6 +1,14 @@
 {
   "tests": [
     [
+      "tests.backup_schedule",
+      "test_manual_snapshot_during_schedule_read[due]"
+    ],
+    [
+      "tests.backup_schedule",
+      "test_manual_snapshot_during_schedule_read[idle]"
+    ],
+    [
       "tests.business_files",
       "test_bad_file[csv-\\xff]"
     ],

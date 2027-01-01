@@ -67,11 +67,16 @@ def _no_rotation(home):
     require(not _path(home / "rotate.pending").exists(), 409, "DR_ROTATING")
 
 
-@contextmanager
-def _exclusive(home):
+def _workspace(home):
     require(_path(home).is_dir() and _path(home / hub.DB).is_file(), 409, "DR_DATABASE")
     folder = _path(home / ".backup-work")
     _path(folder / "identity.lock")
+    return folder
+
+
+@contextmanager
+def _exclusive(home):
+    folder = _workspace(home)
     try:
         with locked(folder):
             yield folder
@@ -389,13 +394,18 @@ def _create(home, folder, cfg, state, at):
     )
 
 
+def _due(state, interval, at):
+    deadline = min(state["next_due"], state["attempted"] + interval)
+    return at < state["attempted"] or at >= deadline
+
+
 def _attempt(home, manual):
     with _exclusive(home) as folder:
         cfg = _config(home)
         state = _state(home, cfg)
         at = hub.seconds()
-        due = min(state["next_due"], state["attempted"] + cfg["interval"])
-        if not manual and state["attempted"] <= at < due:
+        # Only the schedule read under the writer lock can authorize a new snapshot.
+        if not manual and not _due(state, cfg["interval"], at):
             return _view(cfg, state)
         state["attempted"] = at
         path = _path(home / STATE)
@@ -420,8 +430,14 @@ def backup(home):
 
 
 def tick(home):
-    if not _path(home / CONFIG).exists():
-        return status(home)
+    # An idle poll must not block a manual recovery point. This read can only
+    # skip work. A concurrent manual backup or policy change can move the deadline.
+    current = status(home)
+    if not current["enabled"]:
+        return current
+    _workspace(home)
+    if not _due(current, current["interval"], hub.seconds()):
+        return current
     try:
         return _attempt(home, False)
     except Problem as exc:
