@@ -34,7 +34,7 @@ const record=computed(()=>snapshot.value&&matchesDossier(props.source,props.orde
 const pending=ref<{action:string,command_id:string,[k:string]:unknown}>()
 let original:Ticket|undefined
 const note=ref(''),decision=ref(''),confirmed=ref(false),image=ref(''),picker=ref<HTMLInputElement>()
-const alternative=shallowRef<{previous:string,field:HTMLInputElement}>()
+const alternative=shallowRef<{previous:string,field:HTMLInputElement,peer?:boolean}>()
 const active=computed(()=>claims(props.source,props.order)?.get(cid.value))
 const chosen=computed(()=>active.value&&record.value?.cases.find(c=>c.cid===cid.value))
 const frozen=computed(()=>chosen.value?.existing?.some(c=>c.held)||active.value?.state==='CANCELLED')
@@ -94,7 +94,7 @@ function takeFieldEdit(compare=false){
  if(composing.value||locked.value)return false
  const field=[officeNote.value,releaseNote.value].find(f=>f?.isConnected&&!f.disabled&&f.value!==note.value)
  if(!field)return false
- if(compare)alternative.value={previous:alternative.value?.previous??note.value,field}
+ if(compare)alternative.value={...alternative.value,previous:alternative.value?.previous??note.value,field}
  note.value=field.value
  return true
 }
@@ -154,12 +154,29 @@ function rejectRetired(event:Event){
  event.stopImmediatePropagation()
  return true
 }
+// A worker with two roles can see both inputs. A tool may have written to
+// the other one without an event. Capture it before Vue mirrors this edit.
+function protectPeer(field:NoteField){
+ const other:NoteField|undefined=field===officeNote.value?releaseNote.value:officeNote.value
+ if(!other||!owns(other)||other.disabled||other.composing||other.value===note.value||
+    other.value===paintedText||alternative.value?.peer)return
+ alternative.value={field,previous:other.value,peer:true}
+}
+let warningField:NoteField|undefined,warningUntil=0
+function interruptedInput(field:NoteField){
+ warningField=field
+ warningUntil=performance.now()+2500
+ interrupted.value=true
+}
+function edited(field:NoteField){
+ if(field===warningField||performance.now()>=warningUntil)interrupted.value=false
+}
 let selection:{field:NoteField,value:string,from:number,to:number}|undefined
 function rememberSelection(event:Event){
  // A missing compositionend can leave the first word open. Keep a later
  // selection for the next word without changing the current word's decision.
  const field=event.target as NoteField
- if(!owns(field))return
+ if(!owns(field)||document.activeElement!==field)return
  const from=field.selectionStart??0,to=field.selectionEnd??0
  selection={field,value:field.value,from,to}
 }
@@ -170,6 +187,14 @@ let word:{field:NoteField,base:string,last:string,from:number,to:number,own:bool
 function beginNote(event:Event){
  const field=event.target as NoteField
  if(rejectRetired(event)||field.disabled)return
+ if(word&&word.field!==field){
+  if(document.activeElement!==field){event.stopImmediatePropagation();return}
+  resolveBlur(word)
+ }
+ // Mark it in capture. A reactive render can precede the framework's
+ // bubble listener and reset a tool's unreported selection and value.
+ field.composing=true
+ protectPeer(field)
  const selected=selection?.field===field&&selection.value===field.value&&
    selection.from!==selection.to&&selection.from===field.selectionStart&&selection.to===field.selectionEnd
  let cursor=selection?.field===field&&selection.value===field.value&&selection.from===selection.to?
@@ -207,7 +232,7 @@ function guardChange(event:Event){
  if(rejectRetired(event))return
  // Vue also interprets change as a composition end. A candidate at
  // focus loss has no confirmation yet. Give the native end priority.
- if(word?.field===event.target)event.stopImmediatePropagation()
+ if(word)event.stopImmediatePropagation()
 }
 function endNote(event:CompositionEvent){
  if(rejectRetired(event))return
@@ -228,7 +253,7 @@ function endNote(event:CompositionEvent){
  // Consume the completion here. There must be no second model input
  // treated as a tool edit when a cancelled selection was restored.
  note.value=field.value
- interrupted.value=false
+ edited(field)
  finishNote()
 }
 function markEscape(event:KeyboardEvent){
@@ -242,20 +267,26 @@ function reportWord(event:CompositionEvent){
 // the field. Preserve the replacement and exclude the last unaccepted span.
 function trackNote(event:Event){
  if(rejectRetired(event))return
+ const field=event.target as NoteField
+ if(word&&word.field!==field){
+  if(document.activeElement!==field){event.stopImmediatePropagation();return}
+  resolveBlur(word)
+ }
  if(event.type==='input'&&!word&&!(event as InputEvent).isComposing){
   // A render can run between capture and Vue's model listener. Commit this
   // reported edit first so the comparison cannot mistake it for a silent one.
-  note.value=(event.target as NoteField).value
-  interrupted.value=false
+  protectPeer(field)
+  note.value=field.value
+  edited(field)
  }
  if(event.type==='input')selection=undefined
- if(event.type==='input'&&alternative.value?.field===event.target&&!(event as InputEvent).isComposing)
+ if(event.type==='input'&&alternative.value?.field===event.target&&!alternative.value?.peer&&!(event as InputEvent).isComposing)
   alternative.value=undefined
  const prior=word
  if(!prior||!composing.value||event.target!==prior.field)return
  const e=event as InputEvent
  const own=e.isComposing||/composition/i.test(e.inputType??'')
- const field=prior.field,now=field.value
+ const now=field.value
  if(event.type==='beforeinput'){
   prior.own=own
   // WebKit can drop the first keystroke if we change a full selection during
@@ -309,26 +340,27 @@ function trackNote(event:Event){
  field.composing=false
  finishNote()
  note.value=field.value
- interrupted.value=true
+ interruptedInput(field)
+}
+function resolveBlur(draft:NonNullable<typeof word>){
+ const {field,base,last}=draft
+ if(word!==draft||!owns(field))return
+ if(field.value!==last&&field.value!==base){
+  alternative.value={previous:alternative.value?.previous??base,field,peer:alternative.value?.peer}
+  note.value=field.value
+ }else note.value=field.value=base
+ finishNote()
+ interruptedInput(field)
 }
 function blurNote(event:FocusEvent){
  if(rejectRetired(event))return
- selection=undefined
+ if(selection?.field===event.target)selection=undefined
  const draft=word
  if(!draft||draft.field!==event.target)return
  draft.blurred=true
  // Some keyboards finish after blur. A newer composition, another visit
  // or a retired field invalidates this callback without touching the note.
- setTimeout(()=>{
-  const {field,base,last}=draft
-  if(word!==draft||!owns(field))return
-  if(field.value!==last&&field.value!==base){
-   alternative.value={previous:base,field}
-   note.value=field.value
-  }else note.value=field.value=base
-  finishNote()
-  interrupted.value=true
- },0)
+ setTimeout(()=>resolveBlur(draft),0)
 }
 defineExpose({mayLeave})
 function leavePage(event:BeforeUnloadEvent){
@@ -342,7 +374,7 @@ function pick(event:Event){
  emit('choose',input.value)
 }
 let alive=true,sequence=0
-watch(cid,()=>{visit={};sequence++;finishNote();empty();ok.value='';error.value=''}, {flush:'sync'})
+watch(cid,()=>{visit={};warningField=undefined;sequence++;finishNote();empty();ok.value='';error.value=''}, {flush:'sync'})
 function fail(e:unknown){
  const reason=e instanceof Error?e.message:''
  error.value=reason.startsWith('STALE_REGION')?(en.value?'Site settings changed. Review them before saving.':'地区设置已变化，保存前请重新核对。'):

@@ -511,8 +511,50 @@ async function run(){
    assert.equal(await interrupted(),0)
    await checkProofWrite('ordinary cancellation',originalLine)
  })
+ const unfinished=async leave=>{
+   await field.evaluate((f,leave)=>{
+     f.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
+     f.dispatchEvent(new CompositionEvent('compositionupdate',{bubbles:true,data:'TEMP'}))
+     f.setRangeText('TEMP',4,4,'end')
+     f.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,inputType:'insertCompositionText',data:'TEMP'}))
+     if(leave){f.blur();f.focus()}
+   },leave)
+   if(leave)await page.waitForFunction(()=>document.querySelector('[data-testid=proof-note]').value==='ABCD')
+ }
+ for(const [name,from,to,cancel,expected] of [
+   ['E3',5,7,false,'text K a tool'],['E4',5,7,true,'text of a tool'],['E5',0,17,false,'K']
+ ])await verifyEdit(name,async()=>{
+   await place('ABCD',4)
+   await unfinished(true)
+   await field.evaluate((f,[a,b])=>{f.value=b===17?'ABCDTEMP and more':'text of a tool';f.setSelectionRange(a,b)},[from,to])
+   await compose('k')
+   if(cancel)await compose('')
+   else await commit('K')
+   assert.equal(await field.inputValue(),expected)
+   if(name==='E5'){
+     // One character is valid in the exercise, but too short here.
+     assert.ok(await save.isDisabled())
+     await field.pressSequentially('eep')
+     await checkProofWrite(name,'Keep')
+   }else await checkProofWrite(name,expected)
+ })
+ for(const name of ['E8','E9'])for(const restore of [false,true])await verifyEdit(name+' choice '+restore,async()=>{
+   await place('ABCD',4)
+   if(name==='E8')await compose('ka')
+   else await unfinished(false)
+   const start=calls.length
+   await field.evaluate(f=>{f.value='text of a tool';f.blur();f.focus()})
+   await id('proof-draft-previous').waitFor()
+   assert.equal(await field.inputValue(),'text of a tool')
+   assert.equal(await id('proof-draft-previous').textContent(),'ABCD')
+   assert.ok(await save.isDisabled())
+   await save.evaluate(s=>s.click())
+   assert.equal(calls.length,start)
+   await id(restore?'proof-draft-restore':'proof-draft-keep').click()
+   await checkProofWrite(name,restore?'ABCD':'text of a tool')
+ })
  assert.deepEqual(failures,[])
- console.log('PASS ED-02 through ED-06, exact outgoing notes and completion state')
+ console.log('PASS ED-02 through ED-06, resumed composition, deliberate choices and exact outgoing notes')
  const endProof=calls.length
  await field.fill('Unsaved local text')
  await logout()

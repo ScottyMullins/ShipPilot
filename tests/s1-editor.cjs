@@ -10,7 +10,8 @@ async function main(){
  const browser=await chromium.launch({headless:true,...(fs.existsSync(chrome)?{executablePath:chrome}:{})})
  const failures=[]
  try{
-  for(const kind of ['selector','host','stale-input','stale-change','revisit','control']){
+  for(const kind of ['selector','host','stale-input','stale-change','revisit','control','stale-plain',
+                     'stale-open-end','stale-open-change','stale-open-blur','stale-selection']){
    const context=await browser.newContext({locale:'en-US',serviceWorkers:'block'})
    try{
     await context.addCookies(Object.entries(JSON.parse(process.env.TRADE_SESSION)).map(([name,value])=>({name,value,url})))
@@ -70,8 +71,31 @@ async function main(){
     const later=kind.startsWith('stale')||kind==='revisit'
     if(later){
       if(kind==='revisit')await select.selectOption('31')
-      await field.fill('independent draft')
+      const open=kind.startsWith('stale-open-'),selected=kind==='stale-selection'
+      await field.fill(open?'draft two ':selected?'let it go on':'independent draft')
+      const keys=await context.newCDPSession(page)
+      const compose=text=>keys.send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length})
+      if(open){
+        await field.press('End')
+        await compose('n')
+        await compose('ne')
+      }
+      if(selected){
+        await field.press('End')
+        for(let i=0;i<3;i++)await field.press('ArrowLeft')
+        for(let i=0;i<2;i++)await field.press('Shift+ArrowLeft')
+      }
       await before.evaluate((f,kind)=>{
+        if(kind.startsWith('stale-open-')||kind==='stale-selection'){
+          const what=kind.split('-').at(-1)
+          f.dispatchEvent(what==='end'?new CompositionEvent('compositionend',{bubbles:true,data:'ka'}):
+            what==='change'?new Event('change',{bubbles:true}):new FocusEvent('blur'))
+          return
+        }
+        if(kind==='stale-plain'){
+          f.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:'a'}))
+          return
+        }
         f.value='note of 31 ka'
         if(kind==='stale-change'){
           f.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
@@ -80,6 +104,17 @@ async function main(){
         f.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'ka'}))
         f.dispatchEvent(new Event('blur'))
       },kind)
+      if(open){
+        assert.equal(await field.inputValue(),'draft two ne')
+        assert.ok(await save.isDisabled()&&await select.isDisabled())
+        await save.evaluate(n=>n.click())
+        assert.equal(sent.length,0)
+        await keys.send('Input.insertText',{text:'new'})
+      }
+      if(selected){
+        await compose('g')
+        await compose('')
+      }
     }
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
     const shown=await field.inputValue()
@@ -90,7 +125,7 @@ async function main(){
       await req
       await page.waitForTimeout(50)
     }else await save.evaluate(b=>b.click())
-    const expected=later?'independent draft':''
+    const expected=kind.startsWith('stale-open-')?'draft two new':kind==='stale-selection'?'let it go on':later?'independent draft':''
     assert.deepEqual([shown,sent,errors],[expected,later?[['410',kind==='revisit'?'31':'32',expected]]:[],[]],kind)
     assert.equal(enabled,later,kind)
    }catch(e){failures.push(kind);console.log('FAIL ED-01',kind,e.message.slice(0,230))}
