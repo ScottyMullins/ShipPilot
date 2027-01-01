@@ -16,13 +16,21 @@ jobs:
         with: { persist-credentials: false }
       - name: Check all client versions
         run: python3 tools/client_versions.py
-      - name: Exercise native app and online sign-in
+      - name: Boot the selected iPhone simulator
+        id: simulator
         run: |
           set -euo pipefail
           xcodebuild -version
           device=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS-" in k for d in v if d["name"].startswith("iPhone") and "SE" not in d["name"]))')
+          xcrun simctl bootstatus "$device" -b
+          echo "udid=$device" >> "$GITHUB_OUTPUT"
+      - name: Exercise native app and online sign-in
+        env:
+          DEVICE_ID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -euo pipefail
           xcodebuild test -project ios/InspectionDemo.xcodeproj -scheme InspectionDemo \
-            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/tests" -parallel-testing-enabled NO \
+            -destination "id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/tests" -parallel-testing-enabled NO \
             -only-testing:InspectionDemoTests -only-testing:InspectionDemoUITests/OnlineLaunchTests \
             -resultBundlePath "$RUNNER_TEMP/tests.xcresult" COMPILER_INDEX_STORE_ENABLE=NO
           xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/tests.xcresult" --compact > "$RUNNER_TEMP/results.json"
