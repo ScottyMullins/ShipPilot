@@ -16,7 +16,8 @@ const FaultAdmin=deferred(()=>import('./FaultAdmin.vue'))
 import {principal,secure,can,iam,pollingAllowed,type Principal} from './identity'
 import {request,type Lab} from './session'
 import {central,learn} from './names'
-import {setRegion,type Region} from './region'
+import {refreshRegion,setRegion,type Region} from './region'
+import {primeReceipts} from './receipts'
 import LineStrip from './LineStrip.vue'
 import {route,restore,allowed,go,openMap,trialEnabled,stampEnabled,chainEnabled,chainStation,hosted} from './workbench'
 const loaded=ref(false),failure=ref(''),setup=ref(false),message=ref(''),lab=ref<Lab>(),account=ref('')
@@ -83,6 +84,7 @@ async function signed(user:Principal){
  if(user.must_change)return
  try{
    const [snapshot,settings]:[Lab,Region]=await Promise.all([request('/lab/state'),request('/region')])
+   if(batch===serial)await primeReceipts().catch(()=>{})
    if(batch!==serial)return
    setRegion(settings)
    learn(snapshot.names)
@@ -148,6 +150,9 @@ function activity(event:Event){
  void request('/lab/state',{'X-Active':'1'}).catch(()=>{})
 }
 function pop(){if(secure.value)enter()}
+function checkRegion(){
+ if(secure.value&&lab.value&&!document.hidden&&pollingAllowed())void refreshRegion()
+}
 function retry(){window.clearTimeout(reconnectTimer);if(principal.value)void signed(principal.value);else void boot()}
 onMounted(()=>{
  window.addEventListener('online',reconnect)
@@ -155,7 +160,12 @@ onMounted(()=>{
  window.addEventListener('popstate',pop)
  window.addEventListener('pointerdown',activity)
  window.addEventListener('keydown',activity)
- timer=window.setInterval(()=>{if(secure.value&&pollingAllowed())void iam('me').catch(()=>{})},12000)
+ document.addEventListener('visibilitychange',checkRegion)
+ window.addEventListener('online',checkRegion)
+ timer=window.setInterval(()=>{
+   if(secure.value&&pollingAllowed())void iam('me').catch(()=>{})
+   checkRegion()
+ },12000)
  void boot()
 })
 onUnmounted(()=>{
@@ -165,6 +175,8 @@ onUnmounted(()=>{
  window.removeEventListener('popstate',pop)
  window.removeEventListener('pointerdown',activity)
  window.removeEventListener('keydown',activity)
+ document.removeEventListener('visibilitychange',checkRegion)
+ window.removeEventListener('online',checkRegion)
  clearInterval(timer)
 })
 </script>

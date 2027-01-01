@@ -383,6 +383,12 @@ class Accounts:
         with self._db() as db:
             return _directory(db)
 
+    def record_conflict(self, actor, reason, command):
+        # Keep rejected events outside the failed business transaction.
+        # Never log client notes, images, or authentication data.
+        with self._db() as db:
+            log(db, actor, "command_conflict", command, reason)
+
     def principal(self, token: str, touch: bool = True) -> dict:
         """Validate a session without extending its idle deadline on background polls."""
         with self._db() as db:

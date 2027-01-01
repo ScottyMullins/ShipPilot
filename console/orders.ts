@@ -6,13 +6,14 @@ import {language} from './locale'
 
 export type Money={cents?:number}
 export type SKU=Money & {id:number,name:string,origin:string,grams:number,chilled:boolean}
-export type Item=Money & {id:number,ordered:string,shop:number,product:string,units:number,state:string,manual:boolean,reason?:string,
+export type OrderId=string|number
+export type Item=Money & {id:OrderId,case_id?:OrderId|null,ordered:string,shop:number,product:string,units:number,state:string,manual:boolean,reason?:string,
   stage?:string,kind?:string,out_g?:number|null,back_g?:number|null}
 export type Event={stamp:string,actor:string,action:string,oid?:number,cid?:number}
 export type Summary={currency?:string,ready:boolean,desk:number,day:string,volume:number,orders:number,cases:number,staff:number,buyers:number,
   pending:number,end_day:string,seed:number,shops:({id:number,name:string,orders:number}&Money)[],skus:SKU[],audit?:Event[]}
 export type Line=Money & {name:string,origin:string,batch:string,sku:number,quantity:number,grams:number,carrier?:string,tail?:string}
-export type Claim=Money & {id:number,scenario:string,state:string,opened:string,kind:string,tracking?:string,arrived?:string,
+export type Claim=Money & {id:OrderId,scenario:string,state:string,opened:string,kind:string,tracking?:string,arrived?:string,
   reviewed?:string,condition?:string,net:number|null,other:number,wrap:number,agent:string,receiver:string,reviewer:string}
 export type Order=Item & {currency?:string,revision:number,buyer?:number,region:string,packer:string,sent:string,signed:string,
   net:number,wrap:number,ice:number,tracking:string,carrier:string,remaining:number,lines:Line[],cases:Claim[],
@@ -59,14 +60,4 @@ export const right=(role:string)=>can('manage')||can(role)
 export function get<T>(path:string,params:Record<string,string>={}):Promise<T>{
   const qs=new URLSearchParams(Object.entries(params).filter(([,v])=>!!v)).toString()
   return request('/orders/'+path+(qs?'?'+qs:''))
-}
-export async function post(data:Input):Promise<{oid?:number,replayed:boolean}>{
-  const result=await request('/orders/actions',{},data,data.command_id)
-  // A successful HTTP status alone does not identify a committed order.
-  if(typeof result?.replayed!=='boolean')throw Error('RECEIPT_UNKNOWN')
-  if(data.action==='generate'){
-    if(result.volume!==100000||result.seed!==data.seed||result.end_day!==data.end_day)throw Error('RECEIPT_UNKNOWN')
-  }else if(!Number.isSafeInteger(result.oid)||result.oid<=0||
-           (data.action!=='create'&&result.oid!==data.oid))throw Error('RECEIPT_UNKNOWN')
-  return result
 }

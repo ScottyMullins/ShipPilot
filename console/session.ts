@@ -21,7 +21,10 @@ export async function request(path:string, auth?:Headers, body?:unknown,idempote
   // Ignore stale identity snapshots before they can trigger a follow-up request.
   // Leave submitted writes alone: their result must still be reconciled.
   // A read that never comes back must not leave the page waiting for good.
-  const signal=path==='/region'?AbortSignal.timeout(20000):secure.value&&body===undefined&&path==='/lab/state'?snapshotSignal():path.startsWith('/workbench/handoffs')||body===undefined&&path.startsWith('/workbench/')?AbortSignal.timeout(20000):undefined
+  const ledger=path.startsWith('/orders/')||path.startsWith('/dossier/')
+  const signal=ledger&&body===undefined?AbortSignal.any([snapshotSignal(),AbortSignal.timeout(20000)]):
+    ledger?AbortSignal.timeout(150000):
+    path==='/region'?AbortSignal.timeout(20000):secure.value&&body===undefined&&path==='/lab/state'?snapshotSignal():path.startsWith('/workbench/handoffs')||body===undefined&&path.startsWith('/workbench/')?AbortSignal.timeout(20000):undefined
   if(secure.value&&body===undefined&&!pollingAllowed())throw Error('LOGIN_REQUIRED')
   const headers:Headers = secure.value?{...auth,...client()}:auth ? {...auth} : {'X-Lab-Key':key}
   if (body !== undefined){
@@ -33,7 +36,7 @@ export async function request(path:string, auth?:Headers, body?:unknown,idempote
     const info=await response.json().catch(()=>({}))
     if(response.status===401&&principal.value===owner&&!signal?.aborted&&pollingAllowed())invalidate()
     if (response.status===403 && !auth&&!secure.value) throw Error('请使用本次启动窗口给出的完整地址打开联调台。')
-    throw Object.assign(Error((info.code || '请求失败')+' · HTTP '+response.status+(info.request_id?' · '+info.request_id:'')),{field:info.field})
+    throw Object.assign(Error((info.code || '请求失败')+' · HTTP '+response.status+(info.request_id?' · '+info.request_id:'')),{field:info.field,status:response.status,code:info.code})
   }
   const data=await response.json()
   if(secure.value&&body===undefined&&(signal?.aborted||principal.value!==owner||!pollingAllowed()))throw Error('LOGIN_REQUIRED')

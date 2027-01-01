@@ -25,9 +25,14 @@ Only reviewers can read the shared note. A risk or management reviewer can also 
 
 ## When something goes wrong
 
+The receipt and resume checks below require the current source build and matching server. The published 2.3.0 APK linked above predates these changes.
+
 - If a list is empty, check the source and clear your search. The app does not create orders. This deployment covers the existing DEMO / SHOP-A / WH1 workspace. A failed load has a separate refresh prompt.
 - A weight is unavailable when there is no single, complete, verified whole-gram reading or when the evidence is on hold. Do not treat it as zero.
-- After a timeout, retry the same save before editing again. If another operator changed the record, keep a copy of your draft, reload, compare and save again. On this device, reopen the same case with the same account and role to recover a protected edit for up to seven days. If storage fails, stay on the screen and preserve your work before leaving.
+- If a save is unconfirmed, reconnect and choose **Check save status**. This checks the original request without submitting it again. Reopen the case on the same device with the same account and role to continue checking. If the result stays pending, contact a supervisor.
+- If the app cannot check receipt support, it will not submit your edit. Check your connection and ask your administrator to confirm the server is up to date. Older operations may lack a historical receipt. Matching text alone cannot confirm the original save.
+- To restore an edit, reopen the same source and case with the same account and role. Drafts are encrypted on this device for up to seven days. If the record has changed, preserve your edits before reloading and comparing the latest version. If storage fails, stay on the screen and preserve your work before leaving.
+- When returning to the app, your account and permissions are checked again. Your draft stays hidden while offline. Reconnect and choose **Try again**. If your permissions changed, sign in again.
 - If the connection check fails, verify network access and automatic date and time. Do not disable certificate verification. Return to the start screen and **Sign out** before handing the device to another person.
 
 The public APK includes the trial service address. Sign-in is required. AI credentials stay on the server.

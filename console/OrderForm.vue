@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import {ref, computed} from 'vue'
+import {ref, computed,onUnmounted} from 'vue'
+import {guardEditor} from './workbench'
+import {language} from './locale'
 import {price, sku, type Summary} from './orders'
 import {ui} from './locale'
 const props=defineProps<{summary:Summary, disabled:boolean}>()
@@ -7,6 +9,17 @@ const emit=defineEmits<{create:[input:{action:string,[k:string]:unknown}]}>()
 const shop=ref(1),buyer=ref(1)
 const lines=ref([{sku:1,quantity:1}])
 const total=computed(()=>lines.value.reduce((n,v)=>n+(props.summary.skus[v.sku-1]?.cents||0)*v.quantity,0))
+const dirty=computed(()=>buyer.value!==1||shop.value!==1||lines.value.length!==1||lines.value[0].sku!==1||lines.value[0].quantity!==1)
+function mayLeave(){
+ return !dirty.value||window.confirm(language.value==='en'?'Discard this unsaved order?':'放弃此笔尚未保存的订单？')
+}
+function beforeUnload(event:BeforeUnloadEvent){
+ if(dirty.value){event.preventDefault();event.returnValue=true}
+}
+const release=guardEditor(mayLeave)
+window.addEventListener('beforeunload',beforeUnload)
+onUnmounted(()=>{release();window.removeEventListener('beforeunload',beforeUnload)})
+defineExpose({mayLeave})
 function add(){
  const next=props.summary.skus.find(s=>!lines.value.some(l=>l.sku===s.id))
  if(next&&lines.value.length<8)lines.value.push({sku:next.id,quantity:1})

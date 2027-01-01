@@ -2,6 +2,13 @@
 
 [简体中文](CHANGELOG.zh-CN.md)
 
+## Unreleased
+
+- **Review the right return.** Orders with multiple claims now show the weight and evidence for the selected claim. A missing measurement stays blank.
+- **Check interrupted saves.** The review desk looks up the original receipt before allowing another submission. Compare recovered text with the earlier draft before saving.
+- **Close an unsent request.** If a receipt is still missing, you can ask to close the request. The service refuses to close a saved record and blocks late writes with a closed ID.
+- **Review regional changes.** Check the new time zone and warehouse settings without closing a draft. Earlier amounts keep their original currency.
+
 ## [2.3.0 · Connection recovery](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.0)
 
 - **Check your connection.** All three clients show connection health and retry selected reads with bounded delays. Reconnecting never submits a business change.

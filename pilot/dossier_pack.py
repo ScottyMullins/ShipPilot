@@ -12,8 +12,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from core.common import require
 from pilot import dossier_sheet as sheet
 from pilot import dossier_store as store
-from pilot import site_names
+from pilot import region, site_names
 from pilot.dossier_book import fact, relevant
+from pilot.trade_write import currency
 
 MAX_BYTES = 96 * 1024 * 1024
 DECISIONS = {"AGREE": "建议支持申请", "DISPUTE": "建议申诉", "MORE": "需要补证"}
@@ -71,13 +72,25 @@ def render(c, env, scope, order, case, events):
         f"订单号  {ticket}    售后号  {label}",
         f"来源  {source}    下单时间  {order['ordered']}",
     ]
+    # Annotate the exported package without changing any historical fact digest.
+    # Changing display settings does not convert an existing ledger.
+    denomination = {}
+    amount = ""
     if mock:
+        unit = currency(c)
+        denomination["currency"] = unit
+        whole, fraction = divmod(case["cents"], 100)
+        amount = f"{unit} {whole}"
+        if unit not in region.WHOLE or fraction:
+            amount += f".{fraction:02d}"
         lines.extend(
             [
-                f"申请金额  {case['cents'] / 100:.2f} 元    场景  {case['scenario']}",
+                f"申请金额  {amount}    场景  {case['scenario']}",
                 f"账面发货净重  {order.get('net')} 克",
             ]
         )
+        if case["kind"] == "RETURN" and case.get("net") is not None:
+            lines.append(f"账面退回净重  {case['net']} 克")
     if case["kind"] in ("REFUND", "REFUND_ONLY"):
         lines.append("本次仅退款，无需实物退回。")
     history = []
@@ -118,7 +131,7 @@ def render(c, env, scope, order, case, events):
         if body.get("warnings"):
             lines.extend(body["warnings"])
     lines.append("模拟工位读数与订单账面值分别保存。明细、录像、照片及回执请按清单核对。")
-    files["review.html"] = sheet.build(ticket, label, order, case, history, files, names).encode()
+    files["review.html"] = sheet.build(ticket, label, order, case, history, files, names, amount=amount).encode()
     files["review.txt"] = ("\n".join(lines) + "\n").encode("utf-8-sig")
     files["case.json"] = json.dumps(
         dict(
@@ -129,6 +142,7 @@ def render(c, env, scope, order, case, events):
             production_open=False,
             order=fact(order, case),
             history=history,
+            **denomination,
         ),
         ensure_ascii=False,
         indent=2,

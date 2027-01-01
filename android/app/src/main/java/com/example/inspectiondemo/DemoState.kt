@@ -1,6 +1,8 @@
 package com.example.inspectiondemo
 
 import com.example.inspectiondemo.domain.CaseRecord
+import com.example.inspectiondemo.data.Pending
+import androidx.compose.ui.text.input.TextFieldValue
 import com.example.inspectiondemo.domain.Cell
 import com.example.inspectiondemo.domain.Portion
 import com.example.inspectiondemo.domain.matching
@@ -24,12 +26,22 @@ const val LONGEST_NOTE = 500
 data class OpenCase(
     val record: CaseRecord,
     val mark: Mark? = null,
-    val noteText: String = record.note,
+    val editor: TextFieldValue = TextFieldValue(record.note),
     val saveFailed: Boolean = false,
+    val pending: Pending? = null,
+    val confirmed: Boolean = false,
+    val superseded: Boolean = false,
+    val stale: Boolean = false,
+    val owner: Any = Any(),
 ) {
     /** What would be saved. Spaces and empty lines around a note do not belong to it. */
-    val note get() = noteText.trim()
+    val note get() = editor.text.trim()
     val noteChanged get() = note != record.note
+    val composing get() = editor.composition != null
+    val dirty get() = editor.text != record.note || mark != null || saveFailed || pending != null
+    val invalidNote get() = note.toByteArray().toString(Charsets.UTF_8) != note ||
+        note.any { it.isISOControl() && it != '\n' }
+    val canSave get() = !composing && !stale && pending == null && noteChanged && !noteTooLong && !invalidNote
 
     /** Counted the way people count: an emoji outside the basic characters is one, not two. */
     val noteLength get() = note.codePointCount(0, note.length)
@@ -59,6 +71,9 @@ data class DemoState(
     val advice: String? = null,
     val adviceMode: String? = null,
     val canReadAdvice: Boolean = false,
+    val locked: Boolean = false,
+    val cancellable: Boolean = false,
+    val resumeFailed: Boolean = false,
 ) {
     val visibleCases get() = cases
 }

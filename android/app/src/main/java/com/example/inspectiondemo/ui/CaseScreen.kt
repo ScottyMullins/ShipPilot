@@ -82,10 +82,28 @@ fun CaseScreen(open: OpenCase, state: DemoState, model: DemoViewModel, onBack: (
                     color = viewer.accent,
                     style = MaterialTheme.typography.titleSmall,
                 )
-                TextButton(reload, Modifier.heightIn(min = 48.dp).testTag("case.reload")) {
+                if (open.pending == null) TextButton(reload, Modifier.heightIn(min = 48.dp).testTag("case.reload")) {
                     Text(stringResource(R.string.refresh))
                 }
             }
+        }
+        if (open.pending != null) {
+            Panel {
+                StatusLine(R.drawable.ic_alert, stringResource(R.string.error_save),
+                    Modifier.testTag("save.pending"), color = Palette.Brick, urgent = true)
+                Button(model::verifySave, Modifier.testTag("save.verify")) {
+                    Text(stringResource(R.string.check_receipt))
+                }
+            }
+            return@Page
+        }
+        if (open.stale) {
+            StatusLine(R.drawable.ic_alert, stringResource(R.string.error_conflict),
+                Modifier.testTag("save.stale"), color = Palette.Brick, urgent = true)
+        } else if (open.confirmed) {
+            StatusLine(R.drawable.ic_check,
+                stringResource(if (open.superseded) R.string.saved_newer else R.string.note_saved),
+                Modifier.testTag("save.confirmed"), color = MaterialTheme.colorScheme.primary)
         }
         BoxWithConstraints {
             if (maxWidth >= 640.dp) {
@@ -98,7 +116,7 @@ fun CaseScreen(open: OpenCase, state: DemoState, model: DemoViewModel, onBack: (
                         }
                     }
                     Stack(Modifier.weight(1f)) {
-                        if (viewer == DemoRole.Reviewer) ComparePanel(record) else MarkPanel(open, model)
+                        if (viewer == DemoRole.Reviewer || open.stale) ComparePanel(record) else MarkPanel(open, model)
                     }
                 }
             } else {
@@ -108,6 +126,8 @@ fun CaseScreen(open: OpenCase, state: DemoState, model: DemoViewModel, onBack: (
                         ComparePanel(record)
                         AdvicePanel(state, model)
                         NotePanel(open, model)
+                    } else if (open.stale) {
+                        ComparePanel(record)
                     } else {
                         MarkPanel(open, model)
                     }
@@ -136,8 +156,8 @@ private fun MarkPanel(open: OpenCase, model: DemoViewModel) {
             reference = reference,
             shown = mark?.portion ?: confirmed,
             marking = mark != null,
-            onStart = model::startMark,
-            onExtend = model::extendMark,
+            onStart = { model.startMark(open.owner, it) },
+            onExtend = { model.extendMark(open.owner, it) },
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         StatusLine(
@@ -151,10 +171,10 @@ private fun MarkPanel(open: OpenCase, model: DemoViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(model::cancelMark, Modifier.heightIn(min = 48.dp).testTag("mark.cancel")) {
+                OutlinedButton({ model.cancelMark(open.owner) }, Modifier.heightIn(min = 48.dp).testTag("mark.cancel")) {
                     Text(stringResource(R.string.mark_cancel))
                 }
-                Button(model::confirmMark, Modifier.heightIn(min = 48.dp).testTag("mark.confirm")) {
+                Button({ model.confirmMark(open.owner) }, Modifier.heightIn(min = 48.dp).testTag("mark.confirm")) {
                     Text(stringResource(R.string.mark_confirm))
                 }
             }
@@ -163,11 +183,12 @@ private fun MarkPanel(open: OpenCase, model: DemoViewModel) {
             PanelTitle(stringResource(R.string.picture_preview))
             PartPicture(reference, confirmed, Modifier.align(Alignment.CenterHorizontally).heightIn(max = 260.dp))
             if (mark == null) {
-                OutlinedButton(model::resetMark, Modifier.heightIn(min = 48.dp).testTag("mark.reset")) {
+                OutlinedButton({ model.resetMark(open.owner) }, Modifier.heightIn(min = 48.dp).testTag("mark.reset")) {
                     Text(stringResource(R.string.mark_reset))
                 }
             }
         }
+        if (mark != null) Text(stringResource(R.string.draft_notice), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -421,10 +442,10 @@ private fun NotePanel(open: OpenCase, model: DemoViewModel) {
             Button(
                 onClick = {
                     focus.clearFocus()
-                    model.saveNote()
+                    model.saveNote(open.owner)
                 },
                 modifier = Modifier.heightIn(min = 48.dp).testTag("note.save"),
-                enabled = open.noteChanged && !open.noteTooLong,
+                enabled = open.canSave,
             ) {
                 Text(stringResource(R.string.note_save))
             }
@@ -436,6 +457,13 @@ private fun NotePanel(open: OpenCase, model: DemoViewModel) {
                 modifier = Modifier.testTag("note.tooLong"),
                 color = Palette.Brick,
             )
+            open.composing -> StatusLine(
+                icon = R.drawable.ic_note,
+                text = stringResource(R.string.finish_input),
+                modifier = Modifier.testTag("note.composing"),
+            )
+            open.invalidNote -> StatusLine(icon = R.drawable.ic_alert,
+                text = stringResource(R.string.error_invalid), color = Palette.Brick)
             open.saveFailed -> SaveFailed()
             open.noteChanged -> StatusLine(
                 icon = R.drawable.ic_note,
@@ -450,16 +478,18 @@ private fun NotePanel(open: OpenCase, model: DemoViewModel) {
             )
         }
         OutlinedTextField(
-            value = open.noteText,
-            onValueChange = model::editNote,
+            value = open.editor,
+            onValueChange = { model.editNote(open.owner, it) },
+            readOnly = open.stale,
             modifier = Modifier.fillMaxWidth().testTag("note.field").named(R.string.note_placeholder),
             label = { FieldLabel(R.string.note_placeholder) },
-            isError = open.saveFailed || open.noteTooLong,
+            isError = open.saveFailed || open.noteTooLong || open.invalidNote,
             minLines = 3,
             maxLines = 8,
             shape = MaterialTheme.shapes.medium,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
+        Text(stringResource(R.string.draft_notice), style = MaterialTheme.typography.bodySmall)
     }
 }
 

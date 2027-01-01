@@ -43,6 +43,16 @@ class OnlineWalkthroughTest {
         val tag = "case.MO-00000001 / MA-00000001"
         node("cases.list").performScrollToNode(hasTestTag(tag))
         node(tag).performClick()
+        // An interrupted loopback run can leave a protected note. The new inspector mark
+        // changes its base version. Resolve that conflict through the same UI a reviewer sees.
+        if (role == "reviewer") {
+            app.waitUntil(25000) { !present("busy") && (present("case.title") || present("error.message")) }
+            if (present("error.reload") && present("save.stale")) {
+                node("error.reload").performClick()
+                waitFor("question.go")
+                node("question.go").performClick()
+            }
+        }
         waitFor("case.title")
     }
     private fun leave() {
@@ -70,7 +80,7 @@ class OnlineWalkthroughTest {
         val model = DemoViewModel(fixture)
         fun step(call: () -> Unit) {
             app.runOnIdle(call)
-            app.waitUntil(8000) { !model.state.busy }
+            app.waitUntil(8000) { app.runOnUiThread { !model.state.busy } }
         }
         step { model.login("operator", "test") }
         step { model.chooseRole(DemoRole.Inspector) }
@@ -110,11 +120,14 @@ class OnlineWalkthroughTest {
         open("reviewer")
         waitFor("picture.preview")
         val note = UUID.randomUUID().toString()
-        node("note.field").performTextReplacement(note)
+        // Bring the field into the viewport first, so the keyboard and the network
+        // footer cannot cover the save button while the editor is scrolling.
+        node("note.field").performScrollTo().performTextReplacement(note)
         waitFor("note.status")
         node("note.save").assertIsEnabled().performScrollTo()
         app.waitForIdle()
-        node("note.save").assertIsDisplayed().performClick()
+        node("note.save").assertIsDisplayed().performTouchInput { click() }
+        waitFor("save.confirmed")
         waitFor("note.saved")
         node("note.save").assertIsNotEnabled()
         leave()

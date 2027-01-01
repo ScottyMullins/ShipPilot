@@ -55,6 +55,20 @@ import com.example.inspectiondemo.data.AppLanguage
 @Composable
 fun DemoApp(model: DemoViewModel, language: AppLanguage, onLanguage: (AppLanguage) -> Unit) {
     val state = model.state
+    if (state.locked) {
+        DemoTheme(state.role) {
+            if (state.resumeFailed) {
+                AlertDialog(
+                    onDismissRequest = {},
+                    title = { Text(stringResource(R.string.resume_title)) },
+                    text = { Text(stringResource(R.string.resume_hint)) },
+                    confirmButton = { Button(model::foreground) { Text(stringResource(R.string.try_again)) } },
+                    dismissButton = { TextButton(model::logout) { Text(stringResource(R.string.discard_logout)) } },
+                )
+            } else BusyDialog()
+        }
+        return
+    }
     val focus = LocalFocusManager.current
     var confirmReload by rememberSaveable(state.username, state.open?.record?.parcel?.reference) {
         mutableStateOf(false)
@@ -63,7 +77,7 @@ fun DemoApp(model: DemoViewModel, language: AppLanguage, onLanguage: (AppLanguag
     val listScroll = key(state.username, state.role, state.source, state.page) { rememberLazyListState() }
     val reload: () -> Unit = {
         focus.clearFocus()
-        if (state.open?.let { it.noteChanged || it.mark != null || it.saveFailed } == true) {
+        if (state.open?.dirty == true) {
             confirmReload = true
         } else {
             model.reloadCase()
@@ -94,7 +108,7 @@ fun DemoApp(model: DemoViewModel, language: AppLanguage, onLanguage: (AppLanguag
                             when (shown.screen) {
                                 Screen.Start -> StartScreen(shown, model, language, onLanguage)
                                 Screen.Cases -> CaseListScreen(shown, model, back, listScroll)
-                                Screen.Case -> shown.open?.let { CaseScreen(it, shown, model, back, reload) }
+                                Screen.Case -> shown.open?.let { key(it.owner) { CaseScreen(it, shown, model, back, reload) } }
                             }
                         }
                     }
@@ -115,11 +129,12 @@ fun DemoApp(model: DemoViewModel, language: AppLanguage, onLanguage: (AppLanguag
                     Text(stringResource(indicator)+"  ·  ${link.ok}/${link.sent}  ·  ${link.latency} ms",
                         Modifier.testTag("network.status"), style=MaterialTheme.typography.labelMedium)
                     if(model.draftWarning) Text(stringResource(R.string.link_storage))
-                    else if(model.recovered && state.open!=null) Text(stringResource(R.string.link_recovered))
+                    else if (model.recovered && state.open != null && !state.open.stale && state.open.pending == null)
+                        Text(stringResource(R.string.link_recovered))
                 }
                 }
                 when {
-                    state.busy -> BusyDialog()
+                    state.busy -> BusyDialog(if (state.cancellable) model::cancelRead else null)
                     state.error != null -> ErrorDialog(state, model) {
                         model.dismissError()
                         confirmReload = true
@@ -137,7 +152,7 @@ fun DemoApp(model: DemoViewModel, language: AppLanguage, onLanguage: (AppLanguag
                     )
                     state.question == Question.DiscardNote -> QuestionDialog(
                         title = R.string.discard_title,
-                        body = R.string.discard_body,
+                        body = if (state.open?.pending != null) R.string.pending_leave else R.string.discard_body,
                         stay = R.string.discard_keep,
                         go = R.string.discard_confirm,
                         onStay = model::stay,
@@ -152,7 +167,7 @@ fun DemoApp(model: DemoViewModel, language: AppLanguage, onLanguage: (AppLanguag
 
 /** A separate modal window also blocks keyboard input and accessibility actions behind it. */
 @Composable
-private fun BusyDialog() {
+private fun BusyDialog(cancel: (() -> Unit)? = null) {
     Dialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -165,6 +180,7 @@ private fun BusyDialog() {
             ) {
                 CircularProgressIndicator(Modifier.size(28.dp))
                 Text(stringResource(R.string.busy))
+                if (cancel != null) TextButton(cancel) { Text(stringResource(R.string.cancel_read)) }
             }
         }
     }
@@ -173,12 +189,16 @@ private fun BusyDialog() {
 @Composable
 private fun ErrorDialog(state: DemoState, model: DemoViewModel, requestReload: () -> Unit) {
     val message = when (state.error) {
-        "NETWORK" -> if (state.open?.saveFailed == true) R.string.error_save else R.string.error_network
+        "NO_RECEIPTS" -> R.string.no_receipts
+        "HOLD" -> R.string.error_hold
         "STORAGE" -> R.string.link_storage
         "DNS" -> R.string.link_dns
         "TLS" -> R.string.link_tls
         "TIMEOUT" -> R.string.link_timeout
         "TEMPORARY" -> R.string.link_busy
+        "NETWORK" -> R.string.error_network
+        "PENDING" -> R.string.error_save
+        "JOURNAL" -> R.string.journal_error
         "LOGIN" -> R.string.error_login
         "DENIED" -> R.string.error_denied
         "LOCKED" -> R.string.error_locked
@@ -195,6 +215,10 @@ private fun ErrorDialog(state: DemoState, model: DemoViewModel, requestReload: (
         text = { Text(stringResource(message), Modifier.testTag("error.message")) },
         confirmButton = {
             when {
+                state.error == "PENDING" && state.open?.pending != null ->
+                    Button(model::verifySave, Modifier.testTag("error.verify")) {
+                        Text(stringResource(R.string.check_receipt))
+                    }
                 state.error == "CONFLICT" && state.open != null ->
                     Button(requestReload, Modifier.testTag("error.reload")) {
                         Text(stringResource(R.string.reload))

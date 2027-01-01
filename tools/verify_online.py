@@ -55,6 +55,10 @@ def main():
         if args.window_tests:
             desktop.append("--window-tests")
         run(out, "client", desktop, env)
+        if args.window_tests:
+            run(out, "input-window", [*PY, "tools.verify_review_window"], env)
+            require("PASS WebView2 composition" in (out / "input-window.log").read_text("utf8"),
+                    "WebView2 input fixture did not report completion")
         run(out, "online", [*PY, "pytest", "-q", "-W", "error", "-p", "no:cacheprovider",
                             "tests/test_online_service.py", "tests/mobile_online.py",
                             "tests/region_flow.py", "tests/markets_flow.py",

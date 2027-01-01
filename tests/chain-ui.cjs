@@ -7,6 +7,11 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {createHash,randomUUID}=require('node:crypto')
 
 async function installFixture(page,clip,users){
+ // Use a complete site snapshot so the fixture passes the same validation as a signed-in station.
+ const catalog=require('../config/regions.json')
+ const preset=catalog.presets.find(p=>p.country==='US')
+ const region={...catalog,...preset,revision:0,warehouse:preset.warehouses[0],factory:preset.factories[0],
+   zones:catalog.presets.map(p=>p.time_zone),currencies:catalog.presets.map(p=>p.currency)}
  const inventory={},rows=[],commands=new Map(),bytes=fs.statSync(clip).size
  const checksum=createHash('sha256').update(fs.readFileSync(clip)).digest('hex')
  const file=name=>({name,bytes,sha256:checksum})
@@ -28,7 +33,7 @@ async function installFixture(page,clip,users){
   }
   if(p==='/identity/logout'){user=null;return reply({})}
   if(p==='/identity/me')return reply({user})
-  if(p==='/region')return reply({revision:0,time_zone:'UTC',currency:'USD',zones:['UTC'],currencies:['USD'],carriers:['SIM'],platforms:['DEMO']})
+  if(p==='/region')return reply(region)
   if(p==='/lab/state')return reply(data)
   if(p==='/workbench/handoffs')return reply({pending:0})
   if(p==='/workbench/line')return reply({at:new Date().toISOString(),stops:{},board:[]})

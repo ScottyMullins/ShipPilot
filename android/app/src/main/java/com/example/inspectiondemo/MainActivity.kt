@@ -53,10 +53,12 @@ class MainActivity : ComponentActivity() {
     private var monitor: kotlinx.coroutines.Job? = null
     override fun onStart() {
         super.onStart()
+        model.foreground()
         monitor = lifecycleScope.launch { model.observeLink() }
     }
     override fun onStop() {
         monitor?.cancel()
+        if (!isChangingConfigurations) model.background()
         super.onStop()
     }
 

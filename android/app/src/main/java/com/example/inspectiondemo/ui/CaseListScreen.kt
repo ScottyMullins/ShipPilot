@@ -125,7 +125,7 @@ fun CaseListScreen(state: DemoState, model: DemoViewModel, onBack: () -> Unit, s
             items(state.visibleCases) { record ->
                 CaseCard(record) {
                     focus.clearFocus()
-                    model.openCase(record.parcel.reference)
+                    model.openCase(record)
                 }
             }
             if (state.listReady && (state.total > state.pageSize || state.page > 1)) {
