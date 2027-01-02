@@ -135,11 +135,17 @@ class Gateway:
         self.accounts = env.accounts
         self.cookie = "ship_" + env.boot.replace("-", "")
         self.lock = asyncio.Lock()
+        import threading
+        # Session verification and idle-time revocation use SQLite BEGIN IMMEDIATE.
+        # Queue briefly here instead of letting every request contend on SQLite's busy timer.
+        self.sessions = threading.Lock()
+        self.business_slots = asyncio.Semaphore(16)
         self.door = asyncio.Semaphore(4)
         self.dirty = False
 
     def authenticate(self, req, token, touch=False):
-        user = self.accounts.principal(token, touch=touch)
+        with self.sessions:
+            user = self.accounts.principal(token, touch=touch)
         expected = req.headers.get("x-user")
         require(expected is None or expected == user["username"], 401, "LOGIN_REQUIRED")
         if "sec-fetch-site" in req.headers:
@@ -411,6 +417,15 @@ class Gateway:
             if path in DOOR:
                 async with self.door:
                     response = await run_in_threadpool(self.handle, req, data)
+                await response(scope, receive, send)
+                return
+            if (path.startswith("/business/v1/") and getattr(self.env, "repo", None)
+                    and hasattr(self.env.freeze, "shared") and (not self.dirty or self.env.repo.enterprise)):
+                def participant():
+                    with self.env.freeze.shared():
+                        return self.handle(req, data)
+                async with self.business_slots:
+                    response = await run_in_threadpool(participant)
                 await response(scope, receive, send)
                 return
             held = Held()

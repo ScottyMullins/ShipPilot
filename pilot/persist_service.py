@@ -76,7 +76,8 @@ def open_generation(folder, key, secret, fresh=False, restore=None):
         guard((business / "station.sqlite3").is_file(), "MISSING_STATION")
         if restore is None:
             guard((folder / "pg/cluster.json").is_file(), "MISSING_PG")
-    with pg.cluster(folder / "pg", secret) as owner:
+    from pilot import object_store, storage_gate
+    with pg.cluster(folder / "pg", secret) as owner, object_store.generation(owner, folder, key, restore):
         if restore is not None:
             guard(pg.migrate(owner), "RESTORE_TARGET")
             pg.restore(owner, restore)
@@ -84,8 +85,13 @@ def open_generation(folder, key, secret, fresh=False, restore=None):
         env = Laboratory(owner, business, pilot=True, durable_key=keys, restored=restore is not None)
         try:
             close_permits(owner)
-            env.freeze = threading.Lock()
-            yield env
+            env.freeze = storage_gate.Gate()
+            env.business_pool = storage_gate.BusinessPool(owner)
+            try:
+                yield env
+            finally:
+                with env.freeze:
+                    env.business_pool.close()
         finally:
             env.supervisor.close()
 
@@ -162,6 +168,7 @@ class Repository:
         self.generations.mkdir(exist_ok=True)
         self.env = None
         self.stopped = threading.Event()
+        self._change_lock = threading.Lock()
 
     def save(self):
         ar.store(self.control, self.key, "control-v1", self.data)
@@ -227,6 +234,10 @@ class Repository:
         return p
 
     def change(self):
+        with self._change_lock:
+            self._changed()
+
+    def _changed(self):
         p = self.pending()
         guard(not p or not p["approved"], "PENDING_CHANGE")
         self.data["epoch"] += 1
@@ -256,10 +267,10 @@ class Repository:
             free = 0
         current = self.pending()
         last = self.data["last_auto"]
-        healthy = free >= 32 * 1024 * 1024 and not self.data["last_error"] and _recent(last, 15)
+        healthy = free >= 32 * 1024 * 1024 and not self.data["last_error"] and _recent(last, 5 if getattr(self,"vault_active",False) else 15)
         return dict(
             active=self.data["active"],
-            interval_minutes=self.interval,
+            interval_minutes=min(self.interval,4) if getattr(self,"vault_active",False) else self.interval,
             keep=self.keep,
             external=self.external,
             healthy=healthy,
@@ -332,6 +343,9 @@ class Repository:
         ar.safe(self.base)
         ar.safe(self.base.parent)
         guard(shutil.disk_usage(self.base).free >= 32 * 1024 * 1024, "NO_SPACE")
+        if getattr(self, "vault_active", False):
+            from pilot.vault import backup_space
+            backup_space(self)
         anchor_once(env.dsns["anchor"], "DEMO", env.vault, env.anchor_sign)
         from pilot.continuity_inventory import inventory
 
@@ -357,7 +371,14 @@ class Repository:
             )
             sources.extend(ar.business_sources(env, scratch / "sqlite"))
             info["files"] = len(sources)
-            size = ar.pack(self.base, self.key, info, sources)
+            if (scratch / "originals").is_dir():
+                from pilot import incremental
+                sources.extend(("originals/"+p.name,p) for p in ar.files(scratch / "originals"))
+                info["files"] = len(sources)
+                previous=next((b["id"] for b in self.data["backups"] if b["generation"]==self.data["active"]),None)
+                size=incremental.pack(self.base,self.key,info,sources,previous)
+            else:
+                size = ar.pack(self.base, self.key, info, sources)
         record = dict(info, bytes=size, verified_at=stamp(), drill=None)
         continuity.publish(self, record, packet)
         self.data["backups"].insert(0, record)
@@ -512,7 +533,7 @@ class Repository:
         if (self.pending() or {}).get("approved"):
             return False
         last = self.data["last_auto"]
-        if not force and _recent(last, self.interval):
+        if not force and _recent(last, min(self.interval, 4) if getattr(self,"vault_active",False) else self.interval):
             return False
         try:
             self.backup(kind)
@@ -593,6 +614,9 @@ class Repository:
             from pilot import enterprise
 
             enterprise.check_ledger(self, env, initial=action == "init")
+            from pilot import vault
+            managed = vault.start(self, env)
+            self.vault_active = managed
             protect(env, self.accounts, self.enterprise)
             persist_identity.migrate(self.accounts, self.data["install"], allow_legacy=action == "init", profile=self.enterprise)
             if self.enterprise:
@@ -631,6 +655,10 @@ class Repository:
             self.due(force=True)
             timer = threading.Thread(name="backup", target=self._schedule, daemon=True)
             timer.start()
+            media_worker = None
+            if managed:
+                media_worker = threading.Thread(target=vault.run, args=(self,), name="originals", daemon=True)
+                media_worker.start()
             self.fleet_timer: threading.Thread | None = None
             try:
                 if "fleet" in self.data:
@@ -653,6 +681,8 @@ class Repository:
                     del self.chain
                 self.stopped.set()
                 timer.join()
+                if media_worker:
+                    media_worker.join()
                 if self.fleet_timer:
                     self.fleet_timer.join()
                 with env.freeze:

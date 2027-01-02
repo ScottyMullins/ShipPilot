@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- **Enterprise original storage.** [Configure a separate volume, mount or private bucket](docs/original-storage.md). Verify media before releasing staging space. Keep earlier evidence and require two independent approvals for eligible deletions.
+- **Recovery and concurrency.** Resume interrupted transfers, monitor backup age and capacity, restore into a private directory and find exact order IDs with an indexed search.
+
 - **Dedicated customer sites.** [Prepare a private installation](docs/enterprise.md) with a separate account store, database, signing identity and encrypted backups. Operators enroll authenticators for administrators and supervisors. Existing sites keep their sign-in flow.
 - **Move or return records.** Verify a transfer in an empty directory and review staff access before reopening. A separate records export omits login and signing secrets.
 

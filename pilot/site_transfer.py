@@ -80,6 +80,9 @@ def export_records(repo, folder, key):
                 "select id,kind,bytes,sha from ship_business.biz_upload where sealed order by id"
             )
             for uid, kind, size, digest in reader:
+                from pilot.vault import expired
+                if expired(c, uid):
+                    continue
                 archive.valid_id(uid)
                 require(kind in business_media.MIMES, 409, "BIZ_MEDIA")
                 with (

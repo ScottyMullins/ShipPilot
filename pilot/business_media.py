@@ -19,6 +19,19 @@ MIMES = {"jpg": "image/jpeg", "png": "image/png", "mp4": "video/mp4", "mov": "vi
 @contextmanager
 def original(c, uid, size, expected):
     with SpooledTemporaryFile(max_size=2*CHUNK) as file:
+        from pilot.vault import location
+        store = location(c, uid)
+        if store:
+            try:
+                store.decode(uid, size, expected, file)
+            except Problem:
+                raise
+            except Exception as exc:
+                raise Problem(503, "VAULT_READ") from exc
+            yield file
+            return
+        from pilot.object_store import MAXIMUM, bound
+        max_size=MAXIMUM if bound(c) else LIMIT
         checksum = hashlib.sha256()
         with c.cursor(name="working_original") as rows:
             rows.execute("select part,body from ship_business.biz_part where upload=%s order by part", (uid,))
@@ -27,7 +40,7 @@ def original(c, uid, size, expected):
                 require(i == pos and len(data) == min(CHUNK, size-file.tell()), 409, "BIZ_PARTS")
                 file.write(data)
                 checksum.update(data)
-                require(file.tell() <= LIMIT, 413, "BIZ_SIZE")
+                require(file.tell() <= max_size, 413, "BIZ_SIZE")
         require(file.tell() == size and checksum.hexdigest() == expected, 409, "BIZ_DIGEST")
         file.seek(0)
         yield file

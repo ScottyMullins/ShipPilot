@@ -1,6 +1,6 @@
 # 为一家客户部署独立站点
 
-[English](enterprise.md) · [正式业务](business.zh-CN.md) · [三端构建](client-release.md)
+[English](enterprise.md) · [正式业务](business.zh-CN.md) · [三端构建](client-release.md) · [原件存储](original-storage.zh-CN.md)
 
 2.5.0 候选版本适用于一家企业、一个店铺和一个仓库。每套站点使用独立主机或隔离的虚拟机，分别保存账号、订单、原件、签名身份、快照和核验记录。安装时绑定域名、企业、店铺、仓库、地区、主管账号和随机站点编号。原有站点沿用旧登录方式，演练目录不能直接改作客户站。
 

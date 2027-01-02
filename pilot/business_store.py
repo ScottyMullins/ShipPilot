@@ -105,6 +105,9 @@ def reconcile(c):
             "select id,ref,claim,bytes,sha from ship_business.biz_upload where sealed"):
         if files.pop(uid,None)!=(ref,claim,size,checksum):
             raise RuntimeError("BUSINESS_FILE")
+        from pilot.vault import expired
+        if expired(c,uid):
+            continue
         with business_media.original(c,uid,size,checksum):
             pass
     if files:

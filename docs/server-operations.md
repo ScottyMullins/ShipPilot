@@ -19,7 +19,7 @@ set -euo pipefail
 revision=$(git rev-parse HEAD)
 git archive --format=tar.gz --output="shippilot-$revision.tar.gz" "$revision" \
   adapters config contracts core db deploy edge gateway lab ops phase2 phase3 \
-  pilot public templates tests/fixtures tools worker requirements.lock
+  pilot public templates tests/fixtures tools worker requirements.lock requirements-storage.lock
 sha256sum "shippilot-$revision.tar.gz"
 ```
 

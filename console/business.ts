@@ -16,7 +16,10 @@ export type Claim={claim_no:string,state:string,reason?:string,intake?:Leg,revie
   archive?:{fingerprint:string,sha256:string}}
 export type Item={order_no:string,tracking_no:string,carrier:string,currency?:string,total?:number,expected_g:number,
   lines:{product:string,sku:string,quantity:number,unit_g:number,price_hundredths?:number}[]}
-export type Order={order_no:string,revision:number,state:string,details:Omit<Item,'order_no'>,ship:Leg,shipment_review?:Claim,claims:Record<string,Claim>,
+export type Capacity={enabled:boolean,backend:string,used:number,reserved:number,quota:number,available:number,
+  days_left:number|null,retention_days:number,pending:number,failed:number,last_backup:string|null,alerts:string[]}
+export type Order={videoLimitMiB?:number,expired?:boolean,storage?:{version:number,frozen:boolean,closed:boolean,reason:string,retention_days:number,
+  request?:{reason:string,user:string,approvers:string[]}},order_no:string,revision:number,state:string,details:Omit<Item,'order_no'>,ship:Leg,shipment_review?:Claim,claims:Record<string,Claim>,
   source:Stamp & {batch:string,method:string,file_sha256?:string,row?:number},
   excluded?:(Stamp & {file:Original,reason:string})[],history?:(Stamp & {action:string,revision:number,claim:string,reason:string})[]}
 export type Preview={orders:Item[],rows:number,sha256:string,errors:{field:string,row:number}[]}
@@ -36,6 +39,8 @@ export function label(key:string){
     seal:t('Seal record','封存记录'),claim:t('Open return','新建退货'),attach:t('Upload original','上传原件'),
     review:t('Record review','提交复核'),request:t('Request archive','申请归档'),approve:t('Approve archive','批准归档'),
     return:t('Send back','退回复核'),withdraw:t('Withdraw archive','撤回归档'),create:t('Create order','新建订单'),
+    retention:t('Retention policy','保留策略'),freeze:t('Place hold','冻结原件'),unfreeze:t('Release hold','解除冻结'),
+    propose:t('Request deletion','申请删除原件'),vote:t('Approve deletion','批准删除'),revoke:t('Cancel request','撤回申请'),
     import:t('Import orders','导入订单'),undo:t('Cancel batch','撤销整批'),duplicate_order:t('Order already exists','订单号已存在'),
     order_conflict:t('Conflicting order fields','同单信息不一致'),duplicate_sku:t('Repeated SKU','商品编码重复'),
     columns:t('Extra columns','多余列'),line_limit:t('Over 100 lines','超过 100 个商品行'),total:t('Total out of range','合计超限'),
@@ -45,6 +50,15 @@ export function label(key:string){
 }
 export function fault(code?:string){
   const messages:Record<string,string>={
+    VAULT_EXPIRED:t('Originals retired. The audit history remains available.','原件已停用，可查看操作记录。'),
+    VAULT_HELD:t('Deletion is disabled or a hold is active.','清理未开启或原件已冻结。'),
+    VAULT_RETAINED:t('Retention applies. Legacy originals are protected.','原件仍受保留策略保护，旧版原件永久保留。'),
+    VAULT_OPEN:t('Resolve all shipment and return reviews first.','请先完成发货和全部退货单的复核。'),
+    VAULT_QUOTA:t('Storage quota reached. Contact your supervisor.','存储配额不足，请联系主管。'),
+    VAULT_SPACE:t('Disk reserve reached. No new uploads can start.','剩余空间已到安全下限，无法新建上传。'),
+    VAULT_READ:t('Originals are unavailable. Contact a supervisor.','原件暂不可用，请联系主管。'),
+    VAULT_INVALID:t('Storage verification failed. Stop and contact an administrator.','存储校验失败，请暂停操作并联系管理员。'),
+    BIZ_BUSY:t('A backup is in progress. Retry when it finishes.','备份进行中，请稍后重试。'),
     BIZ_ACCESS_CHANGED:t('Access changed. Reopen Business.','授权已变更，请重新进入正式业务。'),
     BIZ_DENIED:t('Access denied. Check your role with a supervisor.','无权操作，请联系主管核对岗位。'),
     BIZ_STATE:t('This record cannot be changed now. Reload it and check the stage.','当前记录不可修改，请刷新核对进度。'),
@@ -109,7 +123,7 @@ export async function stage(file:File,order:Order,claim:string,revision:number,p
   const match=/\.(jpg|jpeg|png|mp4|mov)$/i.exec(file.name)
   if(!match||!file.size)throw fail('BIZ_MEDIA')
   const kind=match[1].toLowerCase().replace('jpeg','jpg')
-  if(file.size>1024**2*(['jpg','png'].includes(kind)?16:128))throw fail('BIZ_SIZE')
+  if(file.size>1024**2*(['jpg','png'].includes(kind)?16:(order.videoLimitMiB??128)))throw fail('BIZ_SIZE')
   const sha256=await sha(file)
   check()
   const {upload,parts,chunk}:{upload:string,parts:number[],chunk:number}=await request(base+'begin',scope(revision),

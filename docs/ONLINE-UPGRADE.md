@@ -10,7 +10,7 @@ On the build machine, use a clean checkout with the tested assets committed. In 
 
 ```powershell
 $id = git rev-parse HEAD
-git archive --format=tar.gz --output="shippilot-$id.tar.gz" $id adapters config contracts core db deploy edge gateway lab ops phase2 phase3 pilot public templates tests/fixtures tools worker requirements.lock
+git archive --format=tar.gz --output="shippilot-$id.tar.gz" $id adapters config contracts core db deploy edge gateway lab ops phase2 phase3 pilot public templates tests/fixtures tools worker requirements.lock requirements-storage.lock
 Get-FileHash -Algorithm SHA256 "shippilot-$id.tar.gz"
 ```
 

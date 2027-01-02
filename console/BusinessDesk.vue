@@ -7,7 +7,7 @@ import LanguagePicker from './LanguagePicker.vue'
 import OnlineStatus from './OnlineStatus.vue'
 import {region,siteStamp} from './region'
 import {base,binary,blank,encode,fail,fault,label,labels,query,save,scope,stage,t,
-  type Access,type Claim,type List,type Order,type Original,type Preview} from './business'
+  type Capacity,type Access,type Claim,type List,type Order,type Original,type Preview} from './business'
 
 const confirmClear=()=>{if(leave()&&window.confirm(t('Only clear after checking the record with your supervisor. Continue?','请先和主管核对记录。确认移除本机提醒？')))remember('')}
 const decision=ref(''),draft=ref('')
@@ -24,6 +24,13 @@ function exclude(file:Original){
 const emit=defineEmits<{exit:[],logout:[]}>()
 const owner=principal.value!,manager=can('manage'),desk=manager||can('service')
 const access=ref<Access>(),selected=ref<string[]>([]),settings=ref(false),enabled=ref(false)
+const exact=ref(false),capacity=ref<Capacity>(),unknown=ref(false)
+const space=(n:number)=>new Intl.NumberFormat(region.value.locale,{maximumFractionDigits:1}).format(n/1048576)+' MiB'
+const warnings=computed<Record<string,string>>(()=>({
+  OFFLINE:t('Storage offline','存储离线'),CAPACITY:t('Storage running low','存储余量不足'),
+  QUEUE:t('Originals waiting for verification','原件等待核验'),STAGING:t('Upload disk running low','上传暂存空间不足'),
+  BACKUP:t('Check the latest backup','请检查最新备份')
+}))
 const list=ref<List>(),search=ref(''),order=ref<Order>(),id=ref(''),tab=ref<'list'|'create'|'edit'|'import'>('list')
 const busy=ref(false),problem=ref(''),notice=ref(''),dirty=ref(false),progress=ref(-1)
 const form=ref(blank()),preview=ref<Preview>(),offset=ref(0),note=ref(''),newClaim=ref(''),batchReason=ref('')
@@ -57,6 +64,7 @@ function clear(){
 function close(){
   clear()
   access.value=list.value=order.value=undefined
+  exact.value=false;capacity.value=undefined;unknown.value=false
   settings.value=false;id.value=search.value='';tab.value='list'
 }
 function leave(){
@@ -109,9 +117,36 @@ async function send(action:string,value:unknown){
     return lookup()
   }
 }
+async function metrics(){
+  if(!manager||!owner.site_id||!access.value?.authorized)return
+  const prior=access.value
+  try{
+    const data:Capacity=await api('storage')
+    check()
+    if(prior===access.value){capacity.value=data;unknown.value=false}
+  }catch(e){
+    if(prior!==access.value)return
+    capacity.value=undefined;unknown.value=true
+    if((e as {status?:number}).status===403)report(e)
+  }
+}
+function retain(op:'freeze'|'unfreeze'|'propose'|'approve'|'cancel'){
+  const doc=order.value, record=doc?.storage
+  if(!doc||!record||busy.value||dirty.value||pending.value)return
+  const caption=label(op==='approve'?'vote':op==='cancel'?'revoke':op)
+  const why=window.prompt([caption,doc.order_no,t('Enter a reason (1–250 characters)','请填写原因（1 至 250 个字符）')].join(' · '))?.trim()
+  if(!why)return
+  if(why.length>250){problem.value=t('Reason exceeds 250 characters.','原因不能超过 250 个字符。');return}
+  if(op==='approve'&&!window.confirm(doc.order_no+' · '+t('The second independent approval permanently retires all originals on this order. Continue?','第二名独立主管批准后，将永久停用并清理该订单的全部原件。继续吗？')))return
+  void run(async()=>{
+    await send('retention',{ref:doc.order_no,operation:op,revision:doc.revision,version:record.version,reason:why})
+    await read(doc.order_no,id.value)
+  })
+}
 async function browse(page=1){
-  const result=await api('orders?'+query({q:search.value,page:String(page)}))
+  const result=await api('orders?'+query({q:search.value,page:String(page),...(exact.value&&search.value.trim()?{exact:'1'}:{})}))
   clear();order.value=undefined;id.value='';tab.value='list';list.value=result
+  await metrics()
 }
 async function init(){
   const data:Access=await api('access')
@@ -223,6 +258,7 @@ async function recheck(){
   const prev=access.value
   try{
     const next:Access=await api('access')
+    if(prev===access.value&&!order.value&&!settings.value&&tab.value==='list')await metrics()
     if(prev===access.value&&(prev.revision!==next.revision||prev.authorized!==next.authorized))report(fail('BIZ_ACCESS_CHANGED'))
   }catch(e){if((e as {status?:number}).status===403)report(e)}
 }
@@ -288,8 +324,21 @@ onUnmounted(()=>{
       </section>
       <template v-else-if="access?.authorized">
         <template v-if="tab==='list'&&!order">
+          <p role="status" v-if="unknown">{{t('Storage status unavailable. Check again before uploading.','暂时无法查看存储状态。上传前请重新检查。')}}</p>
+          <details v-if="capacity?.enabled" data-testid="vault-status">
+            <summary>{{t('Original storage','原件存储')}} · {{space(capacity.used)}} / {{space(capacity.quota)}} · {{capacity.backend.toUpperCase()}}
+              <strong role="status" v-for="a in capacity.alerts" :key="a"> · {{warnings[a]||a}}</strong>
+            </summary>
+            <progress :value="capacity.used+capacity.reserved" :max="capacity.quota" :aria-label="t('Storage used','已用空间')"/>
+            <p>{{t('Reserved for uploads','上传已预留')}} {{space(capacity.reserved)}} · {{t('Available','可用')}} {{space(capacity.available)}}
+              · {{capacity.days_left==null?t('No recent growth','近期无增量'):t('Estimated days left at the last 7-day rate','按近七天增量预计剩余天数')+' '+capacity.days_left}}</p>
+            <p>{{t('Pending','待处理')}} {{capacity.pending}} · {{t('Failed','失败')}} {{capacity.failed}} · {{t('Last automatic backup','上次自动备份')}} {{capacity.last_backup?siteStamp(capacity.last_backup):'—'}}</p>
+            <p>{{capacity.retention_days?t('Minimum retention (days)','最短保留天数')+' '+capacity.retention_days:t('Deletion is off','清理已关闭')}}</p>
+            <button @click="run(metrics)">{{t('Refresh status','刷新状态')}}</button>
+          </details>
           <form class="row" @submit.prevent="run(()=>browse())">
             <input type="search" name="query" v-model="search" maxlength="80" :placeholder="t('Order, tracking or exact return ID','订单号、运单号或完整退货号')" :aria-label="t('Find an order','查询订单')">
+            <label><input type="checkbox" v-model="exact" data-testid="exact-order">{{t('Exact order ID','精确匹配订单号')}}</label>
             <button data-testid="biz-search">{{t('Search','查询')}}</button>
             <button type="button" v-if="desk" @click="start('create')" data-testid="biz-create">{{label('create')}}</button>
             <button type="button" class="primary" v-if="desk" @click="start('import')" data-testid="biz-import">{{label('import')}}</button>
@@ -358,6 +407,23 @@ onUnmounted(()=>{
             <button data-testid="biz-refresh" @click="run(()=>read(order!.order_no,id),true)">{{t('Refresh order','刷新订单')}}</button>
             <button v-if="editable&&order.details.lines.length===1" @click="start('edit')">{{label('edit')}}</button>
           </div>
+          <p v-if="order.expired" role="status">{{fault('VAULT_EXPIRED')}}</p>
+          <section v-else-if="order.storage" data-testid="vault-policy">
+            <b>{{order.storage.frozen?t('Originals on hold','原件已冻结'):t('Original retention','原件保留策略')}}</b>
+            <span v-if="order.storage.frozen"> · {{order.storage.reason}}</span>
+            <span v-else> · {{order.storage.retention_days?t('Minimum days','最短保留天数')+' '+order.storage.retention_days:t('Deletion is off','清理已关闭')}}</span>
+            <p v-if="order.storage.request">{{t('Delete all originals','申请删除所有原件')}} · {{order.storage.request.user}} · {{order.storage.request.reason}}
+               · {{t('Independent approvals','独立批准')}} {{order.storage.request.approvers.length}} / 2</p>
+            <fieldset :disabled="busy||dirty||!!pending" class="row">
+              <legend>{{t('Changes require a reason. A hold cancels a pending request.','变更须注明原因。冻结会撤销待审批申请。')}}</legend>
+              <button v-if="manager&&can('approve')" data-testid="vault-hold" @click="retain(order.storage.frozen?'unfreeze':'freeze')">{{label(order.storage.frozen?'unfreeze':'freeze')}}</button>
+              <template v-if="order.storage.request">
+                <button v-if="manager&&can('approve')" @click="retain('cancel')">{{label('revoke')}}</button>
+                <button v-if="manager&&can('approve')&&order.storage.request.user!==owner.username&&!order.storage.request.approvers.includes(owner.username)" @click="retain('approve')">{{label('vote')}}</button>
+              </template>
+              <button v-else-if="order.storage.retention_days&&!order.storage.frozen&&order.state==='SHIPPED'" @click="retain('propose')">{{label('propose')}}</button>
+            </fieldset>
+          </section>
           <div class="split">
             <div>
               <section>
@@ -385,7 +451,7 @@ onUnmounted(()=>{
                 <button v-for="c in order.claims" class="pick" :key="c.claim_no" :data-claim="c.claim_no" :aria-pressed="c.claim_no===id" @click="choose(c.claim_no)">
                   {{c.claim_no}} · {{label(c.state)}}
                 </button>
-                <form v-if="desk&&!other('claim')" @input="mark('claim')" @submit.prevent="run(()=>change('claim',note,newClaim.trim()))">
+                <form v-if="!order.expired&&desk&&!other('claim')" @input="mark('claim')" @submit.prevent="run(()=>change('claim',note,newClaim.trim()))">
                   <label>{{t('New return ID','新退货单号')}}<input name="claim" v-model="newClaim" maxlength="80" required></label>
                   <label>{{t('Return reason','退货原因')}}<input name="reason" v-model="note" maxlength="250" required></label>
                   <button data-testid="biz-claim" :disabled="!note.trim()||!newClaim.trim()">{{label('claim')}}</button>
@@ -429,7 +495,7 @@ onUnmounted(()=>{
                 </form>
                 <h3>{{t('Original files','原始文件')}} · {{leg.media.length}}</h3>
                 <template v-if="capture">
-                  <p>{{t('Use authorized, unedited files only. JPEG / PNG ≤16 MiB, MP4 / MOV ≤128 MiB and 15 min. Up to 32 files and 256 MiB per record. Select the same file to resume within 24 hours.','仅限已获授权的未编辑文件。JPEG / PNG ≤16 MiB，MP4 / MOV ≤128 MiB 且不超过 15 分钟。每次发货或退货最多 32 个文件、256 MiB。24 小时内重新选择原文件可续传。')}}</p>
+                  <p>{{t('Use authorized, unedited files only. JPEG / PNG ≤16 MiB, MP4 / MOV ≤'+(order.videoLimitMiB??128)+' MiB and 15 min. Up to 32 files and 256 MiB per record. Select the same file to resume within 24 hours.','仅限已获授权的未编辑文件。JPEG / PNG ≤16 MiB，MP4 / MOV ≤'+(order.videoLimitMiB??128)+' MiB 且不超过 15 分钟。每次发货或退货最多 32 个文件、256 MiB。24 小时内重新选择原文件可续传。')}}</p>
                   <label class="file-pick">{{t('Choose a photo or video','选择照片或视频')}}
                     <input :disabled="dirty" type="file" name="original" accept=".jpg,.jpeg,.png,.mp4,.mov" :aria-label="label('attach')" @change="upload">
                   </label>
@@ -437,7 +503,7 @@ onUnmounted(()=>{
                 <div v-for="f in leg.media" class="line" :key="f.id">
                   <b>{{f.kind.toUpperCase()}} · {{f.width}} × {{f.height}} · {{f.bytes.toLocaleString()}} B</b>
                   <small>{{f.by}} · {{siteStamp(f.at)}}</small><code>{{f.sha256}}</code>
-                  <div v-if="original" class="row">
+                  <div v-if="original&&!order.expired" class="row">
                     <button @click="run(()=>download(f,true))">{{t('Preview','预览')}}</button>
                     <button @click="run(()=>download(f))">{{t('Save original','下载原件')}}</button>
                     <button v-if="capture&&manager" @click="exclude(f)">{{label('exclude')}}</button>
@@ -463,7 +529,7 @@ onUnmounted(()=>{
                   <button v-if="manager&&can('approve')" class="primary" data-testid="biz-export" @click="run(()=>download())">{{t('Verify and download ZIP','核验并下载 ZIP')}}</button>
                   <label v-if="checksum">ZIP SHA-256<code data-testid="biz-digest">{{checksum}}</code></label>
                 </div>
-                <form v-if="!other('decision')&&(manager||can('risk')&&claim.state==='REVIEW'||desk&&claim.state==='REVIEWED')" @input="mark('decision')" @submit.prevent>
+                <form v-if="!order.expired&&!other('decision')&&(manager||can('risk')&&claim.state==='REVIEW'||desk&&claim.state==='REVIEWED')" @input="mark('decision')" @submit.prevent>
                   <label>{{t('Record your decision and reason','填写处理意见和依据')}}<textarea name="decision" v-model="decision" maxlength="500" rows="3"/></label>
                   <div class="row">
                     <button v-if="claim.state==='REVIEW'&&(manager||can('risk'))" :disabled="!decision.trim()" data-testid="biz-review" @click="run(()=>change('review',decision))">{{label('review')}}</button>
