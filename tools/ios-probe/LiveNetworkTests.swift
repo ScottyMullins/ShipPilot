@@ -41,4 +41,29 @@ final class LiveNetworkTests: XCTestCase {
             XCTFail("NETCHECK boundary \(e.domain) code \(e.code)")
         }
     }
+
+    @MainActor
+    func testBusinessEntry() async throws {
+        let home = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "ShipPilotOrigin") as? String)
+        let target = try XCTUnwrap(OnlineAPI().businessURL)
+        XCTAssertTrue(target.absoluteString == home + "/?business=1")
+        let options = URLSessionConfiguration.ephemeral
+        options.httpCookieStorage = nil
+        options.urlCredentialStorage = nil
+        options.urlCache = nil
+        options.timeoutIntervalForResource = 40
+        let session = URLSession(configuration: options)
+        defer { session.invalidateAndCancel() }
+        let (bytes, response) = try await session.data(from: target)
+        XCTAssertTrue(response.url == target)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+        XCTAssertTrue(String(decoding: bytes, as: UTF8.self).contains("/assets/index-"))
+        let denied = try XCTUnwrap(URL(string: home + "/business/v1/orders"))
+        var req = URLRequest(url: denied)
+        req.setValue("1", forHTTPHeaderField: "X-Workbench")
+        req.setValue("1", forHTTPHeaderField: "X-Active")
+        let (_, result) = try await session.data(for: req)
+        XCTAssertEqual((result as? HTTPURLResponse)?.statusCode, 401)
+        XCTAssertTrue(result.url == denied)
+    }
 }
