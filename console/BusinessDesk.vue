@@ -3,6 +3,7 @@ import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {principal,can} from './identity'
 import {request} from './session'
 import {hosted} from './workbench'
+import InspectionPanel from './InspectionPanel.vue'
 import LanguagePicker from './LanguagePicker.vue'
 import OnlineStatus from './OnlineStatus.vue'
 import {region,siteStamp} from './region'
@@ -35,6 +36,7 @@ const list=ref<List>(),search=ref(''),order=ref<Order>(),id=ref(''),tab=ref<'lis
 const busy=ref(false),problem=ref(''),notice=ref(''),dirty=ref(false),progress=ref(-1)
 const form=ref(blank()),preview=ref<Preview>(),offset=ref(0),note=ref(''),newClaim=ref(''),batchReason=ref('')
 const weight=ref({gross_g:'',tare_g:'0',other_g:'0'})
+const inspectionDirty=ref(false)
 const showing=ref(''),video=ref(false),checksum=ref(''),pending=ref('')
 const claim=computed<Claim|undefined>(()=>id.value&&order.value&&Object.hasOwn(order.value.claims,id.value)?order.value.claims[id.value]:id.value?undefined:order.value?.shipment_review)
 const leg=computed(()=>claim.value?.intake??order.value?.ship)
@@ -54,6 +56,7 @@ function hide(){
   showing.value=''
 }
 function clear(){
+  inspectionDirty.value=false
   hide()
   draft.value='';dirty.value=false
   decision.value=note.value=newClaim.value=batchReason.value=checksum.value=''
@@ -68,7 +71,7 @@ function close(){
   settings.value=false;id.value=search.value='';tab.value='list'
 }
 function leave(){
-  return !busy.value&&(!dirty.value||window.confirm(t('Discard unsaved fields?','放弃未保存的输入？')))
+  return !busy.value&&(!(dirty.value||inspectionDirty.value)||window.confirm(t('Discard unsaved fields?','放弃未保存的输入？')))
 }
 function report(error:unknown){
   const e=error as {code?:string,status?:number}
@@ -252,7 +255,7 @@ async function download(f?:Original,view=false){
   }
   notice.value=t('SHA-256 verified','SHA-256 校验通过')
 }
-function before(e:BeforeUnloadEvent){if(dirty.value||busy.value){e.preventDefault();e.returnValue=true}}
+function before(e:BeforeUnloadEvent){if(dirty.value||inspectionDirty.value||busy.value){e.preventDefault();e.returnValue=true}}
 async function recheck(){
   if(!access.value||busy.value||document.hidden)return
   const prev=access.value
@@ -324,6 +327,8 @@ onUnmounted(()=>{
       </section>
       <template v-else-if="access?.authorized">
         <template v-if="tab==='list'&&!order">
+          <InspectionPanel v-if="hosted&&(manager||can('risk'))" :key="access.revision" claim="" :api="api" :send="send"
+            @denied="report" @open="(ref,claim)=>run(()=>read(ref,claim),true)"/>
           <p role="status" v-if="unknown">{{t('Storage status unavailable. Check again before uploading.','暂时无法查看存储状态。上传前请重新检查。')}}</p>
           <details v-if="capacity?.enabled" data-testid="vault-status">
             <summary>{{t('Original storage','原件存储')}} · {{space(capacity.used)}} / {{space(capacity.quota)}} · {{capacity.backend.toUpperCase()}}
@@ -517,6 +522,9 @@ onUnmounted(()=>{
                 <p v-if="leg.sealed">{{t('Sealed','已封存')}} · {{leg.sealed.by}} · {{siteStamp(leg.sealed.at)}}</p>
                 <button v-if="capture" class="primary" data-testid="biz-seal" :disabled="!leg.media.length||!leg.weight||dirty" @click="run(()=>change('seal',null))">{{label('seal')}}</button>
               </section>
+              <InspectionPanel v-if="hosted&&!order.expired&&(manager||can('risk'))" :order="order" :claim="id"
+                :key="JSON.stringify([access.revision,order.order_no,id,order.revision])" :api="api" :send="send"
+                @dirty="v=>inspectionDirty=v" @denied="report"/>
               <section v-if="claim&&claim.state!=='RECEIVING'">
                 <h2>{{t('Evidence review','证据复核')}}</h2>
                 <div v-for="entry in [claim.review,claim.request,claim.returned,claim.withdrawn].filter(Boolean)" :key="entry!.at" class="line">

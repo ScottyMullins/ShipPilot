@@ -34,6 +34,8 @@ export function label(key:string){
     PACKING:t('Packing','待发货'),SHIPPED:t('Shipped','已发货'),CANCELLED:t('Cancelled','已作废'),
     RECEIVING:t('Receiving','待收货'),REVIEW:t('Awaiting review','待复核'),REVIEWED:t('Reviewed','已复核'),
     REQUESTED:t('Approval pending','待批准'),APPROVED:t('Archived','已归档'),
+    'inspect-policy':t('AI sharing policy','识别授权设置'),'inspect-send':t('Inspection request','识别请求'),
+    'inspect-cancel':t('Cancel request','取消识别'),'inspect-review':t('Independent review','独立复核'),
     exclude:t('Exclude original','排除错传原件'),
     edit:t('Edit order','编辑订单'),cancel:t('Cancel order','作废订单'),weight:t('Manual weight','人工称重'),
     seal:t('Seal record','封存记录'),claim:t('Open return','新建退货'),attach:t('Upload original','上传原件'),

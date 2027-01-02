@@ -1,0 +1,31 @@
+.inspect{margin:16px 0;padding:16px;background:white;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.inspect *{box-sizing:border-box;min-width:0}
+.toggle,.actions,.check{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toggle{width:100%;text-align:left;font-size:17px;border:none;padding:0}
+.actions{margin:12px 0}
+.actions>:first-child,.toggle>:first-child{margin-right:auto}
+button,select,textarea,input{font:inherit;color:var(--ink);padding:8px 10px;min-height:42px;max-width:100%;background:white;border:1px solid #94afba;border-radius:7px}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;margin:3px 0 8px}
+button{cursor:pointer;font-weight:600;color:var(--blue)}
+button:hover{border-color:var(--blue);background:#f3f7fa}
+button.go{background:var(--green);color:white}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #207eb2;outline-offset:2px}
+h3{font-size:16px;margin:16px 0 6px}
+small,label,figcaption{color:var(--muted);font-size:14px}
+img{display:block;max-width:100%;max-height:410px;object-fit:contain}
+figure{margin:12px 0}
+.check{margin:10px 0;flex-wrap:nowrap}
+.check input{min-height:21px;flex:none;width:21px;accent-color:var(--green)}
+.badge{display:inline-block;background:#e4f3ef;color:#075447;border-radius:6px;padding:4px 9px;font-size:13px;margin:2px}
+.card,.view{border-top:1px solid var(--line);padding:12px 0}
+.view p{margin:2px 0}
+.metrics,.area{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr))}
+.metrics>div{padding:12px;background:#f0f6f8;border-radius:8px}
+.metrics b{display:block;font-size:19px}
+.area{grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;margin:12px 0}
+.area span,.area button{grid-column:1/-1}
+.area input{padding:4px}
+.warning,[role=alert]{padding:9px 12px;margin:6px 0;color:#774507;background:#fff3db;border-left:3px solid #ba7418}
+.joblink{display:block;text-align:left;margin:5px 0}
+@media(max-width:500px){.inspect{padding:10px}.area{grid-template-columns:repeat(2,minmax(0,1fr))}}

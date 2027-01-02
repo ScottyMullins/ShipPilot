@@ -8,7 +8,7 @@ Sign in to the managed Windows or web workstation. Select **Practice → Busines
 
 Business access starts closed. A supervisor opens **Access**, checks **Enable business operations**, chooses named staff, keeps their own account selected and saves. Include an after-sales operator and a different approving supervisor. Existing role restrictions still apply. Changes to a person's account revision require renewed access. Keep a second authorized supervisor for continuity.
 
-Only the authorized site may handle customer material. Use generated data on trial installations. The business desk uses a separate schema on the same database and backup system. It does not copy practice data or send uploads to cloud AI, stores or devices. Closing access retains the records. Treat database backups as sensitive.
+Only the authorized site may handle customer material. Use generated data on trial installations. The business desk uses a separate schema on the same database and backup system. Practice data stays separate. Originals stay on the site or in its configured storage. From 2.7.0, [supervised inspection](business-inspection.md) can send approved JPEG previews to the cloud provider. Sharing starts off. Closing access retains the records. Treat database backups as sensitive.
 
 ## Record the order
 

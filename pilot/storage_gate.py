@@ -61,8 +61,8 @@ class Gate:
 def write_lock(c, route, data, name):
     """Configuration and multi-order changes exclude all other writers. Single orders can overlap."""
     action = data.get("action")
-    single = route == "command" and action not in ("configure", "import", "undo")
-    if not single and route not in ("begin", "part", "abandon", "preview"):
+    single = route == "command" and action not in ("configure", "import", "undo", "inspect-policy", "inspect-send")
+    if not single and route not in ("begin", "part", "abandon", "preview", "inspect-preview", "inspect-view"):
         c.execute("select pg_advisory_xact_lock(580223,240)")
         return
     c.execute("select pg_advisory_xact_lock_shared(580223,240)")
@@ -71,6 +71,8 @@ def write_lock(c, route, data, name):
         if isinstance(text, str):
             c.execute("select pg_advisory_xact_lock(%s::int, hashtext(%s))", (kind, text))
 
+    if route in ("inspect-preview", "inspect-view"):
+        lock(262, data.get("ref"))
     if single:
         lock(261, data.get("command"))
         value = data.get("value")
