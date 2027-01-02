@@ -8,6 +8,7 @@ Use the managed site for shared online work. Use a separate Windows lab for simu
 
 | Task | Start here | Check before proceeding |
 | --- | --- | --- |
+| Read the technical report | [Technical report 2.4.0 (PDF)](reports/ShipPilot-2.4.0-Technical-Report.pdf) · [中文版 (PDF)](reports/ShipPilot-2.4.0-Technical-Report.zh-CN.pdf) | Architecture, workflow, tests and current limits |
 | Enable business records | [Business desk](business.md) · [简体中文](business.zh-CN.md) | Named staff and a verified backup |
 | Connect a Windows PC | [Online workstation](ONLINE.md) | Managed site, authorized account and WebView2 |
 | Connect an Android phone | [Android client](../android/README.md) | Authorized account and network access |

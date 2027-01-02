@@ -1,6 +1,6 @@
 ![ShipPilot](docs/images/shippilot.svg)
 
-**English** · [简体中文](README.zh-CN.md) · [Get started](#try-shippilot) · [Docs](docs/README.md)
+**English** · [简体中文](README.zh-CN.md) · [Get started](#try-shippilot) · [Docs](docs/README.md) · [Technical report (PDF)](docs/reports/ShipPilot-2.4.0-Technical-Report.pdf)
 
 # Evidence for shipping and returns
 
@@ -108,6 +108,6 @@ Use `.\verify-baseline.cmd --mode full` for the complete historical baseline. Fo
 | Data and deployment | [Database](db) · [API contracts](contracts) · [Deployment](deploy) |
 | Verification | [Tests](tests) · [Tools](tools) · [Acceptance archive](docs/README.md#acceptance-archive) |
 
-[Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Release notes](CHANGELOG.md)
+[Technical report (EN)](docs/reports/ShipPilot-2.4.0-Technical-Report.pdf) · [技术报告 (中文)](docs/reports/ShipPilot-2.4.0-Technical-Report.zh-CN.pdf) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Release notes](CHANGELOG.md)
 
 ShipPilot is available under the [MIT License](LICENSE). Third-party components retain their own licenses. Keep the WebView2 and Cronet notices with the respective client distributions.
