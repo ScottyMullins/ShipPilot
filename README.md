@@ -38,7 +38,9 @@ After a supervisor generates the [practice orders](docs/order-center-and-simulat
 2. **Account for the weight.** Compare the packing and unpacking records. Check the goods, packaging and any ice packs separately before drawing a conclusion.
 3. **Record the review.** Ask for missing evidence or explain the finding. If after-sales requests a signed export, a different supervisor checks the originals and approves the package. The recipient can [verify it offline](docs/order-evidence.md).
 
-**Optional AI review.** An authorized supervisor can crop a synthetic image, check the preview and approve a [cloud analysis](docs/cloud-recognition-and-review.md). Each request may incur a charge. Reviewers compare the result with the original and can continue manually if the service is unavailable. AI cannot issue a refund or assign fault.
+**Business inspection · 2.7.0 preview.** Compare shipments with returns using [approved images and video frames](docs/business-inspection.md). Sharing starts off and requires a supervisor for each request. A different reviewer records the assessment.
+
+**Optional practice AI review.** An authorized supervisor can crop a synthetic image, check the preview and approve a [cloud analysis](docs/cloud-recognition-and-review.md). Each request may incur a charge. Reviewers compare the result with the original and can continue manually if the service is unavailable. AI cannot issue a refund or assign fault.
 
 <details>
 <summary>See how the five teams share the work queue</summary>

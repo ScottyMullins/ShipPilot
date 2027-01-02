@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- **Business AI checks.** [Preview and approve selected views](docs/business-inspection.md) for shipment or return comparison. A separate risk reviewer checks the evidence. Sharing starts off.
+- **Spending and recovery.** Review usage, limits and uncertain charges. Interrupted requests stay on hold until a person checks them.
+
 - **Enterprise original storage.** [Configure a separate volume, mount or private bucket](docs/original-storage.md). Verify media before releasing staging space. Keep earlier evidence and require two independent approvals for eligible deletions.
 - **Recovery and concurrency.** Resume interrupted transfers, monitor backup age and capacity, restore into a private directory and find exact order IDs with an indexed search.
 

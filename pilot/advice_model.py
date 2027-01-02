@@ -122,7 +122,11 @@ def jpeg(raw, area):
         raise Problem(422, "AI_PHOTO") from exc
 
 
-def parse(content, total):
+def parse(content, total, *, business=False):
+    options = OPTIONS
+    if business:
+        from pilot.inspection_risk import BUSINESS_OPTIONS
+        options = BUSINESS_OPTIONS
     try:
         if not isinstance(content, str) or not 0 < len(content) <= 12000:
             raise ValueError
@@ -140,7 +144,7 @@ def parse(content, total):
                 or row["slot"] != i
             ):
                 raise ValueError
-            if any(row[k] not in allowed for k, allowed in OPTIONS.items()):
+            if any(row[k] not in allowed for k, allowed in options.items()):
                 raise ValueError
             if row["mark"] in ("NORMAL", "UNKNOWN"):
                 row["zone"] = "UNKNOWN"
@@ -148,7 +152,7 @@ def parse(content, total):
             if n is not None and (type(n) is not int or not 1 <= n <= 999):
                 raise ValueError
             code = row["code"]
-            if code is not None and (type(code) is not str or not MARKER.fullmatch(code)):
+            if code is not None and (business or type(code) is not str or not MARKER.fullmatch(code)):
                 raise ValueError
             if row["quality"] != "CLEAR" or row["confidence"] != "HIGH":
                 row.update(count=None, code=None)
@@ -193,12 +197,17 @@ def for_review(outcome, pictures):
     ])
 
 
-def cloud(pictures):
+def cloud(pictures, *, business=False):
     if not settings()["enabled"]:
         raise ProviderError("DISABLED")
     if not 1 <= len(pictures) <= 4 or sum(map(len, pictures)) > 4 * 1024 * 1024:
         raise ProviderError("INPUT_LIMIT")
-    parts = [dict(type="text", text=f"共 {len(pictures)} 图，按顺序只返回 JSON。")]
+    prompt = SYSTEM
+    if business:
+        from pilot.inspection_risk import PROMPT as prompt
+    instruction = (f"Inspect {len(pictures)} views in order. Return JSON only." if business
+                   else f"共 {len(pictures)} 图，按顺序只返回 JSON。")
+    parts = [dict(type="text", text=instruction)]
     for photo in pictures:
         parts.append(
             dict(
@@ -208,7 +217,7 @@ def cloud(pictures):
         )
     payload = dict(
         model=MODEL,
-        messages=[dict(role="system", content=SYSTEM), dict(role="user", content=parts)],
+        messages=[dict(role="system", content=prompt), dict(role="user", content=parts)],
         reasoning_effort=EFFORT,
         response_format=dict(type="json_object"),
         max_tokens=8192,
@@ -260,7 +269,7 @@ def cloud(pictures):
         (choice,) = obj["choices"]
         if choice["finish_reason"] != "stop" or choice["message"]["role"] != "assistant":
             raise ProviderError("INCOMPLETE")
-        frames = parse(choice["message"]["content"], len(pictures))
+        frames = parse(choice["message"]["content"], len(pictures), business=business)
         return dict(frames=frames, model=MODEL, tokens=cost, effort=EFFORT, usage=usage,
                     effort_echoed="reasoning_effort" in obj,
                     elapsed_ms=round(1000 * (time.monotonic() - started)))

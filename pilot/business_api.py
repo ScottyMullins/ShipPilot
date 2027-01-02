@@ -148,6 +148,10 @@ def receipt(c,user,cmd):
 
 def execute(c,env,user,rights,cfg,op,b,cmd):
     name=user["username"]
+    if op.startswith("inspect-"):
+        from pilot import inspection
+        valid(op in inspection.COMMANDS)
+        return inspection.command(c,env.repo,user,rights,cfg,op,b,cmd)
     if op=="retention":
         from pilot import vault
         return vault.manage(c,env,name,rights,cmd,data=b)
@@ -201,6 +205,9 @@ def dispatch(c,repo,req,user,data):
         require(req.headers.getlist("x-business-mode")==["BUSINESS"],403,"BIZ_MODE")
         require(req.headers.getlist("x-business-scope")==[str(cfg[0])],409,"BIZ_ACCESS_CHANGED")
     if not post:
+        if route=="inspection":
+            from pilot import inspection
+            return reply(inspection.read(c,repo,user,rights,cfg,q))
         if route=="storage":
             fields(q,"")
             allowed("manage" in rights)
@@ -225,6 +232,9 @@ def dispatch(c,repo,req,user,data):
         allowed(rights & {"manage","service"})
         return reply(orders.read_sheet(c,data))
     require(not repo.data.get("protection") and not switch_policy.suspended(env,"service"),409,"BIZ_HOLD")
+    if route in ("inspect-preview","inspect-view"):
+        from pilot import inspection
+        return reply(inspection.preview(c,repo,user,rights,cfg,data,route=="inspect-view"))
     if route=="abandon":
         fields(data,"upload")
         uid=data["upload"]
@@ -256,7 +266,11 @@ def handle(repo,req,user,data):
     try:
         pool=getattr(repo.env,"business_pool",None)
         with (pool.checkout() if pool else psycopg.connect(repo.env.owner)) as c:
-            return dispatch(c,repo,req,user,data)
+            response=dispatch(c,repo,req,user,data)
+        if (req.method=="POST" and req.url.path==ROUTE+"command" and data.get("action")=="inspect-send"
+                and hasattr(repo,"inspection_wake")):
+            repo.inspection_wake.set()
+        return response
     except Problem:
         raise
     except (ValueError,TypeError,KeyError,OverflowError,RecursionError) as exc:

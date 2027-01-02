@@ -10,6 +10,7 @@ Use the managed site for shared online work. Use a separate Windows lab for simu
 | --- | --- | --- |
 | Read the technical report | [Technical report 2.4.0 (PDF)](reports/ShipPilot-2.4.0-Technical-Report.pdf) · [中文版 (PDF)](reports/ShipPilot-2.4.0-Technical-Report.zh-CN.pdf) | Architecture, workflow, tests and current limits |
 | Enable business records | [Business desk](business.md) · [简体中文](business.zh-CN.md) | Named staff and a verified backup |
+| Check shipment or return evidence | [Supervised inspection](business-inspection.md) · [简体中文](business-inspection.zh-CN.md) | Approved views, spending limit and a separate reviewer |
 | Connect a Windows PC | [Online workstation](ONLINE.md) | Managed site, authorized account and WebView2 |
 | Connect an Android phone | [Android client](../android/README.md) | Authorized account and network access |
 | Connect an iPhone | [iOS client](../ios/README.md) | Sign and provision the IPA before installation |

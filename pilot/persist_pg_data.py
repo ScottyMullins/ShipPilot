@@ -13,7 +13,7 @@ from core import audit
 from phase3.recovery import columns, identities
 from pilot import advice_store, business_store, enterprise, dossier_store, mobile_store, sample_store, trade_schema
 from pilot.persist_pg_schema import VERSION, history
-from pilot import vault
+from pilot import vault, inspection_store
 
 FORMAT = "ship-pg-copy/1"
 
@@ -83,7 +83,7 @@ def _inventory(c, *, blank=False):
             count = c.execute(sql.SQL("select count(*) from {}").format(sql.Identifier("ship_trade", name)))
             tables[name] = dict(columns=cols, rows=count.fetchone()[0])
     extra = {}
-    for schema, module in (("ship_dossier", dossier_store), ("ship_advice", advice_store), ("ship_samples", sample_store), ("ship_mobile", mobile_store), ("ship_business", business_store), ("ship_enterprise", enterprise), ("ship_media_store", vault)):
+    for schema, module in (("ship_dossier", dossier_store), ("ship_advice", advice_store), ("ship_samples", sample_store), ("ship_mobile", mobile_store), ("ship_business", business_store), ("ship_enterprise", enterprise), ("ship_media_store", vault), ("ship_inspection", inspection_store)):
         if not module.exists(c):
             continue
         if not blank:
@@ -122,6 +122,7 @@ def verify(owner: str) -> dict:
 
 def _schema(name):
     for schema, tables in (
+        ("ship_inspection", inspection_store.TABLES),
         ("ship_media_store", vault.TABLES),
         ("ship_enterprise", enterprise.TABLES),
         ("ship_business", business_store.TABLES),
@@ -235,6 +236,10 @@ def restore(owner: str, src: Path) -> dict:
             if (src / "site_binding.bin").is_file():
                 enterprise.create(c, blank=True)
                 tables.extend(enterprise.TABLES)
+            _check(not inspection_store.exists(c), "PG_RESTORE_NOT_EMPTY")
+            if (src / "inspection_policy.bin").is_file():
+                inspection_store.create(c, blank=True)
+                tables.extend(inspection_store.TABLES)
             expected = _inventory(c, blank=True)
             _check(
                 not expected["summary"]["rows"] and all(v == 1 for v in expected["sequences"].values()),

@@ -652,6 +652,12 @@ class Repository:
 
             boot_faults(self)
             self.stopped.clear()
+            inspector = None
+            hosted = bool(getattr(self, "site", None))
+            if hosted:
+                from pilot import inspection_worker
+
+                inspection_worker.prepare(self)
             self.due(force=True)
             timer = threading.Thread(name="backup", target=self._schedule, daemon=True)
             timer.start()
@@ -661,6 +667,8 @@ class Repository:
                 media_worker.start()
             self.fleet_timer: threading.Thread | None = None
             try:
+                if hosted:
+                    inspector = inspection_worker.start(self)
                 if "fleet" in self.data:
                     from pilot.fleet import start
 
@@ -680,6 +688,9 @@ class Repository:
                     self.chain.close()
                     del self.chain
                 self.stopped.set()
+                if inspector:
+                    self.inspection_wake.set()
+                    inspector.join()
                 timer.join()
                 if media_worker:
                     media_worker.join()

@@ -67,6 +67,8 @@ jobs:
           python -B -m pytest -q -W error tests/client_release.py tests/network_resilience.py
       - name: Exercise initdb with a fresh loopback cluster
         run: python -B -m tools.runner_postgres
+      - name: Verify business AI consent, comparison, independent review and recovery
+        run: python -B -u -m tools.verify_inspection --reports artifacts/inspection
       - name: Verify protected media, interrupted transfers, dual review and recovery
         run: python -B -u -m tools.verify_media_store --reports artifacts/storage
       - name: Check isolated enterprise sites, sign-in, transfer and recovery
@@ -115,6 +117,7 @@ jobs:
           path: |
             artifacts/ci/summary/checks.csv
             artifacts/ci/summary/result.json
+            artifacts/inspection/result.json
             artifacts/storage/result.json
             artifacts/enterprise/result.json
             artifacts/business/result.json
@@ -165,6 +168,7 @@ jobs:
           test "$(id -u)" != 0
           /opt/shippilot/current/.venv/bin/python -B -m pytest -q -p no:cacheprovider -W error --tb=short tests/enterprise_sites.py -k 'not browser'
           /opt/shippilot/current/.venv/bin/python -B -m pytest -q -p no:cacheprovider -W error --tb=short tests/storage_resilience.py -k 'not browser'
+          /opt/shippilot/current/.venv/bin/python -B -m pytest -q -p no:cacheprovider -W error --tb=short tests/business_inspection.py -k 'not browser'
       - name: Show sanitized service failures
         if: failure()
         run: |
