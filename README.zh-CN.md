@@ -8,16 +8,16 @@
 
 > **2.4.0 正式业务区默认关闭。** 主管启用并指定人员后，获准的站点才可[导入订单、记录重量和归档原件](docs/business.zh-CN.md)。演练区继续使用合成数据。暂未接入电商平台、仓库硬件和退款业务。
 
-下方提供已发布的 2.3.1 客户端。2.4.0 工作台由升级后的在线服务提供。
+前往 [ShipPilot 2.4.0 在线版发布页](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.4.0) 下载三端客户端。安装或签名前请核对 [SHA-256 校验值](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/SHA256SUMS.txt)。手机端通过系统浏览器打开正式订单，请单独核对浏览器中的账号。
 
 ## 选择试用方式
 
 在线使用需要联网，并用管理员分配的账号登录。没有线上账号，也可以[从源码运行](#从源码运行)，在自己的电脑上演练。
 
 - **[网页工作台](docs/role-workstations.zh-CN.md)**　打开管理员提供的 HTTPS 地址，选择岗位，查看待处理的包裹。
-- **[Windows 2.3.1 在线版](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)**　需要 64 位 Windows、.NET Framework 4.8 和 Edge WebView2。客户端与网页共用业务记录。[Windows 使用说明](docs/ONLINE.zh-CN.md)
-- **[Android 2.3.1 安装包](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)**　支持 Android 8.0 及以上版本。可以在包裹示意图上标记位置、核对重量并共享复核备注。手机端暂不拍照。[Android 使用说明](android/README.zh-CN.md)
-- **[iOS 2.3.1 未签名 IPA](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.3.1)** — 支持 iOS 16 及以上版本。安装前需要为设备签名。移动端与 Android 共用验货记录和复核备注。[iOS 使用说明](ios/README.zh-CN.md)
+- **[Windows 2.4.0 在线版](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/ShipPilot-2.4.0-Windows-x64.exe)**　需要 64 位 Windows、.NET Framework 4.8 和 Edge WebView2。客户端与网页共用业务记录。[Windows 使用说明](docs/ONLINE.zh-CN.md)
+- **[Android 2.4.0 安装包](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/ShipPilot-2.4.0-Android.apk)**　支持 Android 8.0 及以上版本。可以在包裹示意图上标记位置、核对重量并共享复核备注。手机端暂不拍照。[Android 使用说明](android/README.zh-CN.md)
+- **[iOS 2.4.0 未签名 IPA](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/ShipPilot-2.4.0-iOS-unsigned.ipa)** — 支持 iOS 16 及以上版本。安装前需要为设备签名。移动端与 Android 共用验货记录和复核备注。[iOS 使用说明](ios/README.zh-CN.md)
 
 <details>
 <summary>如何校验下载文件、保留 1.9 单机版数据</summary>
@@ -103,7 +103,7 @@ npm.cmd install --prefix .local `
 
 | 模块 | 相关目录 |
 | --- | --- |
-| 客户端 | [网页源码](console) · [构建产物](public) · [Android](android) |
+| 客户端 | [网页源码](console) · [构建产物](public) · [Android](android) · [iOS](ios) |
 | 仓库业务 | [工作台与审批](pilot) · [采集](edge) · [适配器](adapters) |
 | 数据与部署 | [数据库](db) · [接口约定](contracts) · [安装部署](deploy) |
 | 测试验收 | [测试](tests) · [工具](tools) · [验收归档](docs/README.md#acceptance-archive) |

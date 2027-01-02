@@ -2,7 +2,7 @@
 
 [简体中文](business.zh-CN.md) · [ShipPilot](../README.md)
 
-Sign in to the managed Windows or web workstation. Select **Practice → Business** and check the Business badge, account and warehouse before recording anything. The 2.4 mobile source builds also offer **Business orders · Open in browser**. Check the browser account separately. The app passes no account or session to the browser. Sign out of both on shared devices.
+Sign in to the managed Windows or web workstation. Select **Practice → Business** and check the Business badge, account and warehouse before recording anything. The 2.4.0 Android and iOS apps also offer **Business orders · Open in browser**. Check the browser account separately. The app passes no account or session to the browser. Sign out of both on shared devices.
 
 ## Open a site deliberately
 

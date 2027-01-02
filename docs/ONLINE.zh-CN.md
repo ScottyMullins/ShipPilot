@@ -2,7 +2,7 @@
 
 [English](ONLINE.md)
 
-在能联网的 64 位 Windows 电脑上打开 **ShipPilot-2.3.1-Windows-x64.exe**。电脑需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行时。看到登录页后，点右上方的 **中文**，用管理员分配的个人账号登录。进入工作台后，顶部也可以切换语言。
+在能联网的 64 位 Windows 电脑上打开 **[ShipPilot-2.4.0-Windows-x64.exe](https://github.com/ScottyMullins/ShipPilot/releases/download/v2.4.0/ShipPilot-2.4.0-Windows-x64.exe)**。电脑需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行时。看到登录页后，点右上方的 **中文**，用管理员分配的个人账号登录。进入工作台后，顶部也可以切换语言。 从 **演练 → 正式业务** 查看[正式业务权限](business.zh-CN.md)。
 
 客户端和网页共用服务器上的账号、订单、原片、售后证据和识别记录。换一台电脑登录后，仍可按岗位权限查询。旧单机版的历史数据不会自动上传，需要保留这些记录时，请保管好原安装目录和备份。
 
