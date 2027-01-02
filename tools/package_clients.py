@@ -24,7 +24,7 @@ def require(test, message):
         raise ValueError(message)
 
 
-def pin_ipa(source, dest, origin):
+def pin_ipa(source, dest, origin, *, customer=None):
     """Customize only the unsigned app's Info.plist, preserving executable mode bits."""
     site_host(origin)
     require(not origin.endswith((".invalid", ".example", ".localhost")), "Missing release origin")
@@ -44,6 +44,11 @@ def pin_ipa(source, dest, origin):
         executable = APP + info["CFBundleExecutable"]
         require(original.getinfo(executable).external_attr >> 16 & 0o111, "Missing executable mode")
         require(not info.get("NSAppTransportSecurity", {}).get("NSAllowsArbitraryLoads"), "Insecure transport")
+        require("ShipPilotSite" not in info,"Unexpected private template")
+        if customer is not None:
+            require(re.fullmatch("[0-9a-f]{32}",customer), "Invalid customer ID")
+            info["ShipPilotSite"] = customer
+            info["CFBundleIdentifier"] += ".c"+customer
         info["ShipPilotOrigin"] = origin
         with ZipFile(dest, "x") as target:
             for item in original.infolist():

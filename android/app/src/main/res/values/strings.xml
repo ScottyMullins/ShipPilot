@@ -168,4 +168,5 @@
     <string name="cancel_read">Cancel check</string>
     <string name="business_browser">Business orders · Open in browser</string>
     <string name="browser_needed">Open the business desk in an approved browser.</string>
+    <string name="private_workspace">Private workspace. Verify your company address in the browser before signing in. Sign out in the browser when finished.</string>
 </resources>

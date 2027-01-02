@@ -15,7 +15,20 @@ struct StartView: View {
         Page {
             languageBar
             hero
-            if model.api != nil {
+            if Bundle.main.object(forInfoDictionaryKey: "ShipPilotSite") != nil {
+                Text(language.current == .english
+                    ? "Private workspace. Verify the address before signing in and sign out in the browser when finished."
+                    : "企业独立站点。登录前请核对地址，结束后请在浏览器中退出登录。")
+                if let destination = model.api?.businessURL {
+                    Link(destination: destination) {
+                        Text(language.current == .english ? "Business orders · Open in browser" : "正式订单 · 在浏览器中打开")
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .accessibilityIdentifier("business.browser")
+                } else {
+                    Text(language.current == .english ? "Contact your site operator." : "请联系站点运维。")
+                }
+            } else if model.api != nil {
                 AccountPanel(model: model)
                 if let user = model.online.user {
                     if user.allows(.inspector) && user.allows(.reviewer) {

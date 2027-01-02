@@ -2,7 +2,7 @@
 import LanguagePicker from "./LanguagePicker.vue"
 import OnlineStatus from './OnlineStatus.vue'
 import {computed} from 'vue'
-import {type Principal} from './identity'
+import {enterprise,type Principal} from './identity'
 import IdentityCredentials from './IdentityCredentials.vue'
 import IdentityParcel from './IdentityParcel.vue'
 
@@ -18,7 +18,7 @@ const headings={setup:'创建首个管理员',password:'设置个人密码',logi
      <div class="logo"><svg width="30" height="30" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M4 7h13a5.8 5.8 0 0 1 0 11.6h-6" stroke="#31a892" stroke-width="4.4" stroke-linecap="round"/><circle cx="6.4" cy="18.6" r="4" fill="white" stroke="#6f8fdc" stroke-width="3.4"/></svg>发货留证</div>
      <IdentityParcel class="scene"/>
      <div><p class="motto">每件包裹，出去和回来都有**录像**和**重量**。</p>
-     <div class="location"><span>WH1 仓</span><span>{{'SHOP-A'}}</span></div></div>
+     <div v-if="enterprise" class="location"><span>企业独立站点</span></div><div v-else class="location"><span>WH1 仓</span><span>{{'SHOP-A'}}</span></div></div>
    </div>
    <div class="entry">
      <div v-if="online" class="server"><OnlineStatus/><LanguagePicker/></div>
@@ -32,7 +32,8 @@ const headings={setup:'创建首个管理员',password:'设置个人密码',logi
      <p v-if="flow==='login'" class="forgot">忘记密码，或在新电脑上登录受限，请**联系账号管理员**。</p>
    </div>
  </main>
- <p class="footnote">当前环境使用模拟订单与设备，**请勿录入真实面单**。</p>
+ <p v-if="enterprise" class="footnote">仅限本企业授权人员使用。离开工位前请退出登录。</p>
+ <p v-else class="footnote">当前环境使用模拟订单与设备，**请勿录入真实面单**。</p>
 </div>
 </template>
 <style scoped>

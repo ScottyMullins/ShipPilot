@@ -67,6 +67,13 @@ def seal(c, env, order, claim, action):
                 order_no=order["order_no"], claim_no=claim["claim_no"], revision=order["revision"],
                 order=order["details"], source=order["source"], shipment=order["ship"],
                 review=claim["review"], request=claim["request"], approval=action)
+    profile = getattr(getattr(env, "repo", None), "enterprise", None)
+    if profile:
+        from pilot.enterprise import scope
+        data["site"] = scope(profile)
+        data["purpose"] = "CUSTOMER"
+    else:
+        data["purpose"] = "UNVERIFIED"
     if claim["claim_no"]:
         data.update({"return":claim["intake"], "opened":claim["opened"], "reason":claim["reason"]})
     for item in inventory(data).values():
@@ -138,4 +145,5 @@ def _verify(file, pin, expected):
             with z.open(name) as stream:
                 ensure(sha(stream)==item["sha256"])
         return dict(order_no=data["order_no"],claim_no=data["claim_no"],revision=data["revision"],
-                    files=len(files),manifest_sha256=proof["sha256"])
+                    files=len(files),manifest_sha256=proof["sha256"],
+                    purpose=data.get("purpose","UNVERIFIED"),site=data.get("site"))

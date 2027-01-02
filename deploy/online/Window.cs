@@ -9,8 +9,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("ShipPilot Online")]
 [assembly: AssemblyProduct("ShipPilot")]
-[assembly: AssemblyVersion("2.4.0.0")]
-[assembly: AssemblyInformationalVersion("2.4.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyInformationalVersion("2.5.0")]
 
 internal sealed partial class Window : Form
 {

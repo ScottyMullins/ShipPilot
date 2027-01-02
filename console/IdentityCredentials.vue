@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
-import {iam,type Principal} from './identity'
+import {iam,enterprise,type Principal} from './identity'
 import {central,names,type Names} from './names'
 import NameSign from './NameSign.vue'
 
 const props=defineProps<{flow:'setup'|'login'|'password',user?:Principal}>()
 const emit=defineEmits<{signed:[user:Principal],logout:[]}>()
+const otp=ref('')
 const code=ref(''),username=ref(''),display=ref(''),password=ref(''),next=ref(''),confirm=ref('')
 const error=ref(''),busy=ref(false),success=ref(false)
 // The Windows program may have asked for the names already. Then they are filled in here.
@@ -29,7 +30,7 @@ async function submit(){
      ...(!central.value&&JSON.stringify(own.value)!==given?{names:own.value}:{})}:{})}
  busy.value=true
  try{
-   const person=await iam<Principal>(props.flow,body)
+   const person=await iam<Principal>(props.flow,enterprise.value&&props.flow==='login'&&otp.value?{...body,otp:otp.value}:body)
    code.value=password.value=next.value=confirm.value=''
    success.value=true
    emit('signed',person)
@@ -38,7 +39,7 @@ async function submit(){
    wrong.value=(e as {field?:string}).field||''
    if(wrong.value)unfolded.value=true
    if(props.flow==='login')password.value=''
- }finally{busy.value=false}
+ }finally{busy.value=false;otp.value=''}
 }
 </script>
 <template>
@@ -56,6 +57,11 @@ async function submit(){
  </label>
  <label>{{change?(user?.must_change?'临时密码':'当前密码'):setup?'设置密码':'密码'}}
    <input v-model="password" name="password" type="password" required :autocomplete="setup?'new-password':'current-password'" maxlength="128" :disabled="busy" data-testid="iam-password" :placeholder="setup?'至少 12 个字符':'输入密码'">
+ </label>
+ <label v-if="enterprise&&flow==='login'">验证器动态码
+   <input v-model="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+      autocomplete="one-time-code" data-testid="iam-otp" :disabled="busy" aria-describedby="otp-help">
+   <span id="otp-help">管理员、主管及已绑定验证器的人员请填写六位动态码，其他人留空。</span>
  </label>
  <label v-if="change">新密码
    <input v-model="next" type="password" required autocomplete="new-password" maxlength="128" :disabled="busy" data-testid="iam-new" placeholder="至少 12 个字符">

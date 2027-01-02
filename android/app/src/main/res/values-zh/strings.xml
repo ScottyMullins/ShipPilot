@@ -168,4 +168,5 @@
     <string name="cancel_read">取消查询</string>
     <string name="business_browser">正式订单 · 在浏览器中打开</string>
     <string name="browser_needed">请使用获准的浏览器打开正式业务工作台。</string>
+    <string name="private_workspace">企业独立站点。登录前请在浏览器中确认企业地址，操作结束后请在浏览器中退出登录。</string>
 </resources>

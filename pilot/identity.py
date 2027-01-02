@@ -149,6 +149,13 @@ class Gateway:
     def handle(self, req, data):
         path = req.url.path
         token = req.cookies.get(self.cookie, "")
+        profile = getattr(getattr(self.env, "repo", None), "enterprise", None)
+        if profile and path not in ("/identity/status", "/identity/login"):
+            require(req.headers.getlist("x-enterprise-site") == [profile["site_id"]],
+                    403, "SITE_MISMATCH")
+            require(path.startswith(("/identity/", "/business/v1/")) or
+                    (req.method == "GET" and path in ("/region", "/lab/state")),
+                    403, "SITE_RESTRICTED")
         if path == "/identity/status" and req.method == "GET":
             try:
                 user = self.accounts.principal(token, touch=False)
@@ -159,6 +166,8 @@ class Gateway:
             hosted = getattr(getattr(self.env, "repo", None), "site", None)
             if hosted:
                 state["hosted"] = True
+            if profile:
+                state["enterprise"] = True
             if names := {} if hosted and not user else site_names.current(self.env):
                 state["names"] = names
             if site_names.central(self.env):
@@ -207,12 +216,15 @@ class Gateway:
         user = self.authenticate(req, token, req.method == "POST" or req.headers.get("x-active") == "1")
         require(not user["must_change"], 403, "PASSWORD_CHANGE_REQUIRED")
         req.state.principal = user
-        if self.dirty:
+        if self.dirty and not profile:
             project(self.env)
             self.dirty = False
         repo = getattr(self.env, "repo", None)
         hosted = getattr(repo, "site", None)
         if path == "/lab/state" and req.method == "GET":
+            if profile:
+                return reply(dict(hosted=True, storage=True, enterprise=True, auth={}, shift={},
+                                  names={}, sample=None))
             state = snapshot(self.env, user)
             if hosted:
                 state.update(recovery=True, hosted=True, continuity=False, switching=False, trial=False, faults=False)
@@ -220,6 +232,9 @@ class Gateway:
         if path == "/region":
             from pilot import region
 
+            if profile:
+                return reply(dict(self.env.regional_settings, zones=region.zones(),
+                                  currencies=region.CURRENCIES, **region.CATALOG))
             result = region.handle(self.env, req, user, data)
             if req.method == "POST":
                 self.dirty = True
@@ -428,9 +443,13 @@ class Gateway:
         await response(scope, receive, send)
 
 
-def protect(env, path):
+def protect(env, path, enterprise=None):
     env.accounts = Accounts(path)
     env.local.identities = True
-    project(env)
+    if enterprise:
+        from pilot import region
+        env.regional_settings = region.link(env, region.preset(enterprise["country"]))
+    else:
+        project(env)
     env.app.add_middleware(Gateway, env=env)
     return env.accounts

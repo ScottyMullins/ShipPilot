@@ -6,10 +6,11 @@ from contextlib import closing
 from pathlib import Path
 
 from core.common import Problem, now, require, utc
-from pilot import account_roles as roles
+from pilot import account_roles as roles, enterprise
 from pilot.accounts import _SCHEMA
 
 VERSION = 1
+ENTERPRISE_VERSION = 2
 _FORMAT = """create table storage_format(
     singleton integer primary key check(singleton=1),
     install text not null,version integer not null check(version=1),adopted_at text not null)"""
@@ -31,6 +32,9 @@ def _reference(version):
             ref.execute(ddl)
         if version:
             ref.execute(_FORMAT)
+        if version == ENTERPRISE_VERSION:
+            for ddl in enterprise.DDL:
+                ref.execute(ddl)
         return _catalog(ref)
 
 
@@ -70,7 +74,7 @@ def _members(db):
 
 def _validate(db, install, legacy):
     version = db.execute("pragma user_version").fetchone()[0]
-    _expect(version == VERSION or (version == 0 and legacy))
+    _expect(version in (VERSION, ENTERPRISE_VERSION) or (version == 0 and legacy))
     _expect(_catalog(db) == _reference(version))
     _expect([r[0] for r in db.execute("pragma integrity_check")] == ["ok"])
     _expect(db.execute("pragma foreign_key_check").fetchone() is None)
@@ -79,11 +83,15 @@ def _validate(db, install, legacy):
         _expect(len(rows) == 1 and rows[0]["singleton"] == 1 and rows[0]["version"] == VERSION)
         _binding(rows[0]["install"])
         _expect(install is None or rows[0]["install"] == install)
+    if version == ENTERPRISE_VERSION:
+        enterprise.binding(db)
+        for row in db.execute("select sealed,accepted from authenticators"):
+            _expect(isinstance(row[0], bytes) and len(row[0]) == 48 and type(row[1]) is int and row[1] > 0)
     _members(db)
     return version
 
 
-def _run(path, install, *, write, legacy):
+def _run(path, install, *, write, legacy, profile=None):
     try:
         if write or install is not None:
             _binding(install)
@@ -103,16 +111,20 @@ def _run(path, install, *, write, legacy):
             version = _validate(db, install, legacy)
             if write and version == 0:
                 db.execute(_FORMAT)
-                db.execute("insert into storage_format values (1,?,?,?)", (install, VERSION, utc(now())))
+                db.execute("insert into storage_format values (1,?,?,?)", (install, 1, utc(now())))
                 db.execute("pragma user_version=1")
+                if profile:
+                    enterprise.migrate(db, profile)
                 _validate(db, install, False)
+            if write:
+                enterprise.verify_database(db, profile)
     except (sqlite3.Error, OSError, TypeError, ValueError, Problem, RecursionError, OverflowError) as exc:
         raise Problem(409, "ACCOUNT_STORE") from exc
 
 
-def migrate(path: Path, install: str, *, allow_legacy: bool) -> None:
+def migrate(path: Path, install: str, *, allow_legacy: bool, profile=None) -> None:
     """Adopt only an exact v0 account database, never rebind an existing installation."""
-    _run(path, install, write=True, legacy=allow_legacy is True)
+    _run(path, install, write=True, legacy=allow_legacy is True, profile=profile)
 
 
 def check(path: Path, install: str | None = None) -> None:

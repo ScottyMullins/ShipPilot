@@ -1,0 +1,41 @@
+#!/bin/bash
+# Fresh, dedicated host only. No network or service is started by this command.
+set -euo pipefail
+umask 077
+cd /opt/shippilot/current
+cfg=/etc/shippilot
+data=/var/lib/shippilot
+[ "$(id -u)" = 0 ] && [ "$#" -ge 1 ] || exit 10
+exec 9>>/run/lock/shippilot-release.lock
+flock -n 9 || exit 12
+[[ ! -e "$data/business" && ! -e "$cfg/initial" && ! -L "$cfg/site.json" ]] || exit 24
+if systemctl is-active --quiet shippilot; then exit 24; fi
+.venv/bin/python -B - "$cfg/site.json" "$@" <<'PY'
+import grp
+import os
+from pathlib import Path
+import sys
+from core.common import decode
+from pilot.hosted import Site
+from tools.enterprise import config, load, private_write
+from pilot.persist_archive import encode
+
+p=Path(sys.argv[1])
+previous=decode(p.read_bytes())
+cfg=Site(previous,"0"*64)
+if cfg.enterprise or cfg.networks or cfg.tariff is not None or cfg.daily!=30:
+    sys.exit("Expected the untouched settings from a fresh installation.")
+if len(sys.argv)<8:
+    sys.exit("Supply tenant, shop, warehouse, supervisor, country and at least one network.")
+tenant,shop,warehouse,custodian,country,*nets=sys.argv[2:]
+if custodian=="shipadmin":
+    sys.exit("The supervisor cannot be the bootstrap administrator.")
+profile=config(cfg.host,tenant,shop,warehouse,custodian,country,["127.0.0.1/32",*nets])
+dest=p.with_name("customer.pending")
+private_write(dest,encode(profile)+b"\n")
+load(dest)
+os.chown(dest,0,grp.getgrnam("shippilot").gr_gid)
+os.chmod(dest,0o640)
+os.replace(dest,p)
+print("Customer profile staged. Save the site ID privately:",profile["enterprise"]["site_id"])
+PY

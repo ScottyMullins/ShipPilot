@@ -19,7 +19,7 @@ from core.common import Problem, decode, now, require, utc
 from pilot import advice_model as model
 from pilot.hosting_cost import Ledger
 
-RELEASE = "2.4.0"
+RELEASE = "2.5.0"
 LISTEN = 17651
 DOMAIN = re.compile(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
 LOCKED = ("/fault/", "/switch/", "/storage/", "/continuity/", "/network/", "/fleet/", "/trial/", "/bucket/")
@@ -68,6 +68,13 @@ def credentials(folder):
 
 class Site:
     def __init__(self, settings, guard):
+        self.enterprise = None
+        if type(settings) is dict and "enterprise" in settings:
+            from pilot.enterprise import validate
+            settings = settings.copy()
+            self.enterprise = validate(settings.pop("enterprise"))
+            if self.enterprise["domain"] != settings.get("domain"):
+                raise ValueError("SITE_MISMATCH")
         if type(settings) is not dict or set(settings) != {"domain", "allow", "daily", "tariff"}:
             raise ValueError("SITE_FIELDS")
         self.host = domain(settings["domain"])
@@ -75,6 +82,8 @@ class Site:
         if not isinstance(nets, list) or len(nets) > 128 or not all(isinstance(n, str) for n in nets):
             raise ValueError("SITE_NETWORK")
         self.networks = [ipaddress.ip_network(n) for n in nets]
+        if self.enterprise and (not self.networks or any(net.prefixlen == 0 for net in self.networks)):
+            raise ValueError("SITE_PRIVATE_NETWORK_REQUIRED")
         self.daily = settings["daily"]
         if type(self.daily) is not int or not 1 <= self.daily <= 200:
             raise ValueError("SITE_LIMIT")
@@ -284,7 +293,14 @@ def open_site(base, site, bootstrap=None):
 
     home = base / "business"
     with locked(home):
+        if site.enterprise and not bootstrap:
+            from pilot.enterprise import recoverable
+            recoverable(home)
         repo = Repository(home, base / "snapshots", interval=10, keep=14)
+        from pilot.enterprise import provision
+        if bootstrap and site.enterprise and bootstrap[0].lower() == site.enterprise["custodian"]:
+            raise ValueError("SITE_SEPARATION")
+        provision(repo, site.enterprise, initialize=bool(bootstrap))
         repo.site = site
         repo.meter = Ledger(base, site.tariff)
         with repo.live() as env:
@@ -300,6 +316,9 @@ def open_site(base, site, bootstrap=None):
                         display="账号安全管理员",
                     ),
                 )
+                if site.enterprise:
+                    with env.accounts._db() as db:
+                        db.execute("delete from sessions")
                 repo.change()
             if env.accounts.requires_setup():
                 raise ValueError("SETUP_REQUIRED")

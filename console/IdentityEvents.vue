@@ -5,7 +5,7 @@ import {when,type AuditEntry} from './identityAdmin'
 
 const props=defineProps<{events:AuditEntry[]}>()
 const actions:Record<string,string>={
- setup:'初始化管理员',login:'登录',login_failed:'登录失败',locked:'暂停新设备登录',logout:'退出登录',
+ setup:'初始化管理员',login:'登录',login_failed:'登录失败',factor_enroll:'绑定验证器',factor_replace:'更换验证器',transfer_quarantine:'迁移后暂停访问',locked:'暂停新设备登录',logout:'退出登录',
  password:'修改密码',password_failed:'密码验证失败',create:'创建账号',update:'变更账号',
  reset:'重置密码',unlock:'解除锁定',revoke:'强制下线',role_save:'保存岗位',role_delete:'删除岗位'
 }

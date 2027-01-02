@@ -76,7 +76,9 @@ fun StartScreen(
 ) {
     Page(bar = { LanguageBar(language, onLanguage) }, scrollKey = state.username to state.mustChange) {
         Hero()
-        if (state.username.isNotEmpty()) {
+        if (BuildConfig.PRIVATE_SITE) {
+            Panel { Text(stringResource(R.string.private_workspace)) }
+        } else if (state.username.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -92,7 +94,7 @@ fun StartScreen(
                 }
             }
         }
-        when {
+        if (!BuildConfig.PRIVATE_SITE) when {
             state.username.isEmpty() || state.mustChange -> Credentials(
                 state.mustChange,
                 model,
