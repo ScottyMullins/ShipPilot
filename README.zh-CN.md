@@ -1,6 +1,6 @@
 ![ShipPilot](docs/images/shippilot.svg)
 
-[English](README.md) · **简体中文** · [开始试用](#选择试用方式) · [文档](docs/README.md)
+[English](README.md) · **简体中文** · [开始试用](#选择试用方式) · [文档](docs/README.md) · [项目技术报告 (PDF)](docs/reports/ShipPilot-2.4.0-Technical-Report.zh-CN.pdf)
 
 # 发货留证与退货复核
 
@@ -108,6 +108,6 @@ npm.cmd install --prefix .local `
 | 数据与部署 | [数据库](db) · [接口约定](contracts) · [安装部署](deploy) |
 | 测试验收 | [测试](tests) · [工具](tools) · [验收归档](docs/README.md#acceptance-archive) |
 
-[开发路线](docs/ROADMAP.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [报告安全问题](SECURITY.md) · [版本说明](CHANGELOG.zh-CN.md)
+[项目技术报告 (中文)](docs/reports/ShipPilot-2.4.0-Technical-Report.zh-CN.pdf) · [Technical report (EN)](docs/reports/ShipPilot-2.4.0-Technical-Report.pdf) · [开发路线](docs/ROADMAP.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [报告安全问题](SECURITY.md) · [版本说明](CHANGELOG.zh-CN.md)
 
 ShipPilot 采用 [MIT 许可证](LICENSE)。第三方组件各自适用原有许可证。分发 Windows 和 Android 客户端时，请分别保留 WebView2 和 Cronet 的许可声明。
