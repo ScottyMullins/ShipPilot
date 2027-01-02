@@ -66,6 +66,7 @@ function submit(){
  <span v-if="own" class="iam-tag">当前账号</span>
 </div>
 <div v-if="person" class="iam-info">
+ <p v-if="person.authenticator!==undefined" data-testid="factor-status">{{person.authenticator?'验证器已绑定':person.permissions.some(p=>['accounts','approve','manage'].includes(p))?'请联系站点运维绑定验证器后再登录。':'尚未绑定验证器，可按需启用。'}}</p>
  <p>最近登录　{{when(person.last_login)||ui('暂无记录')}}</p>
  <p>到期时间　{{when(person.expires_at)||ui('长期有效')}}</p>
  <p v-if="locked(person)" class="warning"><b>有人在陌生设备上连续输错密码。</b>{{`${when(person.locked_until)} 之前，只能在用过的电脑上登录。已登录的不受影响。`}}</p>

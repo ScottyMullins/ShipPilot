@@ -11,7 +11,7 @@ from psycopg.rows import dict_row
 
 from core import audit
 from phase3.recovery import columns, identities
-from pilot import advice_store, business_store, dossier_store, mobile_store, sample_store, trade_schema
+from pilot import advice_store, business_store, enterprise, dossier_store, mobile_store, sample_store, trade_schema
 from pilot.persist_pg_schema import VERSION, history
 
 FORMAT = "ship-pg-copy/1"
@@ -82,7 +82,7 @@ def _inventory(c, *, blank=False):
             count = c.execute(sql.SQL("select count(*) from {}").format(sql.Identifier("ship_trade", name)))
             tables[name] = dict(columns=cols, rows=count.fetchone()[0])
     extra = {}
-    for schema, module in (("ship_dossier", dossier_store), ("ship_advice", advice_store), ("ship_samples", sample_store), ("ship_mobile", mobile_store), ("ship_business", business_store)):
+    for schema, module in (("ship_dossier", dossier_store), ("ship_advice", advice_store), ("ship_samples", sample_store), ("ship_mobile", mobile_store), ("ship_business", business_store), ("ship_enterprise", enterprise)):
         if not module.exists(c):
             continue
         if not blank:
@@ -121,6 +121,7 @@ def verify(owner: str) -> dict:
 
 def _schema(name):
     for schema, tables in (
+        ("ship_enterprise", enterprise.TABLES),
         ("ship_business", business_store.TABLES),
         ("ship_mobile", mobile_store.TABLES),
         ("ship_samples", sample_store.TABLES),
@@ -223,6 +224,10 @@ def restore(owner: str, src: Path) -> dict:
             if (src / "biz_config.bin").is_file():
                 business_store.create(c, blank=True)
                 tables.extend(business_store.TABLES)
+            _check(not enterprise.exists(c), "PG_RESTORE_NOT_EMPTY")
+            if (src / "site_binding.bin").is_file():
+                enterprise.create(c, blank=True)
+                tables.extend(enterprise.TABLES)
             expected = _inventory(c, blank=True)
             _check(
                 not expected["summary"]["rows"] and all(v == 1 for v in expected["sequences"].values()),

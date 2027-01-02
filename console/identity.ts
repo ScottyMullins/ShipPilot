@@ -1,6 +1,7 @@
 import {ref} from 'vue'
 import {trouble} from './names'
-export type Principal={username:string,display:string,permissions:string[],roles:string[],revision:number,must_change:boolean,expires_at:string,account_expires_at:string|null,tenant:string,shop:string,warehouse:string}
+export type Principal={site_id?:string,username:string,display:string,permissions:string[],roles:string[],revision:number,must_change:boolean,expires_at:string,account_expires_at:string|null,tenant:string,shop:string,warehouse:string}
+export const enterprise=ref(false)
 export const secure=ref(false), principal=ref<Principal>()
 export const can=(p:string)=>!secure.value||!!principal.value?.permissions.includes(p)
 export function client(){
@@ -8,6 +9,7 @@ export function client(){
  if(secure.value){
    h['X-Workbench']='1'
    h['X-User']=principal.value?.username||'-'
+   if(principal.value?.site_id)h['X-Enterprise-Site']=principal.value.site_id
  }
  return h
 }
@@ -34,7 +36,8 @@ export async function iam<T=any>(op:string,body:object={}):Promise<T>{
    const reply=await r.json()
    if(!r.ok){
      if(reply.code==='LOGIN_REQUIRED'&&owner===principal.value&&(changesSession||!sessionChange))invalidate()
-     throw Object.assign(Error(trouble(reply.code,reply.field)||errors[reply.code]||'操作未完成，请刷新后重试。'),{field:reply.field})
+     const factorIssue=enterprise.value&&op==='login'&&reply.code==='INVALID_LOGIN'
+     throw Object.assign(Error((factorIssue?'登录未通过。请核对账号、密码、动态码及验证器时间。':'')||trouble(reply.code,reply.field)||errors[reply.code]||'操作未完成，请刷新后重试。'),{field:reply.field})
    }
    return reply
  }finally{if(changesSession)sessionChange--}

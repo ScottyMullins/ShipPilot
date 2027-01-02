@@ -2,6 +2,11 @@
 
 [简体中文](CHANGELOG.zh-CN.md)
 
+## Unreleased
+
+- **Dedicated customer sites.** [Prepare a private installation](docs/enterprise.md) with a separate account store, database, signing identity and encrypted backups. Operators enroll authenticators for administrators and supervisors. Existing sites keep their sign-in flow.
+- **Move or return records.** Verify a transfer in an empty directory and review staff access before reopening. A separate records export omits login and signing secrets.
+
 ## [2.4.0 · Business records and original evidence](https://github.com/ScottyMullins/ShipPilot/releases/tag/v2.4.0)
 
 - **Separate business and practice.** Supervisors choose which staff can use the business workspace. Preview XLSX or UTF-8 CSV imports before committing a batch.

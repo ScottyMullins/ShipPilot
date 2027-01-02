@@ -16,7 +16,7 @@ const StorageAdmin=deferred(()=>import('./StorageAdmin.vue'))
 const ContinuityAdmin=deferred(()=>import('./ContinuityAdmin.vue'))
 const SwitchAdmin=deferred(()=>import('./SwitchAdmin.vue'))
 const FaultAdmin=deferred(()=>import('./FaultAdmin.vue'))
-import {principal,secure,can,iam,pollingAllowed,type Principal} from './identity'
+import {principal,enterprise,secure,can,iam,pollingAllowed,type Principal} from './identity'
 import {openBusiness,request,type Lab} from './session'
 import {central,learn} from './names'
 import {refreshRegion,setRegion,type Region} from './region'
@@ -25,6 +25,8 @@ import LineStrip from './LineStrip.vue'
 import {route,restore,allowed,go,openMap,trialEnabled,stampEnabled,chainEnabled,chainStation,hosted} from './workbench'
 const loaded=ref(false),failure=ref(''),setup=ref(false),message=ref(''),lab=ref<Lab>(),account=ref('')
 const online=ref(false)
+const businessRole=()=>['shipping','returns','service','risk','manage'].some(can)
+function profile(){business.value=false;account.value='profile';route.value=undefined}
 const withStorage=computed(()=>can('accounts')&&!hosted.value&&!!lab.value?.storage)
 const withContinuity=computed(()=>withStorage.value&&!!lab.value?.continuity)
 const withSwitch=computed(()=>withStorage.value&&!!lab.value?.switching)
@@ -49,6 +51,13 @@ const tabs=computed(()=>Object.entries(panels.value).map(([panel,name])=>({key:p
 let serial=0,timer=0,lastActivity=0
 function enter(){
  if(!principal.value||principal.value.must_change)return
+ if(enterprise.value){
+   route.value=undefined
+   business.value=businessRole()
+   account.value=business.value?'':can('accounts')?'users':'profile'
+   pageTitle(business.value?'正式业务 · 发货留证':'账号管理 · 发货留证')
+   return
+ }
  const choices=allowed()
  restore()
  if(!route.value&&choices.length>1)openMap()
@@ -88,7 +97,7 @@ async function signed(user:Principal){
  if(user.must_change)return
  try{
    const [snapshot,settings]:[Lab,Region]=await Promise.all([request('/lab/state'),request('/region')])
-   if(batch===serial)await primeReceipts().catch(()=>{})
+   if(batch===serial&&!enterprise.value)await primeReceipts().catch(()=>{})
    if(batch!==serial)return
    setRegion(settings)
    learn(snapshot.names)
@@ -100,7 +109,7 @@ async function signed(user:Principal){
    attempts=0
    lab.value=snapshot
    if(!profileChange)enter()
-   if(launchBusiness){
+   if(launchBusiness&&!enterprise.value){
      launchBusiness=false
      business.value=!!snapshot.storage&&!snapshot.chain_station&&['shipping','returns','service','risk','manage'].some(can)
    }
@@ -133,6 +142,7 @@ async function boot(){
    const status=await resp.json()
    if(typeof status.secure!=='boolean')throw Error()
    secure.value=status.secure
+   enterprise.value=status.enterprise===true
    online.value=secure.value&&status.hosted===true
    if(secure.value){
      sessionStorage.removeItem('demo')
@@ -194,14 +204,15 @@ onUnmounted(()=>{
  <App v-else-if="!secure"/>
  <IdentityLogin v-else-if="!principal||principal.must_change" :user="principal" :setup="setup" :online="online" :message="message" @signed="signed" @logout="logout"/>
  <p v-else-if="!lab" role="status">正在载入岗位…</p>
- <BusinessDesk v-else-if="business" :key="principal.username" @exit="business=false" @logout="logout"/>
+ <BusinessDesk v-else-if="business" :key="principal.username" @exit="enterprise?profile():business=false" @logout="logout"/>
  <Workbench v-else-if="!account&&route" @business="business=true" :lab="lab" :system="system" @account="p=>account=p||'profile'" @logout="logout"/>
  <div v-else class="work-shell account-shell" data-tone="base" data-testid="identity-shell">
     <header class="strip">
      <span class="mark"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M4 7h13a5.8 5.8 0 0 1 0 11.6h-6" stroke="var(--out)" stroke-width="4.4" stroke-linecap="round"/><circle cx="6.4" cy="18.6" r="4" fill="white" stroke="var(--back)" stroke-width="3.4"/></svg><span>发货留证</span></span>
-     <span class="place"><b>WH1 仓</b><span class="store">{{'SHOP-A'}}</span></span><OnlineStatus v-if="online"/><span v-else class="badge">模拟环境</span>
+     <span v-if="enterprise" class="place" data-verbatim><b>{{principal.tenant}}</b> {{principal.shop}} · {{principal.warehouse}}</span>
+     <span v-else class="place"><b>WH1 仓</b><span class="store">{{'SHOP-A'}}</span></span><OnlineStatus v-if="online"/><span v-else class="badge">模拟环境</span>
      <LanguagePicker/>
-     <button v-if="allowed().length" @click="enter">返回工作台</button>
+     <button v-if="enterprise?businessRole():allowed().length" @click="enter">返回工作台</button>
      <button data-session-exit data-testid="iam-logout" @click="logout">退出登录</button>
     </header>
     <LineStrip :tabs="tabs" label="账号功能" @pick="tab=>account=tab.panel!"/>

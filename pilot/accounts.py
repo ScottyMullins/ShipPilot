@@ -271,6 +271,7 @@ class Accounts:
     def __init__(self, path: Path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.factors = None
         self.bootstrap: str | None = None
         # Wrong passwords typed on a familiar browser or inside a session. They never reach
         # the account itself, so nobody can lock a person out by guessing from elsewhere.
@@ -295,6 +296,11 @@ class Accounts:
             with db:
                 db.execute("begin immediate")
                 if not prepare:
+                    if self.factors:
+                        from pilot.enterprise import verify_database
+                        verify_database(db, self.factors.profile)
+                    else:
+                        require(db.execute("pragma user_version").fetchone()[0] in (0,1), 409, "SITE_MISMATCH")
                     stamp = now()
                     removed = db.execute(
                         "delete from sessions where expires_at<=? or last_seen<=? or last_seen>?",
@@ -349,7 +355,9 @@ class Accounts:
         return Problem(401, "INVALID_LOGIN" if action == "login" else "CURRENT_PASSWORD")
 
     def _login(self, body, seat):
-        fields(body, "username password")
+        fields(body, "username password otp" if self.factors and "otp" in body else "username password")
+        if "otp" in body:
+            require(type(body["otp"]) is str and len(body["otp"]) <= 6,422,"FIELDS")
         raw = body["username"]
         require(isinstance(raw, str) and raw.isascii() and len(raw) <= 40, 401, "INVALID_LOGIN")
         user = raw.lower()
@@ -365,6 +373,8 @@ class Accounts:
             held = row and (self._held(user, place) if place else (row["locked_until"] or "") > utc(now()))
             same = seen and row and row["verifier"] == seen["verifier"]
             if not correct or not same or not _valid(row, utc(now())) or held:
+                failed = self._deny(db, row, "login", place)
+            elif self.factors and not self.factors.check(db, user, body.get("otp")):
                 failed = self._deny(db, row, "login", place)
             else:
                 log(db, user, "login", user)
@@ -389,10 +399,16 @@ class Accounts:
         with self._db() as db:
             log(db, actor, "command_conflict", command, reason)
 
+    def scoped(self, user):
+        if self.factors and "tenant" in user:
+            from pilot.enterprise import scope
+            return user | scope(self.factors.profile)
+        return user
+
     def principal(self, token: str, touch: bool = True) -> dict:
         """Validate a session without extending its idle deadline on background polls."""
         with self._db() as db:
-            return _principal(db, token, touch)
+            return self.scoped(_principal(db, token, touch))
 
     def _setup(self, db, b):
         fields(b, "code username password display")
@@ -419,7 +435,11 @@ class Accounts:
         log(db, user, "setup", user, detail="初始化首个账号安全管理员")
         return _issue(db, user)
 
-    def dispatch(self, op: str, body: dict, token: str = "", seat: str = "") -> tuple[dict, str | None]:
+    def dispatch(self, op, body, token="", seat=""):
+        result, new = self._dispatch(op, body, token, seat)
+        return self.scoped(result), new
+
+    def _dispatch(self, op: str, body: dict, token: str = "", seat: str = "") -> tuple[dict, str | None]:
         require(isinstance(op, str) and isinstance(body, dict), 422, "FIELDS")
         if op == "login":
             return self._login(body, seat)
@@ -463,6 +483,11 @@ class Accounts:
                     require("accounts" in principal["permissions"], 403, "ACCOUNT_DENIED")
                     if op in _USER_FIELDS:
                         changed = _change(db, actor, op, body)
+                        if self.factors and op in ("update", "reset"):
+                            ready = db.execute("""select 1 from accounts a join membership m using(username)
+                                join authenticators t using(username) where role='ADMIN' and a.enabled=1
+                                and a.expires_at is null and a.must_change=0 limit 1""").fetchone()
+                            require(ready,409,"LAST_ADMIN")
                         for key in [k for k in self.strikes if k[0] == changed["username"]]:
                             del self.strikes[key]
                         return changed, None
@@ -470,7 +495,12 @@ class Accounts:
                         return change_role(db, actor, op, body), None
                     fields(body, "")
                     if op == "users":
-                        return {"items": _directory(db)}, None
+                        items = _directory(db)
+                        if self.factors:
+                            enrolled = {r[0] for r in db.execute("select username from authenticators")}
+                            for item in items:
+                                item["authenticator"] = item["username"] in enrolled
+                        return {"items": items}, None
                     if op == "roles":
                         return {
                             "items": list(catalogue(db).values()),

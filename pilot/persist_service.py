@@ -92,6 +92,7 @@ def open_generation(folder, key, secret, fresh=False, restore=None):
 
 class Repository:
     env: Any
+    enterprise: dict | None = None
     station_feed: Path | None = None
     network_home: Path | None = None
     network_fixture: bool = False
@@ -323,6 +324,9 @@ class Repository:
         env = self.env
         idle(env)
         check_accounts(self.accounts, self.data["install"])
+        if self.enterprise:
+            from pilot import enterprise
+            enterprise.check_ledger(self, env)
         self.base.mkdir(exist_ok=True, parents=True)
         guard(not self.base.resolve().is_relative_to(self.generations.resolve()), "UNSAFE_DESTINATION")
         ar.safe(self.base)
@@ -376,6 +380,9 @@ class Repository:
             ) as test:
                 if r.get("witness"):
                     guard(not continuity.compare_restored(self, r, test), "RECOVERY_MISMATCH")
+                if self.enterprise:
+                    from pilot import enterprise
+                    enterprise.check_ledger(self, test)
                 state = crosscheck(test)
                 guard(comparable(state) == comparable(r["checks"]), "RECOVERY_MISMATCH")
         return dict(
@@ -541,7 +548,7 @@ class Repository:
             guard(self.accounts.is_file(), "ACCOUNT_STORE")
         if self.accounts.exists():
             ar.safe(self.accounts)
-            persist_identity.migrate(self.accounts, self.data["install"], allow_legacy=not old)
+            persist_identity.migrate(self.accounts, self.data["install"], allow_legacy=not old, profile=self.enterprise)
         p = self.pending()
         if p and p["approved"]:
             r = self.get(p["id"])
@@ -573,6 +580,8 @@ class Repository:
     def live(self):
         from pilot.identity import protect
 
+        guard(self.data.get("enterprise") == self.enterprise, "SITE_MISMATCH")
+        guard(not self.data.get("retired"), "SITE_RETIRED")
         ar.safe(self.generations)
         for scratch in reversed(list(self.data.get("scratch", []))):
             self._clear_scratch(scratch)
@@ -581,8 +590,15 @@ class Repository:
         with open_generation(folder, self.key, self.data["password"], fresh=action == "init") as env:
             if self.data.get("anchor_pin"):
                 guard(continuity.pin(env) == self.data["anchor_pin"], "UNTRUSTED_KEY")
-            protect(env, self.accounts)
-            persist_identity.migrate(self.accounts, self.data["install"], allow_legacy=action == "init")
+            from pilot import enterprise
+
+            enterprise.check_ledger(self, env, initial=action == "init")
+            protect(env, self.accounts, self.enterprise)
+            persist_identity.migrate(self.accounts, self.data["install"], allow_legacy=action == "init", profile=self.enterprise)
+            if self.enterprise:
+                from pilot.enterprise import Factors
+
+                env.accounts.factors = Factors(self.enterprise, self.key, self.data["install"])
             crosscheck(env)
             if ident != self.data["active"]:
                 self.data["previous"] = self.data["active"]
@@ -593,6 +609,7 @@ class Repository:
                     epoch=self.data["epoch"] + 1,
                     last_auto=None,
                 )
+            self.data.pop("exit_copy", None)
             self.data["clean"] = False
             self.event(action, ident=source)
             self.env = env

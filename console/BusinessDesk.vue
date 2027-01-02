@@ -78,7 +78,7 @@ const api=(path:string,data?:unknown,key?:string)=>{
   check()
   return request(base+path,scope(access.value?.revision??0),data,key)
 }
-function pendingKey(){return 'sp.business.receipt.'+owner.username}
+function pendingKey(){return 'sp.business.receipt.'+(owner.site_id?owner.site_id+'.':'')+owner.username}
 function remember(key:string){
   pending.value=key
   try{if(key)sessionStorage.setItem(pendingKey(),key);else sessionStorage.removeItem(pendingKey())}catch{/* Memory only */}
@@ -241,12 +241,13 @@ onUnmounted(()=>{
 <div class="biz" data-verbatim data-testid="business-desk">
   <header>
     <strong>ShipPilot</strong><b class="mode">{{t('Business','正式业务')}}</b>
+    <span v-if="owner.site_id" data-testid="business-tenant" style="overflow-wrap:anywhere">{{owner.tenant}} / {{owner.shop}} / {{owner.warehouse}}</span>
     <OnlineStatus v-if="hosted" business/>
     <span v-else data-testid="business-local">{{t('Local workspace','本机工作台')}}</span>
     <LanguagePicker/>
     <button v-if="access?.owner&&access.authorized" @click="leave()&&run(async()=>{const show=!settings;await init();settings=show||!access?.authorized})" data-testid="biz-settings">{{t('Access','访问设置')}}</button>
-    <button @click="leave()&&emit('exit')" data-testid="biz-exit">{{t('Back to practice','返回演练')}}</button>
-    <button data-session-exit @click="leave()&&emit('logout')">{{t('Sign out','退出登录')}}</button>
+    <button :disabled="busy" @click="leave()&&emit('exit')" data-testid="biz-exit">{{owner.site_id?t('My account','我的账号'):t('Back to practice','返回演练')}}</button>
+    <button data-session-exit :disabled="busy" @click="leave()&&emit('logout')">{{t('Sign out','退出登录')}}</button>
   </header>
   <main>
     <div class="row">
@@ -283,7 +284,7 @@ onUnmounted(()=>{
       </section>
       <section v-else-if="access&&!access.authorized">
         <h2>{{access.enabled?t('Access required','需要授权'):t('Business mode is closed','正式业务尚未开放')}}</h2>
-        <p>{{t('Ask your supervisor for access. Use practice for training.','请联系主管授权。培训请返回演练区。')}}</p>
+        <p>{{owner.site_id?t('Ask the designated supervisor to grant access.','请联系指定主管授权。'):t('Ask your supervisor for access. Use practice for training.','请联系主管授权。培训请返回演练区。')}}</p>
       </section>
       <template v-else-if="access?.authorized">
         <template v-if="tab==='list'&&!order">

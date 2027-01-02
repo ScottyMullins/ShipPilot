@@ -2,7 +2,7 @@ import {siteStamp} from './region'
 export type Account={
  username:string, display:string, roles:string[], permissions:string[], revision:number,
  must_change:boolean, enabled:boolean, expires_at:string|null, locked_until:string|null,
- last_login:string|null, active_sessions:number
+ last_login:string|null, active_sessions:number, authenticator?:boolean
 }
 export type Job={id:string,display:string,permissions:string[],builtin:boolean,revision:number,assigned:number}
 export type Catalog={items:Job[],permissions:Record<string,string>}

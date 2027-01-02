@@ -26,6 +26,9 @@ def policy(env, user, cfg):
     selected = grants.get(name)==user["revision"]
     # An unrelated practice supervisor cannot take over an activated site.
     owner = manager and (not grants or name in grants)
+    profile = getattr(getattr(env, "repo", None), "enterprise", None)
+    if profile:
+        owner = manager and name == profile["custodian"]
     result = dict(enabled=enabled, authorized=enabled and selected, owner=owner, revision=revision)
     if owner:
         available = members(env,STAFF)
@@ -105,6 +108,9 @@ def download(c, env, rights, q, archive):
             state(case and case["state"]=="APPROVED")
             pin=proof.fingerprint(env.anchor_sign.public_key().public_bytes_raw())
             record=case["proof"]["manifest"]
+            if profile := getattr(getattr(env,"repo",None),"enterprise",None):
+                from pilot.enterprise import scope
+                require(record.get("site")==scope(profile) and record.get("purpose")=="CUSTOMER",409,"BIZ_DIGEST")
             require(record["order_no"]==doc["order_no"] and record["claim_no"]==q["claim"],409,"BIZ_DIGEST")
             try:
                 checksum=proof.write_package(c,case["proof"],pin,target)
@@ -147,8 +153,14 @@ def dispatch(c,repo,req,user,data):
     path=req.url.path
     rights=set(user["permissions"])
     name=user["username"]
-    allowed(rights & STAFF and not getattr(repo,"node_station",None) and
-            (user["tenant"],user["shop"],user["warehouse"])==("DEMO","SHOP-A","WH1"))
+    allowed(rights & STAFF and not getattr(repo,"node_station",None))
+    profile = getattr(repo, "enterprise", None)
+    if profile:
+        from pilot import enterprise
+        allowed(all(user.get(k) == v for k, v in enterprise.scope(profile).items()))
+        allowed(req.headers.getlist("x-enterprise-site") == [profile["site_id"]])
+    else:
+        allowed((user["tenant"],user["shop"],user["warehouse"])==("DEMO","SHOP-A","WH1"))
     valid(path.startswith(ROUTE))
     route=path[len(ROUTE):]
     q=dict(req.query_params)
@@ -160,6 +172,8 @@ def dispatch(c,repo,req,user,data):
         c.execute("select pg_advisory_xact_lock(580223,240)")
     else:
         c.execute("set transaction isolation level repeatable read, read only")
+    if profile:
+        allowed(enterprise.reconcile(c) == enterprise.stamp(repo))
     cfg=store.config(c) if store.exists(c) else (0,False,{})
     if not post and route=="access":
         valid(not q)

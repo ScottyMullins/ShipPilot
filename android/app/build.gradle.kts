@@ -8,6 +8,10 @@ plugins {
 }
 
 val apiOrigin = providers.gradleProperty("apiOrigin").orElse("https://localhost").get().removeSuffix("/")
+val privateSite = providers.gradleProperty("customerSite").orNull
+require(privateSite == null || (privateSite.matches(Regex("[0-9a-f]{32}")) &&
+    apiOrigin.matches(Regex("https://[a-z0-9.-]+[.][a-z]{2,63}")))) { "Invalid customer profile" }
+
 val origin = runCatching { URI(apiOrigin) }.getOrNull()
 require(
     origin != null && origin.scheme == "https" && !origin.host.isNullOrEmpty() &&
@@ -22,11 +26,12 @@ android {
     bundle { language { enableSplit = false } }
 
     defaultConfig {
-        applicationId = "work.shippilot.mobile"
+        applicationId = "work.shippilot.mobile" + (privateSite?.let { ".c$it" } ?: "")
+        buildConfigField("boolean", "PRIVATE_SITE", (privateSite != null).toString())
         minSdk = 26
         targetSdk = 36
-        versionCode = 20400
-        versionName = "2.4.0"
+        versionCode = 20500
+        versionName = "2.5.0"
         buildConfigField("String", "API_ORIGIN", "\"$apiOrigin\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
