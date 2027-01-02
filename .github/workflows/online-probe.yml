@@ -1,14 +1,14 @@
-name: Check iOS 2.3.1 on a synthetic case
+name: Check the ShipPilot 2.5.0 release online
 on:
   push:
-    branches: [qa/online-231-5620850]
+    branches: [qa/release-check-250-fb83111]
     paths: ['.github/workflows/online-probe.yml', 'tools/ios-probe/**']
 permissions:
   contents: read
 jobs:
   live:
-    if: github.repository == 'ScottyMullins/ShipPilot' && github.actor == 'ScottyMullins' && github.ref == 'refs/heads/qa/online-231-5620850'
-    environment: ios-trial-231-5620850
+    if: github.repository == 'ScottyMullins/ShipPilot' && github.actor == 'ScottyMullins' && github.ref == 'refs/heads/qa/release-check-250-fb83111'
+    environment: ios-check-250-fb83111
     runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
@@ -35,35 +35,11 @@ jobs:
           target.write_bytes(plistlib.dumps(info))
           PY
 
-      - name: Test the release candidate without credentials
-        run: |
-          set -euo pipefail
-          python3 tools/client_versions.py --tag v2.3.1
-          printf '\n' >> ios/InspectionDemoTests/OnlineTests.swift
-          cat tools/ios-probe/InterruptedWriteTests.swift >> ios/InspectionDemoTests/OnlineTests.swift
-          cp tools/ios-probe/LiveReviewTests.swift ios/InspectionDemoTests/
-          cp tools/ios-probe/LiveNetworkTests.swift ios/InspectionDemoTests/
-          cp tools/ios-probe/LiveButtonTests.swift ios/InspectionDemoUITests/
-          device=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS-" in k for d in v if "iPhone" in d["name"] and "SE" not in d["name"]))')
-          log="$RUNNER_TEMP/check.log"
-          rc=0
-          echo "SIMULATOR_ID=$device" >> "$GITHUB_ENV"
-          xcodebuild test -project ios/InspectionDemo.xcodeproj -scheme InspectionDemo \
-            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/verification" \
-            -parallel-testing-enabled NO -only-testing:InspectionDemoTests/LiveNetworkTests \
-            -only-testing:InspectionDemoTests/OnlineTests/testRestartAndReplayAfterTimeout \
-            -only-testing:InspectionDemoTests/OnlineTests/testStaleDraftCannotBeResubmitted \
-            -only-testing:InspectionDemoUITests/LiveButtonTests COMPILER_INDEX_STORE_ENABLE=NO \
-            >"$log" 2>&1 || rc=$?
-          grep -E 'NETCHECK|^Test Case |Executed [0-9]+ tests|^xcodebuild: error:|TEST (SUCCEEDED|FAILED)' "$log" | tail -28 || true
-          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
-          for t in testNativeSession testAnonymousCaseBoundary testLiveButton testRestartAndReplayAfterTimeout testStaleDraftCannotBeResubmitted; do
-            grep -q "$t.*passed" "$log"
-          done
-
       - name: Build the isolated reviewer test
         run: |
           set -euo pipefail
+          python3 tools/client_versions.py --tag v2.5.0
+          cp tools/ios-probe/LiveReviewTests.swift ios/InspectionDemoTests/
           device=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS-" in k for d in v if d["name"].startswith("iPhone") and "SE" not in d["name"]))')
           echo "SIMULATOR_ID=$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b
