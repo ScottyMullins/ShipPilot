@@ -18,7 +18,7 @@ if [ ! -L "$app/current" ];then
     [[ "$3" =~ ^[a-z0-9.-]+$ ]]
 fi
 "$1" -m venv .venv
-.venv/bin/python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements.lock
+.venv/bin/python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements.lock -r requirements-storage.lock
 .venv/bin/python -m pip check
 # Apply the release mode policy to the new environment, without following symlinks.
 find .venv ! -type l -perm /022 -printf "Sealing writable environment entry\n" -exec chmod go-w -- {} + | wc -l | awk '{print "Installed modes tightened:",$1}'

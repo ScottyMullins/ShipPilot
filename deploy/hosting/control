@@ -112,6 +112,7 @@ case "$1" in
     public_check
     openssl x509 -in "/etc/letsencrypt/live/$host/cert.pem" -noout -checkend 1209600
     [ "$(df -Pk "$data" | awk 'NR==2 {print $4}')" -gt 2097152 ]
+    runuser -u shippilot -- "$py" -B -m tools.storage_health "$data/business"
     echo 'ShipPilot service, HTTPS, certificate and disk OK'
     ;;
   switch)

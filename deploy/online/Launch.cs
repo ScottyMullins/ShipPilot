@@ -10,8 +10,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("ShipPilot Online")]
 [assembly: AssemblyProduct("ShipPilot")]
 [assembly: AssemblyDescription("Online workstation for Windows x64")]
-[assembly: AssemblyVersion("2.5.0.0")]
-[assembly: AssemblyInformationalVersion("2.5.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyInformationalVersion("2.6.0")]
 
 internal static class Launch
 {

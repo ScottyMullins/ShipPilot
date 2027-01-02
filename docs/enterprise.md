@@ -1,6 +1,6 @@
 # Run a dedicated ShipPilot site
 
-[简体中文](enterprise.zh-CN.md) · [Business orders](business.md) · [Client builds](client-release.md)
+[简体中文](enterprise.zh-CN.md) · [Business orders](business.md) · [Client builds](client-release.md) · [Original storage](original-storage.md)
 
 Use one managed host or isolated VM per customer and warehouse. Each installation owns its PostgreSQL cluster, original media, accounts, signing identity, snapshots and verification records. The login address, enterprise, shop, warehouse, country preset, designated supervisor and random site ID are bound at initialization. A profile change cannot move an existing database. Practice installations keep their existing login and data. Never repurpose a training directory.
 

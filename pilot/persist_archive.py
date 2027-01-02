@@ -269,6 +269,9 @@ def unpack(folder, key, ident, target=None):
     safe(folder)
     safe(folder / "index")
     doc = read(folder / "index", key, FORMAT + ident)
+    if "blocks" in doc:
+        from pilot import incremental
+        return incremental.unpack(folder,key,ident,target,doc)
     require(
         doc["info"]["id"] == ident and len(list(folder.iterdir())) == len(doc["listing"]) + 1,
         409,

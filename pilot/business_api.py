@@ -56,6 +56,15 @@ def configure(c,env,user,cfg,cmd,b):
 
 def present(c, ref, rights):
     doc=orders.get(c,ref)
+    from pilot import vault
+    if info:=vault.policy(c,ref):
+        from pilot.object_store import MAXIMUM
+        doc["videoLimitMiB"]=MAXIMUM//1024**2
+        if info["closed"]:
+            doc["expired"]=True
+        if rights & {"service","manage"}:
+            from pilot.object_store import bound
+            doc["storage"]=dict(info,retention_days=bound(c).cfg["days"])
     if "manage" not in rights:
         doc.pop("excluded",None)
     cases=list(doc["claims"].values())
@@ -63,7 +72,7 @@ def present(c, ref, rights):
         cases.append(doc["shipment_review"])
     for claim in cases:
         signed=claim.pop("proof",None)
-        if signed and claim["state"]=="APPROVED":
+        if signed and claim["state"]=="APPROVED" and not doc.get("expired"):
             claim["archive"]={k:signed[k] for k in ("fingerprint","sha256")}
     if not rights & {"risk","service","manage"}:
         for key in ("currency","total"):
@@ -99,6 +108,8 @@ def stream(file,name,mime,checksum):
 def download(c, env, rights, q, archive):
     fields(q,"ref claim revision" if archive else "ref claim revision id")
     doc = orders.get(c,q["ref"],orders.sheet.integer(q["revision"],1,999999999))
+    from pilot import vault
+    require(not (vault.policy(c,q["ref"]) or {}).get("closed"),410,"VAULT_EXPIRED")
     case=doc["claims"].get(q["claim"]) if q["claim"] else doc.get("shipment_review")
     require(not q["claim"] or case,404,"BIZ_MISSING")
     target=tempfile.SpooledTemporaryFile(max_size=1024**2)
@@ -137,6 +148,9 @@ def receipt(c,user,cmd):
 
 def execute(c,env,user,rights,cfg,op,b,cmd):
     name=user["username"]
+    if op=="retention":
+        from pilot import vault
+        return vault.manage(c,env,name,rights,cmd,data=b)
     if op=="configure":
         return configure(c,env,user,cfg,cmd,b)
     if op in ("create","import"):
@@ -169,7 +183,8 @@ def dispatch(c,repo,req,user,data):
     c.execute("set local lock_timeout='4s'")
     c.execute("set local statement_timeout='60s'")
     if post:
-        c.execute("select pg_advisory_xact_lock(580223,240)")
+        from pilot.storage_gate import write_lock
+        write_lock(c,route,data,name)
     else:
         c.execute("set transaction isolation level repeatable read, read only")
     if profile:
@@ -186,9 +201,15 @@ def dispatch(c,repo,req,user,data):
         require(req.headers.getlist("x-business-mode")==["BUSINESS"],403,"BIZ_MODE")
         require(req.headers.getlist("x-business-scope")==[str(cfg[0])],409,"BIZ_ACCESS_CHANGED")
     if not post:
+        if route=="storage":
+            fields(q,"")
+            allowed("manage" in rights)
+            from pilot import vault
+            return reply(vault.summary(c,repo))
         if route=="orders":
-            fields(q,"q page")
-            return reply(orders.listing(c,q["q"],q["page"]))
+            fields(q, "q page exact" if "exact" in q else "q page")
+            valid(q.get("exact","0") in ("0","1"))
+            return reply(orders.listing(c,q["q"],q["page"],exact=q.get("exact")=="1"))
         if route=="order":
             fields(q,"ref")
             return reply(present(c,q["ref"],rights))
@@ -233,7 +254,8 @@ def dispatch(c,repo,req,user,data):
 
 def handle(repo,req,user,data):
     try:
-        with psycopg.connect(repo.env.owner) as c:
+        pool=getattr(repo.env,"business_pool",None)
+        with (pool.checkout() if pool else psycopg.connect(repo.env.owner)) as c:
             return dispatch(c,repo,req,user,data)
     except Problem:
         raise

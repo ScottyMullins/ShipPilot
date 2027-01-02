@@ -30,8 +30,8 @@ android {
         buildConfigField("boolean", "PRIVATE_SITE", (privateSite != null).toString())
         minSdk = 26
         targetSdk = 36
-        versionCode = 20500
-        versionName = "2.5.0"
+        versionCode = 20600
+        versionName = "2.6.0"
         buildConfigField("String", "API_ORIGIN", "\"$apiOrigin\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -13,6 +13,7 @@ from core import audit
 from phase3.recovery import columns, identities
 from pilot import advice_store, business_store, enterprise, dossier_store, mobile_store, sample_store, trade_schema
 from pilot.persist_pg_schema import VERSION, history
+from pilot import vault
 
 FORMAT = "ship-pg-copy/1"
 
@@ -82,7 +83,7 @@ def _inventory(c, *, blank=False):
             count = c.execute(sql.SQL("select count(*) from {}").format(sql.Identifier("ship_trade", name)))
             tables[name] = dict(columns=cols, rows=count.fetchone()[0])
     extra = {}
-    for schema, module in (("ship_dossier", dossier_store), ("ship_advice", advice_store), ("ship_samples", sample_store), ("ship_mobile", mobile_store), ("ship_business", business_store), ("ship_enterprise", enterprise)):
+    for schema, module in (("ship_dossier", dossier_store), ("ship_advice", advice_store), ("ship_samples", sample_store), ("ship_mobile", mobile_store), ("ship_business", business_store), ("ship_enterprise", enterprise), ("ship_media_store", vault)):
         if not module.exists(c):
             continue
         if not blank:
@@ -121,6 +122,7 @@ def verify(owner: str) -> dict:
 
 def _schema(name):
     for schema, tables in (
+        ("ship_media_store", vault.TABLES),
         ("ship_enterprise", enterprise.TABLES),
         ("ship_business", business_store.TABLES),
         ("ship_mobile", mobile_store.TABLES),
@@ -165,6 +167,7 @@ def dump(owner: str, dest: Path) -> dict:
                     f.write(block)
                 _flush(f)
                 entry.update(size=f.tell(), sha256=digest.hexdigest())
+        vault.snapshot(c, dest.parent / "originals")
         with (dest / "pg.json").open("x", encoding="utf8") as out:
             json.dump(manifest, out, sort_keys=True)
             _flush(out)
@@ -224,6 +227,10 @@ def restore(owner: str, src: Path) -> dict:
             if (src / "biz_config.bin").is_file():
                 business_store.create(c, blank=True)
                 tables.extend(business_store.TABLES)
+            _check(not vault.exists(c), "PG_RESTORE_NOT_EMPTY")
+            if (src / "vault_store.bin").is_file():
+                vault.create(c, blank=True)
+                tables.extend(vault.TABLES)
             _check(not enterprise.exists(c), "PG_RESTORE_NOT_EMPTY")
             if (src / "site_binding.bin").is_file():
                 enterprise.create(c, blank=True)
@@ -276,6 +283,11 @@ def restore(owner: str, src: Path) -> dict:
                 )
             restored = _inventory(c)
             _check(restored["summary"] == manifest["summary"], "PG_BACKUP_SUMMARY")
+            if vault.exists(c):
+                # The recovery package contains no retiring object. Never resume a delete
+                # or a prior authorization against a recovered or relocated target.
+                c.execute("update ship_media_store.vault_asset set status='removed',error='' where status='retiring'")
+                c.execute("update ship_media_store.vault_case set request=null, version=version+1 where request is not null")
             return restored["summary"]
     except (psycopg.Error, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise RuntimeError("PG_RESTORE_FAILED") from exc

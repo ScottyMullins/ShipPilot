@@ -51,14 +51,21 @@ def get(c, ref, rev=None):
     return row[1]
 
 
-def listing(c, q, page):
+def listing(c, q, page, *, exact=False):
     page=sheet.integer(page,1,1000000)
     term=sheet.text(q,80,True)
     where = """where %s='' or strpos(lower(ref),lower(%s))>0
         or strpos(lower(document#>>'{details,tracking_no}'),lower(%s))>0
         or (document->'claims') ? %s"""
     args=(term,term,term,term)
-    total=c.execute("select count(*) from ship_business.biz_order "+where,args).fetchone()[0]
+    if exact:
+        where="where ref=%s"
+        args=(sheet.identifier(term),)
+    from pilot import vault
+    if not term and vault.exists(c):
+        total=c.execute("select orders from ship_media_store.vault_store").fetchone()[0]
+    else:
+        total=c.execute("select count(*) from ship_business.biz_order "+where,args).fetchone()[0]
     rows=c.execute("""select ref,revision,state,document#>>'{details,tracking_no}',changed
         from ship_business.biz_order """+where+" order by changed desc,ref limit 30 offset %s",
         (*args,(page-1)*30))
@@ -110,6 +117,10 @@ def new_orders(c, user, cmd, op, data):
         c.execute("insert into ship_business.biz_order(ref,revision,state,document,batch) values(%s,1,'PACKING',%s,%s)",
                   (ref,Jsonb(doc),cmd))
         event(c,user,op,cmd,ref,1,doc)
+    # Undo and cancellation retain the original row. Only creation changes cardinality.
+    from pilot import vault
+    if vault.exists(c):
+        c.execute("update ship_media_store.vault_store set orders=orders+%s",(len(orders),))
     return dict(batch=cmd,count=len(orders),ref=ref if len(orders)==1 else "")
 
 
@@ -162,6 +173,12 @@ def mutate(c,env,user,rights,cmd,op,b):
     valid(isinstance(cid,str) and type(b["revision"]) is int)
     valid(sheet.identifier(ref)==ref)
     doc=get(c,ref,b["revision"])
+    from pilot import vault
+    policy=vault.policy(c,ref)
+    if policy:
+        require(not policy["closed"],410,"VAULT_EXPIRED")
+        if policy["request"]:
+            c.execute("update ship_media_store.vault_case set request=null,version=version+1 where ref=%s",(ref,))
     doc["revision"]+=1
     why=""
     claim=doc["claims"].get(cid) if cid else doc.get("shipment_review")
@@ -250,7 +267,9 @@ def begin(c, user, rights, b):
     ref,cid,rev,kind,size,sha=(b[k] for k in ("ref","claim","revision","kind","bytes","sha256"))
     valid(isinstance(cid,str) and type(rev) is int and type(kind) is str and kind in media.MIMES)
     valid(type(sha) is str and re.fullmatch("[0-9a-f]{64}",sha))
-    require(type(size) is int and 0<size<=(media.IMAGE_LIMIT if kind in ("jpg","png") else media.LIMIT),413,"BIZ_SIZE")
+    from pilot.object_store import MAXIMUM, bound
+    video_limit=MAXIMUM if bound(c) else media.LIMIT
+    require(type(size) is int and 0<size<=(media.IMAGE_LIMIT if kind in ("jpg","png") else video_limit),413,"BIZ_SIZE")
     valid(sheet.identifier(ref)==ref)
     stage=writable(get(c,ref,rev),cid,rights)
     state(len(stage["media"])<32)
@@ -265,6 +284,8 @@ def begin(c, user, rights, b):
         valid(length==size)
     else:
         qty,reserved=c.execute("select count(*),coalesce(sum(bytes),0) from ship_business.biz_upload where not sealed and actor=%s",(user,)).fetchone()
+        from pilot.vault import reserve
+        reserve(c,size)
         require(qty<16 and reserved+size<=proof.MAX_ARCHIVE,429,"BIZ_QUOTA")
         uid=uuid4().hex
         c.execute("insert into ship_business.biz_upload(id,actor,ref,claim,revision,kind,bytes,sha) values(%s,%s,%s,%s,%s,%s,%s,%s)",
@@ -304,5 +325,7 @@ def finish(c,user,ref,cid,rev,uid):
     with media.original(c,uid,size,sha) as f:
         metadata=media.inspect(f,kind)
     c.execute("update ship_business.biz_upload set sealed=true where id=%s",(uid,))
+    from pilot.vault import queue
+    queue(c,uid,ref)
     return dict(id=uid,kind=kind,bytes=size,sha256=sha,origin="upload",order_no=ref,claim_no=cid,
                 **metadata,**actor(user))
